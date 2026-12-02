@@ -48,8 +48,12 @@
     temperatures, species and chemical potentials are cached on the device.
   - Accepted moves update `atomic_masses` to the new species' mass in that
     system (custom per-species masses are kept and never cross between
-    systems), so MD after MC integrates with the right mass. Their velocities
-    are rescaled by `sqrt(m_old / m_new)`, keeping each atom's kinetic energy.
+    systems), so MD after MC integrates with the right mass.
+  - Velocities follow the atoms and conserve each system's total momentum:
+    swapped atoms exchange velocities with their species (kinetic energy and
+    momentum exact); a transmuted atom's velocity is rescaled by
+    `sqrt(m_old / m_new)` (same kinetic energy) and the momentum change is
+    removed uniformly from its system.
   - `state_dict` / `load_state_dict` carry the generator state, the per-system
     mass lookup and the acceptance counters, so a restored run continues
     exactly as an uninterrupted one.
