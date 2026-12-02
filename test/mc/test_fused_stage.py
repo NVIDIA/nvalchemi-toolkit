@@ -102,7 +102,8 @@ def test_graphs_leaving_mc_use_forces_of_their_current_state(mu_2, accepted) -> 
     carried = batch.forces[:2].clone()
     current = model(batch.clone())["forces"][:2].detach()
     # The rejected trial's forces belong to the undone species.
-    assert torch.allclose(carried, current) is accepted
+    # float32 forces from two evaluations agree to ~1e-7; the undone species differ by far more.
+    assert torch.allclose(carried, current, atol=1e-5) is accepted
 
     positions = batch.positions[:2].clone()
     fused.step(batch)

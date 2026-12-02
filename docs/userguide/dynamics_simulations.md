@@ -298,9 +298,15 @@ mc = NonlocalSwap(model=model, temperature=400.0, random_seed=1)
 
 Every sampler updates `atomic_masses` for each atom whose species an accepted
 move changes, so MD run afterwards always integrates with the current species'
-mass. Such an atom's velocity is rescaled by $\sqrt{m_\text{old}/m_\text{new}}$,
-keeping its kinetic energy, so velocities stay Maxwell-Boltzmann for the new
-masses and acceptance on the potential energy alone stays exact.
+mass. Velocities follow the atoms and conserve each system's total momentum.
+In a swap the two atoms exchange velocities with their species, as if they had
+traded places, so kinetic energy, momentum and the Maxwell-Boltzmann
+distribution are unchanged. A transmuted atom's velocity is rescaled by
+$\sqrt{m_\text{old}/m_\text{new}}$ (same kinetic energy), then the momentum
+change is removed uniformly from the system's atoms. That shifts the kinetic
+energy by $O(k_BT/N)$, which the next thermostatted MD block absorbs; without
+it the centre-of-mass momentum would random-walk, and a momentum-conserving
+thermostat such as Nose-Hoover never removes that drift.
 
 MC samplers also compose with MD in a `FusedStage` (`mc + md`), which runs MC
 on some graphs and MD on others, selected by `status`, sharing one forward pass

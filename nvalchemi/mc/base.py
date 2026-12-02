@@ -89,12 +89,13 @@ def _swap_pairs(
     second: torch.Tensor,
     swap: torch.Tensor,
 ) -> None:
-    """Exchange ``numbers[first]`` and ``numbers[second]`` where *swap* is set.
+    """Exchange rows ``numbers[first]`` and ``numbers[second]`` where *swap* is set.
 
     One pair per graph, so indices never collide; unswapped pairs are rewritten
     with their own values.
     """
     first_z, second_z = numbers[first], numbers[second]
+    swap = swap.reshape(-1, *([1] * (numbers.ndim - 1)))  # broadcast over rows
     numbers[first] = torch.where(swap, second_z, first_z)
     numbers[second] = torch.where(swap, first_z, second_z)
 
@@ -128,10 +129,19 @@ class BaseMonteCarlo(BaseDynamics):
     (so custom masses, e.g. a deuterium mass for H, are kept and move with the
     species, and never cross into another graph); a species absent from a
     graph uses the periodic-table mass. Masses are only touched where the
-    species changed. Such an atom's velocity is rescaled by
-    :math:`\sqrt{m_\text{old}/m_\text{new}}`, keeping its kinetic energy: a
-    Maxwell-Boltzmann velocity for the old mass becomes one for the new mass,
-    and acceptance on the potential energy alone stays exact.
+    species changed.
+
+    Velocities, when the batch has them, follow the atoms and conserve each
+    graph's total momentum. In a swap the two atoms exchange velocities with
+    their species, as if they had traded places: kinetic energy, momentum and
+    the Maxwell-Boltzmann distribution are all unchanged. A transmutation
+    rescales the atom's velocity by :math:`\sqrt{m_\text{old}/m_\text{new}}`,
+    keeping its kinetic energy (a Maxwell-Boltzmann velocity for the old mass
+    becomes one for the new mass), then removes the resulting momentum change
+    uniformly from the graph's atoms. That changes the kinetic energy by
+    :math:`O(k_BT/N)`, which the next thermostatted MD block absorbs; without
+    it the centre-of-mass momentum would random-walk, and a momentum-conserving
+    thermostat (Nose-Hoover) would never remove that drift.
 
     :meth:`state_dict` includes the proposal/acceptance generator's state, the
     per-graph mass lookup and the acceptance counters, so a run restored with
@@ -498,11 +508,11 @@ class BaseMonteCarlo(BaseDynamics):
         self._mass_batch = weakref.ref(batch)
 
     def _sync_masses(self, batch: Batch) -> None:
-        """Give every atom whose species changed its new mass, at fixed kinetic energy.
+        """Give every atom whose species changed its new mass; carry velocities along.
 
-        Velocities, when present, are rescaled by ``sqrt(m_old / m_new)``.
-        Device-only (no host sync): atoms whose type is unchanged keep their
-        mass and velocity bit-for-bit.
+        Velocities, when present, are updated by :meth:`_carry_velocities`.
+        Device-only (no host sync): in a graph where no species changed, every
+        mass and velocity is kept bit-for-bit.
         """
         masses = getattr(batch, "atomic_masses", None)
         if masses is None or self._mass_table is None or self._mass_numbers is None:
@@ -516,11 +526,39 @@ class BaseMonteCarlo(BaseDynamics):
             )
             velocities = getattr(batch, "velocities", None)
             if velocities is not None:
-                # m_old / m_new is exactly 1 for unchanged atoms.
-                scale = torch.sqrt(flat / new).to(velocities.dtype)
-                velocities.mul_(scale.reshape(-1, *([1] * (velocities.ndim - 1))))
+                self._carry_velocities(batch, velocities, flat, new, changed)
             flat.copy_(new)
         self._mass_numbers.copy_(numbers)
+
+    def _carry_velocities(
+        self,
+        batch: Batch,
+        velocities: torch.Tensor,
+        old_mass: torch.Tensor,
+        new_mass: torch.Tensor,
+        changed: torch.Tensor,
+    ) -> None:
+        """Update velocities in place for atoms whose species (and mass) changed.
+
+        Transmutation: rescale by ``sqrt(m_old / m_new)`` (same kinetic energy),
+        then subtract each graph's momentum change divided by its new total mass
+        from all of its atoms, so the graph's total momentum is unchanged. In a
+        graph with no change both corrections are exactly zero.
+        """
+        del changed  # implied by old_mass != new_mass
+        graph = batch.batch_idx.long()
+        old = old_mass.to(velocities.dtype)[:, None]
+        new = new_mass.to(velocities.dtype)[:, None]
+        rescaled = velocities * torch.sqrt(old / new)
+        momentum_change = torch.zeros(
+            (batch.num_graphs, velocities.shape[1]),
+            dtype=velocities.dtype,
+            device=velocities.device,
+        ).index_add_(0, graph, new * rescaled - old * velocities)
+        total_mass = torch.zeros(
+            batch.num_graphs, dtype=velocities.dtype, device=velocities.device
+        ).index_add_(0, graph, new[:, 0])
+        velocities.copy_(rescaled - (momentum_change / total_mass[:, None])[graph])
 
     def pre_update(self, batch: Batch) -> None:
         """Apply one trial proposal to every active graph."""
@@ -685,6 +723,31 @@ class _PairSwapMonteCarlo(BaseMonteCarlo):
         self._proposal_first = first
         self._proposal_second = second
         self._proposal_swapped = swap
+
+    def _carry_velocities(
+        self,
+        batch: Batch,
+        velocities: torch.Tensor,
+        old_mass: torch.Tensor,
+        new_mass: torch.Tensor,
+        changed: torch.Tensor,
+    ) -> None:
+        """Exchange the velocities of each accepted pair, with their species.
+
+        As if the two atoms had traded places: each keeps its own velocity, so
+        kinetic energy and momentum are conserved exactly. A swapped pair is
+        exactly a pair whose species changed (rejected trials are already
+        undone).
+        """
+        del old_mass, new_mass
+        if self._proposal_first is None or self._proposal_second is None:
+            return
+        _swap_pairs(
+            velocities,
+            self._proposal_first,
+            self._proposal_second,
+            changed[self._proposal_first],
+        )
 
     def _restore_rejected(self, batch: Batch, rejected: torch.Tensor) -> None:
         """Swap back rejected trial pairs that were actually exchanged."""

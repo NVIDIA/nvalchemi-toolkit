@@ -152,21 +152,42 @@ def test_checkpoint_keeps_the_mass_of_a_species_that_left_the_graph(
     assert to_hydrogen.stats.attempted == 2
 
 
-def test_transmutation_rescales_velocity_at_fixed_kinetic_energy() -> None:
-    """H -> He keeps 0.5 m v^2: v scales by sqrt(m_H / m_He)."""
-    batch = _one_atom(1)
-    batch.velocities = torch.tensor([[1.0, -2.0, 0.5]])
-    before_v = batch.velocities.clone()
-    before_m = batch.atomic_masses.clone()
+def _h_he_pair_batch() -> Batch:
+    """Graph 0: four H atoms (H -> He accepted); graph 1: four He (He -> H rejected)."""
+    gen = torch.Generator().manual_seed(3)
+    graphs = [
+        AtomicData(
+            atomic_numbers=torch.full((4,), number, dtype=torch.long),
+            positions=torch.arange(12.0).reshape(4, 3),
+            velocities=torch.randn(4, 3, generator=gen),
+        )
+        for number in (1, 2)
+    ]
+    batch = Batch.from_data_list(graphs)
+    batch.energy = torch.zeros(2, 1)
+    return batch
+
+
+def test_transmutation_keeps_kinetic_energy_and_restores_momentum() -> None:
+    """The changed atom is rescaled at fixed kinetic energy, then the graph's
+    momentum change is removed uniformly; an unchanged graph is untouched."""
+    batch = _h_he_pair_batch()
+    v0, m0 = batch.velocities.clone(), batch.atomic_masses.clone()
     _sgc(DemoModelWrapper(DemoModel()), mu_2=1.0e6).run(batch, n_steps=1)
 
-    assert batch.atomic_numbers.tolist() == [2]
-    scale = torch.sqrt(before_m / batch.atomic_masses)
-    torch.testing.assert_close(batch.velocities, before_v * scale[:, None])
+    numbers = batch.atomic_numbers
+    changed = numbers != torch.tensor([1, 1, 1, 1, 2, 2, 2, 2])
+    assert changed[:4].sum() == 1 and not changed[4:].any()
+    m1 = batch.atomic_masses
+    rescaled = v0 * torch.sqrt(m0 / m1)[:, None]
+    shift = (
+        (m1[:4, None] * rescaled[:4]).sum(0) - (m0[:4, None] * v0[:4]).sum(0)
+    ) / m1[:4].sum()
+    torch.testing.assert_close(batch.velocities[:4], rescaled[:4] - shift)
     torch.testing.assert_close(
-        (batch.atomic_masses[:, None] * batch.velocities**2).sum(),
-        (before_m[:, None] * before_v**2).sum(),
+        (m1[:4, None] * batch.velocities[:4]).sum(0), (m0[:4, None] * v0[:4]).sum(0)
     )
+    assert torch.equal(batch.velocities[4:], v0[4:])  # rejected graph: bit-exact
 
 
 def test_rejected_transmutation_leaves_velocity_alone() -> None:
@@ -178,8 +199,9 @@ def test_rejected_transmutation_leaves_velocity_alone() -> None:
     assert torch.equal(batch.velocities, before)
 
 
-def test_swap_keeps_every_atoms_kinetic_energy() -> None:
-    """An H-He swap rescales both atoms, so each keeps its kinetic energy."""
+def test_swap_exchanges_velocities_with_the_species() -> None:
+    """An H-He swap moves each atom's velocity with it: kinetic energy and
+    momentum are conserved exactly."""
     data = AtomicData(
         atomic_numbers=torch.tensor([1, 2], dtype=torch.long),
         positions=torch.tensor([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]),
@@ -187,7 +209,9 @@ def test_swap_keeps_every_atoms_kinetic_energy() -> None:
     )
     batch = Batch.from_data_list([data])
     batch.energy = torch.zeros(1, 1)
+    before = batch.velocities.clone()
     kinetic = (batch.atomic_masses[:, None] * batch.velocities**2).sum(-1)
+    momentum = (batch.atomic_masses[:, None] * batch.velocities).sum(0)
     Kawasaki(
         model=DemoModelWrapper(DemoModel()),
         temperature=1.0e6,
@@ -196,6 +220,12 @@ def test_swap_keeps_every_atoms_kinetic_energy() -> None:
     ).run(batch, n_steps=1)
 
     assert batch.atomic_numbers.tolist() == [2, 1]
+    # The atoms traded places: each site now holds the other atom's velocity.
+    assert torch.equal(batch.velocities, before.flip(0))
     torch.testing.assert_close(
-        (batch.atomic_masses[:, None] * batch.velocities**2).sum(-1), kinetic
+        (batch.atomic_masses[:, None] * batch.velocities**2).sum(-1),
+        kinetic.flip(0),
+    )
+    torch.testing.assert_close(
+        (batch.atomic_masses[:, None] * batch.velocities).sum(0), momentum
     )
