@@ -2930,6 +2930,36 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
                 )
         return candidates[0] if candidates else "system"
 
+    def _output_buffer(
+        self,
+        batch: Batch | AtomsLike,
+        batch_attr: str,
+        value: torch.Tensor,
+    ) -> torch.Tensor:
+        """Return the batch tensor a model output is published into.
+
+        One rule for every compute path (:meth:`_compute` and
+        ``DomainParallel._distributed_compute``): model outputs that are MD
+        state (forces, stress) live in the state dtype ``positions.dtype``,
+        whatever dtype the model computed in; labels (energy) keep the
+        model's dtype. A missing buffer is allocated, and an existing
+        state buffer in another dtype is promoted.
+        """
+        target = getattr(batch, batch_attr, None)
+        state_out = (
+            batch_attr in self._STATE_OUTPUT_ATTRS and value.dtype.is_floating_point
+        )
+        dtype = batch.positions.dtype if state_out else value.dtype
+        if target is None:
+            # Fresh or refilled batches may contain only model inputs, so
+            # allocate storage for model outputs lazily.
+            setattr(batch, batch_attr, torch.empty_like(value, dtype=dtype))
+            target = getattr(batch, batch_attr)
+        elif state_out and target.dtype != dtype:
+            setattr(batch, batch_attr, target.to(dtype))
+            target = getattr(batch, batch_attr)
+        return target
+
     def _publish_model_output(
         self,
         batch: Batch | AtomsLike,
@@ -3041,30 +3071,7 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         for out_key, batch_attr in self._OUTPUT_KEY_TO_BATCH_ATTR.items():
             value = detached.get(out_key)
             if value is not None:
-                target = getattr(batch, batch_attr, None)
-                # One rule: model outputs that are MD state (forces, stress) live
-                # in the state dtype = positions.dtype, whatever dtype the model
-                # computed in. Allocation and promotion of an existing buffer both
-                # go through it; labels (energy) keep the model's dtype.
-                state_out = (
-                    batch_attr in self._STATE_OUTPUT_ATTRS
-                    and value.dtype.is_floating_point
-                )
-                if target is None:
-                    # Fresh or refilled batches may contain only model inputs, so
-                    # allocate storage for model outputs lazily.
-                    setattr(
-                        batch,
-                        batch_attr,
-                        torch.empty_like(
-                            value,
-                            dtype=batch.positions.dtype if state_out else value.dtype,
-                        ),
-                    )
-                    target = getattr(batch, batch_attr)
-                elif state_out and target.dtype != batch.positions.dtype:
-                    setattr(batch, batch_attr, target.to(batch.positions.dtype))
-                    target = getattr(batch, batch_attr)
+                target = self._output_buffer(batch, batch_attr, value)
                 self._publish_model_output(
                     batch,
                     batch_attr,

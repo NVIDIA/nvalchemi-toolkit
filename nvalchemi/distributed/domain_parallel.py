@@ -564,10 +564,7 @@ class DomainParallel(BaseDynamics):
             value = detached.get(out_key)
             if value is None or not isinstance(value, torch.Tensor):
                 continue
-            target = getattr(batch, batch_attr, None)
-            if target is None:
-                setattr(batch, batch_attr, torch.empty_like(value))
-                target = getattr(batch, batch_attr)
+            target = dyn._output_buffer(batch, batch_attr, value)
             dyn._publish_model_output(
                 batch,
                 batch_attr,
