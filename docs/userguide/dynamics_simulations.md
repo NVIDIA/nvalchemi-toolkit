@@ -203,6 +203,39 @@ with NPT(
 
 The model must return `stress` for NPT to propagate the cell degrees of freedom.
 
+### Double-precision state
+
+float32 positions have a resolution of about 6e-5 Å at 1000 Å from the origin, so
+the per-step update `x += v * dt` is quantised and the energy of a long NVE run
+drifts. Build the data with `dtype=torch.float64` to keep positions and velocities
+(and the cell and masses) in double precision:
+
+```python
+import torch
+from ase.build import bulk
+
+from nvalchemi.data import AtomicData, Batch
+from nvalchemi.dynamics import NVE
+
+atoms = bulk("Ar", "fcc", a=5.26, cubic=True).repeat(4)
+data = AtomicData.from_atoms(atoms, dtype=torch.float64)
+batch = Batch.from_data_list([data])
+
+with NVE(model=model, dt=1.0, n_steps=1000) as md:
+    md.run(batch)
+
+assert batch.positions.dtype == torch.float64
+assert batch.forces.dtype == torch.float64    # same as positions.dtype
+```
+
+The batch stores the MD state --- positions, velocities, forces and stress --- in
+`positions.dtype`, while the model computes in whatever dtype it uses internally
+(typically float32). After each model call the forces and stress are cast into the
+state dtype; the energy is a label and keeps the dtype the model returned. A
+`forces` or `stress` buffer you supply in a lower precision is promoted to the state
+dtype, and one in a higher precision than `positions` raises a `ValueError` rather
+than being rounded.
+
 ## Writing your own dynamics
 
 All integrators and optimizers inherit from

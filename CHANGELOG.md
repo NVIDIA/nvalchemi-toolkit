@@ -9,6 +9,12 @@
   dynamics and optimization, training, generative workflows, and composition
   and extension). It replaces the 14 skills under `.claude/skills/`, which are
   removed from the repository.
+- MD state precision: building the data with `dtype=torch.float64` keeps
+  positions, velocities, cell and masses in double precision. `compute()` stores
+  model forces and stress in `positions.dtype` (allocating or promoting the batch
+  buffer, also on the `DomainParallel` path) while energy keeps the model's dtype;
+  a state buffer wider than `positions.dtype` raises `ValueError`. See the
+  double-precision example in the dynamics user guide.
 
 ### Fixed
 
