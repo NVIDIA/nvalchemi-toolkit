@@ -140,7 +140,7 @@ class TestDrift:
             vv_position_update(pos, vel, frc, mass, dts, batch)
         return (pos.double() - (x0 + v0 * (dt * steps))).abs().max().item()
 
-    def test_fp64_state_removes_the_drift(self):
+    def test_zero_force_coordinate_drift_fp64_matches_exact_trajectory(self):
         err32, err64 = self._drift(torch.float32), self._drift(F64)
         assert err32 > 1.0e-3  # accumulated rounding at |x| ~ 1000 A
         assert err64 < 1.0e-9
@@ -177,9 +177,12 @@ class TestEngine:
         assert batch.forces.dtype == F64
         assert batch.positions.dtype == F64
 
-    def test_periodic_npt_with_an_fp32_model(self):
+    @pytest.mark.parametrize("stress_buffer", [False, True])
+    def test_periodic_npt_with_an_fp32_model(self, stress_buffer):
+        """Stress is allocated (no buffer) or promoted (fp32 buffer) to fp64."""
         batch = Batch.from_data_list([AtomicData.from_atoms(_argon(), dtype=F64)])
-        batch["stress"] = torch.zeros(1, 3, 3)  # fp32 stress buffer
+        if stress_buffer:
+            batch["stress"] = torch.zeros(1, 3, 3)  # fp32 stress buffer
         npt = NPT(
             model=_Fp32Model(),
             dt=1.0,
@@ -198,6 +201,64 @@ class TestEngine:
         assert batch.stress.dtype == F64
         assert torch.isfinite(batch.positions).all()
         assert torch.isfinite(batch.cell).all()
+
+    def test_energy_is_a_label_and_keeps_its_own_dtype(self):
+        """fp64 energy from the model stays fp64; a supplied fp32 buffer stays fp32."""
+        dyn = NVE(model=_Fp32Model(), dt=0.5)
+        fresh = _batch(1)
+        dyn.compute(fresh)
+        assert fresh.energy.dtype == F64
+        assert fresh.forces.dtype == F64  # state output, positions.dtype
+
+        supplied = _batch(1)
+        supplied["energy"] = torch.full((1, 1), 3.0, dtype=torch.float32)
+        dyn.compute(supplied)
+        assert supplied.energy.dtype == torch.float32
+        assert supplied.forces.dtype == F64
+        assert dyn._last_outputs["energy"].dtype == F64
+
+    def test_masked_compute_leaves_inactive_rows_alone(self):
+        """A fp32 buffer is promoted exactly; inactive rows keep their values."""
+        batch = Batch.from_data_list(
+            [
+                AtomicData(
+                    atomic_numbers=torch.tensor([18]),
+                    positions=torch.zeros(1, 3, dtype=F64),
+                )
+                for _ in range(2)
+            ]
+        )
+        batch["forces"] = torch.full((2, 3), 1.5, dtype=torch.float32)
+        NVE(model=_Fp32Model(), dt=0.5).compute(
+            batch, active_graph_mask=torch.tensor([True, False])
+        )
+        assert batch.forces.dtype == F64
+        assert (batch.forces[0] == 0).all()  # active row published
+        assert (batch.forces[1] == 1.5).all()  # inactive row untouched
+
+    @pytest.mark.parametrize("mask", [None, [True, False]])
+    def test_wider_state_buffer_is_rejected_not_rounded(self, mask):
+        """fp64 buffer under fp32 positions: error, nothing rewritten.
+
+        Rounding the whole buffer to fp32 before the activity mask would change
+        the inactive graph's force (1 + 2**-30 -> 1.0) in a call that does not own it.
+        """
+        batch = Batch.from_data_list(
+            [
+                AtomicData(
+                    atomic_numbers=torch.tensor([18]),
+                    positions=torch.zeros(1, 3),  # fp32 state
+                )
+                for _ in range(2)
+            ]
+        )
+        forces = torch.full((2, 3), 1.0 + 2**-30, dtype=F64)
+        batch["forces"] = forces
+        active = None if mask is None else torch.tensor(mask)
+        with pytest.raises(ValueError, match="positions.dtype"):
+            NVE(model=_Fp32Model(), dt=0.5).compute(batch, active_graph_mask=active)
+        assert batch.forces.dtype == F64
+        assert torch.equal(batch.forces, torch.full((2, 3), 1.0 + 2**-30, dtype=F64))
 
     def test_periodic_lj_nve(self):
         if not torch.cuda.is_available():

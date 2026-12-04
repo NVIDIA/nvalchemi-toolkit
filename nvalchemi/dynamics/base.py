@@ -2943,7 +2943,10 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         state (forces, stress) live in the state dtype ``positions.dtype``,
         whatever dtype the model computed in; labels (energy) keep the
         model's dtype. A missing buffer is allocated, and an existing
-        state buffer in another dtype is promoted.
+        lower-precision state buffer is promoted (exact). A state buffer
+        wider than ``positions.dtype`` raises ``ValueError`` before anything
+        is written: narrowing it would round rows of graphs this call does
+        not own, and the integrator kernels need matching dtypes anyway.
         """
         target = getattr(batch, batch_attr, None)
         state_out = (
@@ -2956,6 +2959,18 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
             setattr(batch, batch_attr, torch.empty_like(value, dtype=dtype))
             target = getattr(batch, batch_attr)
         elif state_out and target.dtype != dtype:
+            if (
+                target.dtype.is_floating_point
+                and torch.finfo(target.dtype).bits > torch.finfo(dtype).bits
+            ):
+                # Narrowing would round rows this call may not own (inactive
+                # graphs) and the integrator kernels need the state dtype.
+                raise ValueError(
+                    f"batch.{batch_attr} is {target.dtype} but positions are "
+                    f"{dtype}: MD state outputs live in positions.dtype. Build "
+                    f"the data with dtype={target.dtype} or supply the "
+                    f"{batch_attr} buffer in {dtype}."
+                )
             setattr(batch, batch_attr, target.to(dtype))
             target = getattr(batch, batch_attr)
         return target
@@ -2969,10 +2984,11 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         active_graph_mask: Bool[torch.Tensor, "B"] | None,
     ) -> None:
         """Publish one detached model output while preserving inactive rows."""
-        source = value.view(target.shape).to(dtype=target.dtype)
         if active_graph_mask is None:
-            target.copy_(source)
+            # copy_ converts in place: no full-size temporary in target.dtype.
+            target.copy_(value.view(target.shape))
             return
+        source = value.view(target.shape).to(dtype=target.dtype)
 
         group_name = batch._storage._group_name_from_attr(batch_attr)
         if group_name == "system":
