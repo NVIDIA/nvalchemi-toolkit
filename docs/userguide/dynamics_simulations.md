@@ -205,10 +205,10 @@ The model must return `stress` for NPT to propagate the cell degrees of freedom.
 
 ### Double-precision state
 
-float32 positions have a resolution of about 6e-5 Å at 1000 Å from the origin, so
-the per-step update `x += v * dt` is quantised and the energy of a long NVE run
-drifts. Build the data with `dtype=torch.float64` to keep positions and velocities
-(and the cell and masses) in double precision:
+In float32, a position 1000 Å from the origin can only change in steps of about
+6e-5 Å. The update `x += v * dt` gets rounded to those steps, and the energy of a
+long NVE run drifts. To avoid this, build the data with `dtype=torch.float64`.
+Positions, velocities, cell and masses are then stored in double precision:
 
 ```python
 import torch
@@ -228,13 +228,14 @@ assert batch.positions.dtype == torch.float64
 assert batch.forces.dtype == torch.float64    # same as positions.dtype
 ```
 
-The batch stores the MD state --- positions, velocities, forces and stress --- in
-`positions.dtype`, while the model computes in whatever dtype it uses internally
-(typically float32). After each model call the forces and stress are cast into the
-state dtype; the energy is a label and keeps the dtype the model returned. A
-`forces` or `stress` buffer you supply in a lower precision is promoted to the state
-dtype, and one in a higher precision than `positions` raises a `ValueError` rather
-than being rounded.
+The batch stores positions, velocities, forces and stress in `positions.dtype`.
+The model can still compute in its own dtype, usually float32. After each model
+call, forces and stress are cast to `positions.dtype`. Energy keeps the dtype the
+model returned.
+
+If you allocate `forces` or `stress` yourself, use `positions.dtype`. A buffer in
+lower precision is promoted. A buffer in higher precision raises a `ValueError`,
+because narrowing it would round the values.
 
 ## Writing your own dynamics
 

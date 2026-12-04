@@ -2938,15 +2938,15 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
     ) -> torch.Tensor:
         """Return the batch tensor a model output is published into.
 
-        One rule for every compute path (:meth:`_compute` and
-        ``DomainParallel._distributed_compute``): model outputs that are MD
-        state (forces, stress) live in the state dtype ``positions.dtype``,
-        whatever dtype the model computed in; labels (energy) keep the
-        model's dtype. A missing buffer is allocated, and an existing
-        lower-precision state buffer is promoted (exact). A state buffer
-        wider than ``positions.dtype`` raises ``ValueError`` before anything
-        is written: narrowing it would round rows of graphs this call does
-        not own, and the integrator kernels need matching dtypes anyway.
+        Used by :meth:`_compute` and ``DomainParallel._distributed_compute``.
+        Forces and stress are stored in ``positions.dtype``, even when the
+        model computed them in another dtype. Energy keeps the model's dtype.
+
+        A missing buffer is allocated. An existing forces or stress buffer
+        in lower precision is promoted, which is exact. One in higher
+        precision than ``positions.dtype`` raises ``ValueError`` before
+        anything is written, because narrowing it would round the rows of
+        graphs this call does not update.
         """
         target = getattr(batch, batch_attr, None)
         state_out = (
