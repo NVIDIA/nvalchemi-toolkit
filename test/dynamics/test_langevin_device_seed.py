@@ -168,21 +168,20 @@ class TestNVTLangevinSeed:
         assert torch.allclose(b.positions, pr, atol=1e-6)
         assert torch.allclose(b.velocities, vr, atol=1e-6)
 
-    def test_step_count_set_from_outside_resyncs_the_seed(self, device):
+    def test_step_count_set_before_init_starts_the_stream_there(self, device):
         a, ba = _langevin(), _batch(device)
         c, bc = _langevin(), _batch(device)
         a._ensure_state_initialized(ba)
-        c._ensure_state_initialized(bc)
         for _ in range(5):
             a.pre_update(ba)
             a.post_update(ba)
             a.step_count += 1
-        # c skips the first 5 steps by setting step_count; its noise must be the one of step 5
+        # c skips the first 5 steps by setting step_count before its state exists; its
+        # noise must be the one of step 5
         c.step_count = 5
-        torch.manual_seed(0)
-        pa, va = ba.positions.clone(), ba.velocities.clone()
-        bc.positions.copy_(pa)
-        bc.velocities.copy_(va)
+        c._ensure_state_initialized(bc)
+        bc.positions.copy_(ba.positions)
+        bc.velocities.copy_(ba.velocities)
         a.pre_update(ba)
         c.pre_update(bc)
         assert torch.equal(ba.positions, bc.positions)
@@ -198,8 +197,8 @@ class TestNVTLangevinSeed:
             a.post_update(ba)
             a.step_count += 1
         ref, bref = _langevin(seed=1009), _batch(device)
-        ref._ensure_state_initialized(bref)
         ref.step_count = 3
+        ref._ensure_state_initialized(bref)
         bref.positions.copy_(ba.positions)
         bref.velocities.copy_(ba.velocities)
         if how == "setter":
@@ -211,19 +210,6 @@ class TestNVTLangevinSeed:
         assert torch.equal(ba.positions, bref.positions)
         assert torch.equal(ba.velocities, bref.velocities)
         assert int(a._step_offset.item()) == 3 + 1
-
-    def test_sync_rng_is_public_and_eager(self, device):
-        dyn, b = _langevin(seed=9), _batch(device)
-        with pytest.raises(RuntimeError, match="not initialised"):
-            dyn.sync_rng()
-        dyn._ensure_state_initialized(b)
-        dyn.step_count = 17
-        dyn.random_seed = 100
-        dyn.sync_rng()
-        assert int(dyn._step_offset.item()) == 17
-        # in sync now: a step must not resync (the counter only advances by pre_update's own +1)
-        dyn.pre_update(b)
-        assert int(dyn._step_offset.item()) == 18
 
     def test_seed_of_2_pow_31_and_above_works(self, device):
         """random_seed >= 2**31 is a host launch argument (it overflowed the int32 seed tensor)."""
@@ -259,37 +245,6 @@ class TestCapturedStep:
         with torch.cuda.graph(graph, stream=dyn.torch_stream):
             dyn.step(b)
         return graph
-
-    def test_capture_after_a_restore_refuses_a_stale_seed_then_syncs(self, gpu_device):
-        """Warm up, restore a checkpoint (new step_count), then capture: never record a resync."""
-        dyn, b = _langevin(), _batch(gpu_device)
-        dyn._ensure_state_initialized(b)
-        with dyn:
-            dyn.step(b)  # warm-up
-            dyn.step_count = 50  # what load_state_dict does
-            graph = torch.cuda.CUDAGraph()
-            with pytest.raises(RuntimeError, match="sync_rng"):
-                with torch.cuda.graph(graph, stream=dyn.torch_stream):
-                    dyn.step(b)
-            # the documented remedy: resync eagerly, then capture
-            dyn.sync_rng()
-            assert int(dyn._step_offset.item()) == 50
-            graph = torch.cuda.CUDAGraph()
-            with torch.cuda.graph(graph, stream=dyn.torch_stream):
-                dyn.step(b)
-            snap = (b.positions.clone(), b.velocities.clone(), b.forces.clone())
-            outs = []
-            for _ in range(2):
-                b.positions.copy_(snap[0])
-                b.velocities.copy_(snap[1])
-                b.forces.copy_(snap[2])
-                graph.replay()
-                torch.cuda.synchronize()
-                outs.append(b.velocities.clone())
-        assert not torch.equal(
-            outs[0], outs[1]
-        )  # fresh noise per replay, no recorded reset
-        assert int(dyn._step_offset.item()) == 50 + 2
 
     def test_checkpoint_after_replays_resumes_the_noise_stream(self, gpu_device):
         """Warm-up + capture + 11 replays leave step_count at 2 but the device counter at 12.
@@ -334,6 +289,25 @@ class TestCapturedStep:
         fresh.load_state_dict({k: v for k, v in ckpt.items() if k != "state"})
         fresh._ensure_state_initialized(_batch(gpu_device))
         assert int(fresh._step_offset.item()) == 40
+
+    def test_old_checkpoint_without_the_counter_resumes_at_step_count(self, gpu_device):
+        """No ``rng_step_offset`` (a checkpoint of the ``seed + step_count`` stream)."""
+        dyn, b = _langevin(), _batch(gpu_device)
+        dyn._ensure_state_initialized(b)
+        for _ in range(7):
+            dyn.step(b)
+        old = {k: v for k, v in dyn.state_dict().items() if k != "rng_step_offset"}
+        assert old["step_count"] == 7
+        # restored after the state exists
+        live, bl = _langevin(), _batch(gpu_device)
+        live._ensure_state_initialized(bl)
+        live.load_state_dict(old)
+        assert int(live._step_offset.item()) == 7
+        # restored before the state exists
+        fresh = _langevin()
+        fresh.load_state_dict({k: v for k, v in old.items() if k != "state"})
+        fresh._ensure_state_initialized(_batch(gpu_device))
+        assert int(fresh._step_offset.item()) == 7
 
     def test_replays_draw_fresh_noise(self, gpu_device):
         dyn, b = _langevin(), _batch(gpu_device)
@@ -388,3 +362,4 @@ class TestCapturedStep:
         measured = sum(samples) / len(samples)
         # m <v^2> per degree of freedom = kT; 4096 atoms x 3 dof x 60 samples is a ~0.3 % estimator
         assert measured == pytest.approx(kT, rel=0.03)
+

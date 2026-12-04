@@ -10,8 +10,11 @@
   with `langevin_baoab_half_step(step_offset=...)`, 0.6.0). `NVTLangevin` owns the
   tensor and advances it with `add_(1)` after every half step, so a `dyn.step()`
   captured in a CUDA graph draws fresh noise on every replay instead of repeating
-  the noise of the captured step; the noise stream is unchanged
-  (`random_seed + step_count`, bitwise). `random_seed` keeps its full range
+  the noise of the captured step. The counter starts at `step_count` and
+  is the only owner of the stream position: it is saved in `state_dict()` as
+  `rng_step_offset` (a checkpoint without it restarts the counter at the restored
+  `step_count`), and assigning `step_count` on an already running engine does not
+  move the noise. Eager runs reproduce `random_seed + step_count`, bitwise. `random_seed` keeps its full range
   (`2**31 + 7` works).
 - `DistributedPipeline` supports grouped dynamics, including NEB, with
   complete-path transfers and preserved optimizer state. Transfer capacities

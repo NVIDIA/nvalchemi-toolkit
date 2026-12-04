@@ -124,7 +124,7 @@ class NVTLangevin(BaseDynamics):
 
     @property
     def random_seed(self) -> int:
-        """Base seed of the thermostat noise, which every step offsets by ``step_count``."""
+        """Base seed of the thermostat noise, which every step offsets by the device step counter."""
         return self._random_seed
 
     @random_seed.setter
@@ -152,7 +152,6 @@ class NVTLangevin(BaseDynamics):
         self._step_offset: torch.Tensor = torch.tensor(
             [self.step_count], dtype=torch.int32, device=dev
         )
-        self._rng_host_step: int = self.step_count
         pending = getattr(self, "_pending_step_offset", None)
         if pending is not None:
             # a checkpoint restored before the state existed (see load_state_dict)
@@ -176,20 +175,19 @@ class NVTLangevin(BaseDynamics):
     def load_state_dict(self, state: Mapping[str, Any]) -> None:
         """Restore the base state and the device step counter (``rng_step_offset``).
 
-        Checkpoints without ``rng_step_offset`` (older ones) keep the previous
-        behaviour: the counter resyncs to the restored ``step_count`` at the next
-        eager step.
+        Checkpoints without ``rng_step_offset`` (older ones, written when the noise
+        stream was ``random_seed + step_count``) start the counter at the restored
+        ``step_count``, so the resumed stream continues where it left off.
         """
         super().load_state_dict(state)
-        if "rng_step_offset" not in state:
-            return
-        value = int(state["rng_step_offset"])
+        if "rng_step_offset" in state:
+            value = int(state["rng_step_offset"])
+        else:
+            value = self.step_count  # restored by super().load_state_dict above
         if getattr(self, "_step_offset", None) is None:
             self._pending_step_offset = value  # applied in _init_state
         else:
             self._step_offset.fill_(value)
-        # the counter is restored as saved: no resync to step_count at the next step
-        self._rng_host_step = self.step_count
 
     def apply_per_system_params(
         self, params: Mapping[str, torch.Tensor], batch: Batch
@@ -252,17 +250,6 @@ class NVTLangevin(BaseDynamics):
         batch : Batch
             Current batch; *positions* and *velocities* updated in-place.
         """
-        if self._rng_host_step != self.step_count:
-            # step_count was changed from outside (restart, rewind): resync the device
-            # counter.  A resync recorded into a CUDA graph would reset it on every replay,
-            # so it is refused there.
-            if torch.cuda.is_available() and torch.cuda.is_current_stream_capturing():
-                raise RuntimeError(
-                    "NVTLangevin: the device step counter is out of sync with step_count "
-                    "during CUDA-graph capture.  Call dyn.sync_rng() "
-                    "(or run one eager step) before capturing."
-                )
-            self.sync_rng()
         langevin_half_step(
             batch.positions,
             batch.velocities,
@@ -277,35 +264,6 @@ class NVTLangevin(BaseDynamics):
         )
         # the caller owns the counter; the add is recorded in a captured graph
         self._step_offset.add_(1)
-        self._rng_host_step = self.step_count + 1
-
-    def sync_rng(self) -> None:
-        """Set the device step counter to ``step_count`` (eager only).
-
-        ``pre_update`` does this by itself before an eager step whenever
-        ``step_count`` changed since the last step (a restart, a rewind).  Call it
-        explicitly after such a change and before capturing ``step`` in a CUDA
-        graph: a resync cannot be recorded into a graph, because every replay
-        would reset the counter.  ``random_seed`` (and ``seed_offset``) need no
-        sync: the seed is a host launch argument, read at every eager step.
-
-        Raises
-        ------
-        RuntimeError
-            If the integrator state is not initialised yet, or the current CUDA
-            stream is capturing.
-        """
-        if getattr(self, "_step_offset", None) is None:
-            raise RuntimeError(
-                "NVTLangevin.sync_rng: integrator state is not initialised; "
-                "run or prime the dynamics first."
-            )
-        if torch.cuda.is_available() and torch.cuda.is_current_stream_capturing():
-            raise RuntimeError(
-                "NVTLangevin.sync_rng must run eagerly, not in a capture."
-            )
-        self._step_offset.fill_(self.step_count)
-        self._rng_host_step = self.step_count
 
     def post_update(self, batch: Batch) -> None:
         """BAOAB post-force final B step.
