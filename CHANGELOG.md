@@ -48,6 +48,15 @@
   CUDA stream PyTorch is recording, so Inductor's CUDA graph replays contain the
   half steps (before, the kernels ran on Warp's own stream and were missing from
   the replays: the trajectory matched eager for two steps, then diverged).
+- `NVTLangevin` keeps its RNG step counter for the lifetime of the integrator.
+  A `FusedStage` that drained its last system rebuilt the counter from the host
+  `step_count` when the next batch arrived, which lost a restored
+  `rng_step_offset`; the counter is now created once and kept when the
+  per-system state is cleared. A `state_dict()` taken right after
+  `load_state_dict()`, before the state exists, keeps the pending offset, and
+  a checkpoint whose `step_count` is `2**31` or more (no `rng_step_offset`)
+  stores the counter as the signed low 32 bits, as the kernel's int32 seed
+  addition always did, instead of raising an overflow.
 - `DistributedPipeline` sends that reach the send buffer's atom or edge
   capacity send the graduates that fit and keep the rest for a later send.
   Samples that cannot fit an empty buffer raise `ValueError` with their sizes

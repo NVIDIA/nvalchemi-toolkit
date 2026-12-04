@@ -54,6 +54,15 @@ if TYPE_CHECKING:
 __all__ = ["NVTLangevin"]
 
 
+def _wrap_int32(value: int) -> int:
+    """Return the signed low 32 bits of ``value``.
+
+    The kernel adds the counter to ``random_seed`` in int32, so a step count of
+    ``2**31`` or more has always wrapped; the counter is stored the same way.
+    """
+    return (int(value) + 2**31) % 2**32 - 2**31
+
+
 class NVTLangevin(BaseDynamics):
     r"""NVT integrator via BAOAB Langevin dynamics.
 
@@ -149,14 +158,22 @@ class NVTLangevin(BaseDynamics):
         # The step counter of the noise stream lives on the device: the op reads it
         # (``random_seed + step_offset[0]``) and ``pre_update`` advances it, so a captured
         # CUDA graph draws fresh noise on every replay (a Python int seed is baked into it).
-        self._step_offset: torch.Tensor = torch.tensor(
-            [self.step_count], dtype=torch.int32, device=dev
-        )
+        # It belongs to the integrator, not to the per-system state: it is created once
+        # and kept when the state is cleared (the last system drained) and rebuilt.
         pending = getattr(self, "_pending_step_offset", None)
-        if pending is not None:
-            # a checkpoint restored before the state existed (see load_state_dict)
-            self._step_offset.fill_(pending)
-            self._pending_step_offset = None
+        self._pending_step_offset = None
+        counter = getattr(self, "_step_offset", None)
+        if counter is None:
+            start = self.step_count if pending is None else pending
+            self._step_offset: torch.Tensor = torch.tensor(
+                [_wrap_int32(start)], dtype=torch.int32, device=dev
+            )
+        else:
+            if pending is not None:
+                # a checkpoint restored while no state existed (see load_state_dict)
+                counter.fill_(_wrap_int32(pending))
+            if counter.device != dev:
+                self._step_offset = counter.to(dev)
 
     def state_dict(self) -> dict[str, Any]:
         """Return the base state plus the device step counter of the noise stream.
@@ -168,7 +185,10 @@ class NVTLangevin(BaseDynamics):
         """
         out = super().state_dict()
         offset = getattr(self, "_step_offset", None)
-        if offset is not None:
+        pending = getattr(self, "_pending_step_offset", None)
+        if pending is not None:  # restored, not yet applied: still the stream position
+            out["rng_step_offset"] = _wrap_int32(pending)
+        elif offset is not None:
             out["rng_step_offset"] = int(offset.item())
         return out
 
@@ -187,7 +207,8 @@ class NVTLangevin(BaseDynamics):
         if getattr(self, "_step_offset", None) is None:
             self._pending_step_offset = value  # applied in _init_state
         else:
-            self._step_offset.fill_(value)
+            self._pending_step_offset = None
+            self._step_offset.fill_(_wrap_int32(value))
 
     def apply_per_system_params(
         self, params: Mapping[str, torch.Tensor], batch: Batch

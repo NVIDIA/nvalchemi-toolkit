@@ -39,6 +39,7 @@ from nvalchemi.data import AtomicData, Batch
 from nvalchemi.dynamics import FusedStage, NVTLangevin
 from nvalchemi.dynamics._ops.langevin import langevin_finalize, langevin_half_step
 from nvalchemi.dynamics._units import KB_EV
+from nvalchemi.dynamics.sampler import SizeAwareSampler
 from nvalchemi.models.base import BaseModelMixin, ModelConfig
 
 N = 64
@@ -234,6 +235,71 @@ class TestNVTLangevinSeed:
             langevin_finalize(vr, zeros, masses, st.dt, ref.batch_idx.int())
         assert torch.allclose(b.positions, pr, atol=1e-6)
         assert torch.allclose(b.velocities, vr, atol=1e-6)
+
+
+class _OneSystem:
+    """One ``_batch`` system in the form ``SizeAwareSampler`` reads."""
+
+    def __len__(self) -> int:
+        return 1
+
+    def get_metadata(self, idx: int) -> tuple[int, int]:
+        return N, 0
+
+    def __getitem__(self, idx: int) -> tuple[AtomicData, dict]:
+        data = _batch("cpu").to_data_list()[0]
+        return data, {"num_atoms": N, "num_edges": 0}
+
+
+class TestRngCounterLifetime:
+    """The device counter belongs to the integrator, not to its per-system state."""
+
+    def test_counter_survives_the_state_being_drained(self, device):
+        """Draining the last system clears the per-system state; the counter stays."""
+        dyn = NVTLangevin(
+            _Free(), dt=1.0, temperature=300.0, friction=0.01, random_seed=9, n_steps=1
+        )
+        sampler = SizeAwareSampler(
+            _OneSystem(), max_atoms=N, max_edges=0, max_batch_size=1
+        )
+        fused = FusedStage(sub_stages=[(0, dyn)], sampler=sampler, device_type=device)
+        batch = sampler.build_initial_batch()
+        batch["forces"] = torch.zeros(batch.num_nodes, 3, device=batch.device)
+        batch["energy"] = torch.zeros(batch.num_graphs, 1, device=batch.device)
+        dyn._ensure_state_initialized(batch)
+        dyn.load_state_dict({"step_count": 2, "rng_step_offset": 12, "state": {}})
+        assert int(dyn._step_offset.item()) == 12
+        assert fused.run(batch=batch) is None  # the sampler is empty and the state gone
+        assert not hasattr(dyn, "_state")
+        assert (dyn.step_count, int(dyn._step_offset.item())) == (3, 13)
+        fresh = _batch(device)
+        fused.step(fresh)  # a new batch rebuilds the per-system state
+        assert (dyn.step_count, int(dyn._step_offset.item())) == (4, 14)
+
+    def test_pending_counter_survives_an_immediate_state_dict(self, device):
+        dyn = _langevin()
+        dyn.load_state_dict({"step_count": 2, "rng_step_offset": 12, "state": {}})
+        assert dyn.state_dict()["rng_step_offset"] == 12
+        dyn._ensure_state_initialized(_batch(device))
+        assert int(dyn._step_offset.item()) == 12
+
+    @pytest.mark.parametrize("step_count", [2**31, 2**32 + 5, 2**31 - 1])
+    def test_old_checkpoint_beyond_int32_wraps_like_the_int_seed(
+        self, device, step_count
+    ):
+        """``random_seed + step_count`` wrapped in the kernel's int32; the counter does too."""
+        wrapped = (step_count + 2**31) % 2**32 - 2**31
+        fresh = _langevin()
+        fresh.load_state_dict({"step_count": step_count, "state": {}})
+        b = _batch(device)
+        fresh._ensure_state_initialized(b)
+        assert int(fresh._step_offset.item()) == wrapped
+        live, bl = _langevin(), _batch(device)
+        live._ensure_state_initialized(bl)
+        live.load_state_dict({"step_count": step_count, "state": {}})
+        assert int(live._step_offset.item()) == wrapped
+        fresh.step(b)  # does not raise
+        assert torch.isfinite(b.positions).all()
 
 
 @pytest.mark.usefixtures("gpu_device")
