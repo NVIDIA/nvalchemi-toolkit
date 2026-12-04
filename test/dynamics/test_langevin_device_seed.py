@@ -36,7 +36,7 @@ import torch
 from torch import nn
 
 from nvalchemi.data import AtomicData, Batch
-from nvalchemi.dynamics import NVTLangevin
+from nvalchemi.dynamics import FusedStage, NVTLangevin
 from nvalchemi.dynamics._ops.langevin import langevin_finalize, langevin_half_step
 from nvalchemi.dynamics._units import KB_EV
 from nvalchemi.models.base import BaseModelMixin, ModelConfig
@@ -363,3 +363,24 @@ class TestCapturedStep:
         # m <v^2> per degree of freedom = kT; 4096 atoms x 3 dof x 60 samples is a ~0.3 % estimator
         assert measured == pytest.approx(kT, rel=0.03)
 
+
+@pytest.mark.usefixtures("gpu_device")
+class TestFusedStageCompile:
+    def test_step_offset_is_static_and_advances_under_compile(self, gpu_device):
+        """A compiled FusedStage marks the counter static, advances it per step, same noise as eager."""
+        dyn, b = _langevin(k=0.05), _batch(gpu_device)
+        fused = FusedStage(
+            sub_stages=[(0, dyn)],
+            exit_status=1,
+            compile_step=True,
+        )
+        ref_dyn, ref_b = _langevin(k=0.05), _batch(gpu_device)
+        ref = FusedStage(sub_stages=[(0, ref_dyn)], exit_status=1)
+        with fused, ref:
+            for _ in range(4):
+                fused.step(b)
+                ref.step(ref_b)
+            torch.cuda.synchronize()
+        assert getattr(dyn._step_offset, "_dynamo_static_input_type", None) is not None
+        assert int(dyn._step_offset.item()) == 4 == int(ref_dyn._step_offset.item())
+        assert torch.equal(b.velocities, ref_b.velocities)

@@ -4697,6 +4697,11 @@ class FusedStage(BaseDynamics):
             if state is not None:
                 for _, tensor in state:
                     torch._dynamo.mark_static_address(tensor)
+            # Device-side RNG step counter (NVTLangevin): advanced in place by
+            # every step, so it must have a stable address like the state above.
+            step_offset = getattr(dynamics, "_step_offset", None)
+            if isinstance(step_offset, torch.Tensor):
+                torch._dynamo.mark_static_address(step_offset)
 
     def __enter__(self) -> FusedStage:
         """Enter the stream context and propagate to all sub-stages.
