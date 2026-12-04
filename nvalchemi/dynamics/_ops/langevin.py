@@ -50,7 +50,11 @@ from nvalchemiops.dynamics.integrators import (
     langevin_baoab_half_step as _lang_half,
 )
 
-from nvalchemi.dynamics._ops._bridge import _scalar_type, _vec_type
+from nvalchemi.dynamics._ops._bridge import (
+    _scalar_type,
+    _vec_type,
+    _warp_launch_scope,
+)
 
 __all__ = ["langevin_half_step", "langevin_finalize"]
 
@@ -110,20 +114,23 @@ def langevin_half_step(
     dtype = positions.dtype
     vec_t = _vec_type(dtype)
     scl_t = _scalar_type(dtype)
-    _lang_half(
-        wp.from_torch(positions, dtype=vec_t),
-        wp.from_torch(velocities, dtype=vec_t),
-        wp.from_torch(forces, dtype=vec_t),
-        wp.from_torch(masses, dtype=scl_t),
-        wp.from_torch(dt, dtype=scl_t),
-        wp.from_torch(temperature, dtype=scl_t),
-        wp.from_torch(friction, dtype=scl_t),
-        random_seed,
-        batch_idx=wp.from_torch(batch_idx, dtype=wp.int32),
-        step_offset=(
-            None if step_offset is None else wp.from_torch(step_offset, dtype=wp.int32)
-        ),
-    )
+    with _warp_launch_scope(positions.device):
+        _lang_half(
+            wp.from_torch(positions, dtype=vec_t),
+            wp.from_torch(velocities, dtype=vec_t),
+            wp.from_torch(forces, dtype=vec_t),
+            wp.from_torch(masses, dtype=scl_t),
+            wp.from_torch(dt, dtype=scl_t),
+            wp.from_torch(temperature, dtype=scl_t),
+            wp.from_torch(friction, dtype=scl_t),
+            random_seed,
+            batch_idx=wp.from_torch(batch_idx, dtype=wp.int32),
+            step_offset=(
+                None
+                if step_offset is None
+                else wp.from_torch(step_offset, dtype=wp.int32)
+            ),
+        )
 
 
 @langevin_half_step.register_fake
@@ -174,13 +181,14 @@ def langevin_finalize(
     dtype = velocities.dtype
     vec_t = _vec_type(dtype)
     scl_t = _scalar_type(dtype)
-    _lang_finalize(
-        wp.from_torch(velocities, dtype=vec_t),
-        wp.from_torch(forces_new, dtype=vec_t),
-        wp.from_torch(masses, dtype=scl_t),
-        wp.from_torch(dt, dtype=scl_t),
-        batch_idx=wp.from_torch(batch_idx, dtype=wp.int32),
-    )
+    with _warp_launch_scope(velocities.device):
+        _lang_finalize(
+            wp.from_torch(velocities, dtype=vec_t),
+            wp.from_torch(forces_new, dtype=vec_t),
+            wp.from_torch(masses, dtype=scl_t),
+            wp.from_torch(dt, dtype=scl_t),
+            batch_idx=wp.from_torch(batch_idx, dtype=wp.int32),
+        )
 
 
 @langevin_finalize.register_fake

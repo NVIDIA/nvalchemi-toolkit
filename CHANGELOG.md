@@ -43,6 +43,11 @@
 
 ### Fixed
 
+- `NVTLangevin` under `FusedStage(compile_step=True, compile_kwargs={"mode":
+  "reduce-overhead"})`: the Langevin custom ops launch their Warp kernels on the
+  CUDA stream PyTorch is recording, so Inductor's CUDA graph replays contain the
+  half steps (before, the kernels ran on Warp's own stream and were missing from
+  the replays: the trajectory matched eager for two steps, then diverged).
 - `DistributedPipeline` sends that reach the send buffer's atom or edge
   capacity send the graduates that fit and keep the rest for a later send.
   Samples that cannot fit an empty buffer raise `ValueError` with their sizes

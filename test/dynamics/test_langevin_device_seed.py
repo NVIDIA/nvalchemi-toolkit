@@ -366,21 +366,46 @@ class TestCapturedStep:
 
 @pytest.mark.usefixtures("gpu_device")
 class TestFusedStageCompile:
-    def test_step_offset_is_static_and_advances_under_compile(self, gpu_device):
-        """A compiled FusedStage marks the counter static, advances it per step, same noise as eager."""
+    def test_compiled_cuda_graph_replays_match_eager(self, gpu_device, monkeypatch):
+        """Inductor's CUDA graph (reduce-overhead) replays the Warp half-steps.
+
+        Warp has to launch on the stream PyTorch is recording; on any other stream
+        the half-step is missing from the replayed graph and the trajectory leaves
+        the eager one on the first replay.
+        """
+        n_steps = 8
+        ref_dyn, ref_b = _langevin(k=0.05), _batch(gpu_device)
+        ref = FusedStage(sub_stages=[(0, ref_dyn)], exit_status=1)
+        with ref:
+            for _ in range(n_steps):
+                ref.step(ref_b)
+            torch.cuda.synchronize()
+
+        replays = []
+        real_replay = torch.cuda.CUDAGraph.replay
+
+        def counting_replay(graph):
+            replays.append(1)
+            return real_replay(graph)
+
+        monkeypatch.setattr(torch.cuda.CUDAGraph, "replay", counting_replay)
+
         dyn, b = _langevin(k=0.05), _batch(gpu_device)
         fused = FusedStage(
             sub_stages=[(0, dyn)],
             exit_status=1,
             compile_step=True,
+            compile_kwargs={"fullgraph": True, "mode": "reduce-overhead"},
         )
-        ref_dyn, ref_b = _langevin(k=0.05), _batch(gpu_device)
-        ref = FusedStage(sub_stages=[(0, ref_dyn)], exit_status=1)
-        with fused, ref:
-            for _ in range(4):
+        with fused:
+            for _ in range(n_steps):
+                torch.compiler.cudagraph_mark_step_begin()
                 fused.step(b)
-                ref.step(ref_b)
             torch.cuda.synchronize()
+        assert len(replays) >= 2
         assert getattr(dyn._step_offset, "_dynamo_static_input_type", None) is not None
-        assert int(dyn._step_offset.item()) == 4 == int(ref_dyn._step_offset.item())
-        assert torch.equal(b.velocities, ref_b.velocities)
+        assert (
+            int(dyn._step_offset.item()) == n_steps == int(ref_dyn._step_offset.item())
+        )
+        torch.testing.assert_close(b.positions, ref_b.positions, rtol=0, atol=0)
+        torch.testing.assert_close(b.velocities, ref_b.velocities, rtol=0, atol=0)
