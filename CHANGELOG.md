@@ -14,8 +14,12 @@
   is the only owner of the stream position: it is saved in `state_dict()` as
   `rng_step_offset` (a checkpoint without it restarts the counter at the restored
   `step_count`), and assigning `step_count` on an already running engine does not
-  move the noise. Eager runs reproduce `random_seed + step_count`, bitwise. `random_seed` keeps its full range
-  (`2**31 + 7` works).
+  move the noise. After graph replay `rng_step_offset` can differ from
+  `step_count`, and it is the offset that decides where the noise resumes: the
+  `BaseDynamics.state_dict()` note and the enhanced-sampling guide say so, and
+  a raw CUDA graph keeps the `random_seed` it captured (assign it, then capture
+  again). Eager runs reproduce `random_seed + step_count`, bitwise.
+  `random_seed` keeps its full range (`2**31 + 7` works).
 - `DistributedPipeline` supports grouped dynamics, including NEB, with
   complete-path transfers and preserved optimizer state. Transfer capacities
   apply to complete paths.

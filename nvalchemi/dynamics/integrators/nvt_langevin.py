@@ -138,7 +138,13 @@ class NVTLangevin(BaseDynamics):
 
     @random_seed.setter
     def random_seed(self, value: int) -> None:
-        """Move the noise onto another stream from the next step on."""
+        """Move the noise onto another stream from the next step on.
+
+        A raw CUDA graph captured earlier keeps the base seed it captured as a
+        constant of its launch (only the device step counter advances on
+        replay), so assigning ``random_seed`` changes the noise on that path
+        only after the graph is captured again.
+        """
         self._random_seed = value
 
     def _init_state(self, batch: Batch) -> None:

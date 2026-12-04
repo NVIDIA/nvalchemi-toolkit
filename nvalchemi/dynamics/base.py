@@ -2691,17 +2691,25 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         -------
         dict[str, Any]
             ``step_count``, ``random_seed`` (when the integrator has one),
-            and a ``state`` submapping of per-system tensors.  ``state`` is
-            empty for an integrator that keeps none, and for one whose lazy
-            initialisation has not run yet.
+            ``rng_step_offset`` (``NVTLangevin``), and a ``state``
+            submapping of per-system tensors.  ``state`` is empty for an
+            integrator that keeps none, and for one whose lazy initialisation
+            has not run yet.
 
         Notes
         -----
         Reproducibility of stochastic integrators
             ``NVTLangevin`` derives its noise from ``random_seed +
-            step_count`` rather than advancing a stateful generator, so
-            restoring those two integers reproduces the identical noise
-            sequence.  There is no generator object to serialise.
+            step_offset`` rather than advancing a stateful generator, where
+            ``step_offset`` is a device counter that equals ``step_count``
+            for eager steps but runs ahead of it when a CUDA graph replays
+            the step (a replay advances the counter on the device, not the
+            Python ``step_count``).  The counter is saved as
+            ``rng_step_offset``: restoring ``random_seed`` and
+            ``rng_step_offset`` reproduces the identical noise sequence, and
+            it is the offset, not ``step_count``, that decides where the
+            noise resumes.  A checkpoint without ``rng_step_offset`` resumes at
+            ``step_count``.  There is no generator object to serialise.
         """
         state: dict[str, torch.Tensor] = {}
         internal = getattr(self, "_state", None)
