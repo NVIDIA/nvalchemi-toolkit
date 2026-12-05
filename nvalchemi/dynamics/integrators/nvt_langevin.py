@@ -54,6 +54,15 @@ if TYPE_CHECKING:
 __all__ = ["NVTLangevin"]
 
 
+def _wrap_int32(value: int) -> int:
+    """Return the signed low 32 bits of ``value``.
+
+    The kernel adds the counter to ``random_seed`` in int32, so a step count of
+    ``2**31`` or more has always wrapped; the counter is stored the same way.
+    """
+    return (int(value) + 2**31) % 2**32 - 2**31
+
+
 class NVTLangevin(BaseDynamics):
     r"""NVT integrator via BAOAB Langevin dynamics.
 
@@ -124,12 +133,18 @@ class NVTLangevin(BaseDynamics):
 
     @property
     def random_seed(self) -> int:
-        """Base seed of the thermostat noise, which every step offsets by ``step_count``."""
+        """Base seed of the thermostat noise, which every step offsets by the device step counter."""
         return self._random_seed
 
     @random_seed.setter
     def random_seed(self, value: int) -> None:
-        """Move the noise onto another stream from the next step on."""
+        """Move the noise onto another stream from the next step on.
+
+        A raw CUDA graph captured earlier keeps the base seed it captured as a
+        constant of its launch (only the device step counter advances on
+        replay), so assigning ``random_seed`` changes the noise on that path
+        only after the graph is captured again.
+        """
         self._random_seed = value
 
     def _init_state(self, batch: Batch) -> None:
@@ -146,6 +161,60 @@ class NVTLangevin(BaseDynamics):
             },
             dev,
         )
+        # The step counter of the noise stream lives on the device: the op reads it
+        # (``random_seed + step_offset[0]``) and ``pre_update`` advances it, so a captured
+        # CUDA graph draws fresh noise on every replay (a Python int seed is baked into it).
+        # It belongs to the integrator, not to the per-system state: it is created once
+        # and kept when the state is cleared (the last system drained) and rebuilt.
+        pending = getattr(self, "_pending_step_offset", None)
+        self._pending_step_offset = None
+        counter = getattr(self, "_step_offset", None)
+        if counter is None:
+            start = self.step_count if pending is None else pending
+            self._step_offset: torch.Tensor = torch.tensor(
+                [_wrap_int32(start)], dtype=torch.int32, device=dev
+            )
+        else:
+            if pending is not None:
+                # a checkpoint restored while no state existed (see load_state_dict)
+                counter.fill_(_wrap_int32(pending))
+            if counter.device != dev:
+                self._step_offset = counter.to(dev)
+
+    def state_dict(self) -> dict[str, Any]:
+        """Return the base state plus the device step counter of the noise stream.
+
+        Graph replays advance ``_step_offset`` on the device without advancing the
+        Python ``step_count``, so the counter is saved on its own
+        (``rng_step_offset``); restoring only ``step_count`` would resume the noise
+        stream at the wrong offset.  Reading it synchronises with the device.
+        """
+        out = super().state_dict()
+        offset = getattr(self, "_step_offset", None)
+        pending = getattr(self, "_pending_step_offset", None)
+        if pending is not None:  # restored, not yet applied: still the stream position
+            out["rng_step_offset"] = _wrap_int32(pending)
+        elif offset is not None:
+            out["rng_step_offset"] = int(offset.item())
+        return out
+
+    def load_state_dict(self, state: Mapping[str, Any]) -> None:
+        """Restore the base state and the device step counter (``rng_step_offset``).
+
+        Checkpoints without ``rng_step_offset`` (older ones, written when the noise
+        stream was ``random_seed + step_count``) start the counter at the restored
+        ``step_count``, so the resumed stream continues where it left off.
+        """
+        super().load_state_dict(state)
+        if "rng_step_offset" in state:
+            value = int(state["rng_step_offset"])
+        else:
+            value = self.step_count  # restored by super().load_state_dict above
+        if getattr(self, "_step_offset", None) is None:
+            self._pending_step_offset = value  # applied in _init_state
+        else:
+            self._pending_step_offset = None
+            self._step_offset.fill_(_wrap_int32(value))
 
     def apply_per_system_params(
         self, params: Mapping[str, torch.Tensor], batch: Batch
@@ -216,9 +285,12 @@ class NVTLangevin(BaseDynamics):
             self._state.dt,
             self._state.temperature,
             self._state.friction,
-            self._random_seed + self.step_count,
+            self._random_seed,
             batch.batch_idx.int(),
+            self._step_offset,
         )
+        # the caller owns the counter; the add is recorded in a captured graph
+        self._step_offset.add_(1)
 
     def post_update(self, batch: Batch) -> None:
         """BAOAB post-force final B step.
