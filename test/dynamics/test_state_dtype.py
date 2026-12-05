@@ -254,9 +254,12 @@ class TestEngine:
         )
         forces = torch.full((2, 3), 1.0 + 2**-30, dtype=F64)
         batch["forces"] = forces
+        batch["energy"] = torch.full((2, 1), 3.0)
         active = None if mask is None else torch.tensor(mask)
         with pytest.raises(ValueError, match="positions.dtype"):
             NVE(model=_Fp32Model(), dt=0.5).compute(batch, active_graph_mask=active)
+        # The raise comes before any output is written.
+        assert torch.equal(batch.energy, torch.full((2, 1), 3.0))
         assert batch.forces.dtype == F64
         assert torch.equal(batch.forces, torch.full((2, 3), 1.0 + 2**-30, dtype=F64))
 

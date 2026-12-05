@@ -549,6 +549,39 @@ class TestPrimeForces:
         assert batch.forces.dtype == batch.positions.dtype == torch.float64
         torch.testing.assert_close(batch.forces, torch.ones_like(batch.positions))
 
+    @pytest.mark.parametrize("mask", [None, [True, False]])
+    def test_distributed_compute_rejects_wider_forces_before_writing(
+        self, mask
+    ) -> None:
+        """A wider forces buffer raises with the energy buffer untouched."""
+        dp, _ = _make_dp()
+        batch = Batch.from_data_list(
+            [
+                AtomicData(
+                    atomic_numbers=torch.tensor([6], dtype=torch.long),
+                    positions=torch.zeros(1, 3),  # fp32 state
+                )
+                for _ in range(2)
+            ]
+        )
+        batch["forces"] = torch.zeros(2, 3, dtype=torch.float64)
+        batch["energy"] = torch.full((2, 1), 3.0)
+        dp._sharded_batch = MagicMock()
+        dp._dist_model = MagicMock(
+            return_value={
+                "energy": torch.zeros(2, 1),
+                "forces": torch.ones(batch.num_nodes, 3),
+            }
+        )
+        dp._composite = True
+        active = None if mask is None else torch.tensor(mask)
+
+        with pytest.raises(ValueError, match="positions.dtype"):
+            dp._distributed_compute(batch, active)
+
+        assert torch.equal(batch.energy, torch.full((2, 1), 3.0))
+        assert batch.forces.dtype == torch.float64
+
     @pytest.mark.parametrize(
         ("reprime_on_entry", "drop_forces", "expected_primed"),
         [(False, False, True), (True, False, False), (False, True, False)],

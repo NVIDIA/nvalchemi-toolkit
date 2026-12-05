@@ -2883,6 +2883,17 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         RuntimeError
             If the model outputs do not satisfy the dynamics requirements
             specified by ``__needs_keys__``.
+        ValueError
+            If the batch holds a forces or stress buffer wider than
+            ``positions.dtype``. Nothing is written in that case.
+
+        Notes
+        -----
+        Forces and stress are validated before any output is written. A
+        buffer wider than ``positions.dtype`` raises ``ValueError`` and leaves
+        the batch unchanged. A narrower buffer is promoted to
+        ``positions.dtype``. The promoted tensor replaces the batch attribute,
+        so the attribute becomes a new tensor object.
         """
         if getattr(self, "_autograd_cleanup_deferred", False):
             return self._compute(batch, active_graph_mask)
@@ -2930,6 +2941,36 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
                 )
         return candidates[0] if candidates else "system"
 
+    def _check_state_buffer(
+        self,
+        batch: Batch | AtomsLike,
+        batch_attr: str,
+        value: torch.Tensor,
+    ) -> None:
+        """Raise if an existing forces or stress buffer is wider than positions.
+
+        Narrowing such a buffer would round the rows of graphs this call does not
+        update, and the integrator kernels need ``positions.dtype``. Reads only.
+        """
+        if batch_attr not in self._STATE_OUTPUT_ATTRS:
+            return
+        if not value.dtype.is_floating_point:
+            return
+        target = getattr(batch, batch_attr, None)
+        if target is None:
+            return
+        dtype = batch.positions.dtype
+        if (
+            target.dtype.is_floating_point
+            and torch.finfo(target.dtype).bits > torch.finfo(dtype).bits
+        ):
+            raise ValueError(
+                f"batch.{batch_attr} is {target.dtype} but positions are "
+                f"{dtype}: MD state outputs live in positions.dtype. Build "
+                f"the data with dtype={target.dtype} or supply the "
+                f"{batch_attr} buffer in {dtype}."
+            )
+
     def _output_buffer(
         self,
         batch: Batch | AtomsLike,
@@ -2938,15 +2979,17 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
     ) -> torch.Tensor:
         """Return the batch tensor a model output is published into.
 
-        Used by :meth:`_compute` and ``DomainParallel._distributed_compute``.
+        Called by :meth:`_publish_outputs` after :meth:`_check_state_buffer`
+        has accepted every buffer.
+
         Forces and stress are stored in ``positions.dtype``, even when the
-        model computed them in another dtype. Energy keeps the model's dtype.
+        model computed them in another dtype. ``compute()`` returns energy in
+        the model's dtype. A missing ``batch.energy`` buffer is allocated in
+        that dtype. An existing energy buffer retains its own dtype.
 
         A missing buffer is allocated. An existing forces or stress buffer
-        in lower precision is promoted, which is exact. One in higher
-        precision than ``positions.dtype`` raises ``ValueError`` before
-        anything is written, because narrowing it would round the rows of
-        graphs this call does not update.
+        in lower precision is promoted, which is exact. The promoted tensor
+        replaces the batch attribute.
         """
         target = getattr(batch, batch_attr, None)
         state_out = (
@@ -2959,21 +3002,34 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
             setattr(batch, batch_attr, torch.empty_like(value, dtype=dtype))
             target = getattr(batch, batch_attr)
         elif state_out and target.dtype != dtype:
-            if (
-                target.dtype.is_floating_point
-                and torch.finfo(target.dtype).bits > torch.finfo(dtype).bits
-            ):
-                # Narrowing would round rows this call may not own (inactive
-                # graphs) and the integrator kernels need the state dtype.
-                raise ValueError(
-                    f"batch.{batch_attr} is {target.dtype} but positions are "
-                    f"{dtype}: MD state outputs live in positions.dtype. Build "
-                    f"the data with dtype={target.dtype} or supply the "
-                    f"{batch_attr} buffer in {dtype}."
-                )
             setattr(batch, batch_attr, target.to(dtype))
             target = getattr(batch, batch_attr)
         return target
+
+    def _publish_outputs(
+        self,
+        batch: Batch | AtomsLike,
+        outputs: ModelOutputs,
+        active_graph_mask: Bool[torch.Tensor, "B"] | None,
+    ) -> None:
+        """Write the known model outputs into the batch.
+
+        Used by :meth:`_compute` and ``DomainParallel._distributed_compute``.
+        Every force and stress buffer is validated first. A rejected buffer
+        raises ``ValueError`` before any output is allocated or written.
+        """
+        items = [
+            (batch_attr, outputs.get(out_key))
+            for out_key, batch_attr in self._OUTPUT_KEY_TO_BATCH_ATTR.items()
+        ]
+        items = [(a, v) for a, v in items if isinstance(v, torch.Tensor)]
+        for batch_attr, value in items:
+            self._check_state_buffer(batch, batch_attr, value)
+        for batch_attr, value in items:
+            target = self._output_buffer(batch, batch_attr, value)
+            self._publish_model_output(
+                batch, batch_attr, target, value, active_graph_mask
+            )
 
     def _publish_model_output(
         self,
@@ -3084,17 +3140,7 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         # values keep the autograd graph alive for the remainder of compute().
         del outputs
 
-        for out_key, batch_attr in self._OUTPUT_KEY_TO_BATCH_ATTR.items():
-            value = detached.get(out_key)
-            if value is not None:
-                target = self._output_buffer(batch, batch_attr, value)
-                self._publish_model_output(
-                    batch,
-                    batch_attr,
-                    target,
-                    value,
-                    active_graph_mask,
-                )
+        self._publish_outputs(batch, detached, active_graph_mask)
 
         self._last_outputs = detached
 
