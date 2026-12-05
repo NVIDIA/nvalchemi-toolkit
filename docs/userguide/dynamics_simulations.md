@@ -230,12 +230,16 @@ assert batch.forces.dtype == torch.float64    # same as positions.dtype
 
 The batch stores positions, velocities, forces and stress in `positions.dtype`.
 The model can still compute in its own dtype, usually float32. After each model
-call, forces and stress are cast to `positions.dtype`. Energy keeps the dtype the
-model returned.
+call, forces and stress are cast to `positions.dtype`. `compute()` returns energy
+in the model's dtype. A missing `batch.energy` buffer is allocated in that dtype.
+An existing energy buffer keeps its own dtype, so a float64 energy written into a
+float32 buffer is rounded.
 
 If you allocate `forces` or `stress` yourself, use `positions.dtype`. A buffer in
 lower precision is promoted. A buffer in higher precision raises a `ValueError`,
-because narrowing it would round the values.
+because narrowing it would round the values. The error is raised before any output
+is written. A promoted buffer is a new tensor, so `batch.forces` then refers to a
+different object.
 
 ## Writing your own dynamics
 
