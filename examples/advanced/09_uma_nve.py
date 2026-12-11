@@ -270,9 +270,9 @@ print(
 # ------------------
 # ``from_checkpoint`` resolves the registered name, downloads the checkpoint
 # via HuggingFace Hub (gated — see the setup notes above), and pins the task
-# head.  ``inference_settings="turbo"`` routes through fairchem's
-# ``torch.compile`` path.  If the checkpoint can't be loaded we exit early with
-# the setup hint, so the rest of the script needn't be guarded.
+# head. ``inference_settings="turbo"`` selects FairChem's compiled TF32 path,
+# called ``"multigpu"`` in newer releases. If checkpoint loading fails, the
+# script exits with a setup hint.
 
 try:
     load_t0 = time.perf_counter()

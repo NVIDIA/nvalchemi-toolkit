@@ -65,6 +65,8 @@
 
 ### Fixed
 
+- Fix `UMAWrapper.from_checkpoint` presets `default` and `turbo` on newer
+  FairChem releases.
 - `NVTLangevin` under `FusedStage(compile_step=True, compile_kwargs={"mode":
   "reduce-overhead"})`: the Langevin custom ops launch their Warp kernels on the
   CUDA stream PyTorch is recording, so Inductor's CUDA graph replays contain the

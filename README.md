@@ -263,16 +263,18 @@ For complete runnable scripts, see
 
 ## Installation
 
-The quickest way to install:
+Create a virtual environment with `uv venv`, then choose an install command
+for your CUDA version.
 
 ```bash
-pip install \
-  --extra-index-url https://download.pytorch.org/whl/cu130 \
-  --extra-index-url https://pypi.nvidia.com \
-  'nvalchemi-toolkit[cu13]'
+# CUDA 12.6
+uv pip install --torch-backend cu126 'nvalchemi-toolkit[cu12]'
+
+# CUDA 13.0
+uv pip install --torch-backend cu130 'nvalchemi-toolkit[cu13]'
 ```
 
-For development:
+For development, clone the repository and sync the environment.
 
 ```bash
 git clone https://github.com/NVIDIA/nvalchemi-toolkit.git
@@ -280,37 +282,8 @@ cd nvalchemi-toolkit
 uv sync --extra cu13
 ```
 
-`cu13` is the default development CUDA variant. For CUDA 12 environments, run
-`uv sync --extra cu12` instead and pass the same extra to `uv run`, for example
-`uv run --extra cu12 pytest test/`. The Makefile does this automatically:
-`make test CUDA_EXTRA=cu12`. CUDA-aligned optional extras follow the same
-pattern, for example `uv sync --extra cu12 --extra mace` or
-`make test CUDA_EXTRA=cu12 OPTIONAL_EXTRAS=mace`. To include documentation
-dependencies, add `--group docs`. Avoid `uv sync --all-extras`, because the
-CUDA variants are mutually exclusive.
-
-Optional extras:
-
-```bash
-pip install \
-  --extra-index-url https://download.pytorch.org/whl/cu126 \
-  --extra-index-url https://pypi.nvidia.com \
-  'nvalchemi-toolkit[cu12]'               # Specify CUDA 12 version
-pip install \
-  --extra-index-url https://download.pytorch.org/whl/cu130 \
-  --extra-index-url https://pypi.nvidia.com \
-  'nvalchemi-toolkit[cu13,mace]'          # MACE model support, CUDA 13
-pip install \
-  --extra-index-url https://download.pytorch.org/whl/cu126 \
-  --extra-index-url https://pypi.nvidia.com \
-  'nvalchemi-toolkit[cu12,mace]'          # MACE model support, CUDA 12
-```
-
-The `uma` extra is mutually exclusive with `mace` and the CUDA extras
-(incompatible `e3nn` / `torch` pins) and resolves into its own environment.
-
-See the [Installation Guide](docs/userguide/about/install.md) for
-detailed setup instructions.
+See the [installation guide](https://nvidia.github.io/nvalchemi-toolkit/userguide/about/install.html)
+for the installation selector, model extras, and advanced `pip` and `uv` options.
 
 ### Roadmap
 
