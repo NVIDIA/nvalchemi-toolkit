@@ -22,6 +22,8 @@ from torch dtypes.
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager, nullcontext
+
 import torch
 import warp as wp
 
@@ -250,3 +252,28 @@ def _scalar_type(dtype: torch.dtype) -> type:
         The corresponding Warp scalar type.
     """
     return wp.float64 if dtype == torch.float64 else wp.float32
+
+
+def _warp_launch_scope(device: torch.device) -> AbstractContextManager:
+    """Launch Warp kernels on the CUDA stream PyTorch is currently using.
+
+    Warp launches on its own current stream.  Inductor's ``reduce-overhead``
+    mode records the custom-op bodies into a CUDA graph on a PyTorch capture
+    stream; a Warp launch on any other stream is not part of that recording,
+    so the replayed graph silently lacks the kernel.  Neither entering nor
+    leaving the scope synchronizes (a synchronization is illegal during
+    capture). Reuse an already aligned stream because releasing a duplicate
+    Warp wrapper can unregister the outer scope's CUDA stream handle.
+    """
+    if device.type != "cuda":
+        return nullcontext()
+
+    torch_stream = torch.cuda.current_stream(device)
+    warp_stream = wp.get_stream(str(device))
+    torch_handle = torch_stream.cuda_stream or 0
+    warp_handle = warp_stream.cuda_stream or 0
+    if torch_handle == warp_handle:
+        return nullcontext()
+
+    stream = wp.stream_from_torch(torch_stream)
+    return wp.ScopedStream(stream, sync_enter=False, sync_exit=False)

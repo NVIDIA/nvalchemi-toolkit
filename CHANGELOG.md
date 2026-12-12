@@ -1,9 +1,25 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-XX-XX
 
 ### Added
 
+- `langevin_half_step` takes an optional read-only `step_offset` (one-element
+  int32 device tensor) next to `random_seed`; the `nvalchemiops` kernel draws from
+  `random_seed + step_offset[0]` read when it runs (needs `nvalchemi-toolkit-ops`
+  with `langevin_baoab_half_step(step_offset=...)`, 0.6.0). `NVTLangevin` owns the
+  tensor and advances it with `add_(1)` after every half step, so a `dyn.step()`
+  captured in a CUDA graph draws fresh noise on every replay instead of repeating
+  the noise of the captured step. The counter starts at `step_count` and
+  is the only owner of the stream position: it is saved in `state_dict()` as
+  `rng_step_offset` (a checkpoint without it restarts the counter at the restored
+  `step_count`), and assigning `step_count` on an already running engine does not
+  move the noise. After graph replay `rng_step_offset` can differ from
+  `step_count`, and it is the offset that decides where the noise resumes: the
+  `BaseDynamics.state_dict()` note and the enhanced-sampling guide say so, and
+  a raw CUDA graph keeps the `random_seed` it captured (assign it, then capture
+  again). Eager runs reproduce `random_seed + step_count`, bitwise.
+  `random_seed` keeps its full range (`2**31 + 7` works).
 - `DistributedPipeline` supports grouped dynamics, including NEB, with
   complete-path transfers and preserved optimizer state. Transfer capacities
   apply to complete paths.
@@ -21,6 +37,13 @@
   dynamics and optimization, training, generative workflows, and composition
   and extension). It replaces the 14 skills under `.claude/skills/`, which are
   removed from the repository.
+- MD state precision: data built with `dtype=torch.float64` keeps positions,
+  velocities, cell and masses in double precision. `compute()` stores forces and
+  stress in `positions.dtype`, on the `DomainParallel` path too. `compute()`
+  returns energy in the model's dtype. A missing `batch.energy` buffer is
+  allocated in that dtype and an existing one keeps its own dtype. A forces or
+  stress buffer in higher precision than `positions.dtype` raises `ValueError`
+  before any output is written. The dynamics user guide has an example.
 
 ### Changed
 
@@ -42,6 +65,24 @@
 
 ### Fixed
 
+- Fix `UMAWrapper.from_checkpoint` presets `default` and `turbo` on newer
+  FairChem releases.
+- NVE velocity Verlet custom ops now launch Warp kernels on PyTorch's current
+  CUDA stream, so CUDA graph capture and replay include both half-steps.
+- `NVTLangevin` under `FusedStage(compile_step=True, compile_kwargs={"mode":
+  "reduce-overhead"})`: the Langevin custom ops launch their Warp kernels on the
+  CUDA stream PyTorch is recording, so Inductor's CUDA graph replays contain the
+  half steps (before, the kernels ran on Warp's own stream and were missing from
+  the replays: the trajectory matched eager for two steps, then diverged).
+- `NVTLangevin` keeps its RNG step counter for the lifetime of the integrator.
+  A `FusedStage` that drained its last system rebuilt the counter from the host
+  `step_count` when the next batch arrived, which lost a restored
+  `rng_step_offset`; the counter is now created once and kept when the
+  per-system state is cleared. A `state_dict()` taken right after
+  `load_state_dict()`, before the state exists, keeps the pending offset, and
+  a checkpoint whose `step_count` is `2**31` or more (no `rng_step_offset`)
+  stores the counter as the signed low 32 bits, as the kernel's int32 seed
+  addition always did, instead of raising an overflow.
 - `DistributedPipeline` sends that reach the send buffer's atom or edge
   capacity send the graduates that fit and keep the rest for a later send.
   Samples that cannot fit an empty buffer raise `ValueError` with their sizes

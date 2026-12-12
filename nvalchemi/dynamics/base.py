@@ -2691,17 +2691,25 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         -------
         dict[str, Any]
             ``step_count``, ``random_seed`` (when the integrator has one),
-            and a ``state`` submapping of per-system tensors.  ``state`` is
-            empty for an integrator that keeps none, and for one whose lazy
-            initialisation has not run yet.
+            ``rng_step_offset`` (``NVTLangevin``), and a ``state``
+            submapping of per-system tensors.  ``state`` is empty for an
+            integrator that keeps none, and for one whose lazy initialisation
+            has not run yet.
 
         Notes
         -----
         Reproducibility of stochastic integrators
             ``NVTLangevin`` derives its noise from ``random_seed +
-            step_count`` rather than advancing a stateful generator, so
-            restoring those two integers reproduces the identical noise
-            sequence.  There is no generator object to serialise.
+            step_offset`` rather than advancing a stateful generator, where
+            ``step_offset`` is a device counter that equals ``step_count``
+            for eager steps but runs ahead of it when a CUDA graph replays
+            the step (a replay advances the counter on the device, not the
+            Python ``step_count``).  The counter is saved as
+            ``rng_step_offset``: restoring ``random_seed`` and
+            ``rng_step_offset`` reproduces the identical noise sequence, and
+            it is the offset, not ``step_count``, that decides where the
+            noise resumes.  A checkpoint without ``rng_step_offset`` resumes at
+            ``step_count``.  There is no generator object to serialise.
         """
         state: dict[str, torch.Tensor] = {}
         internal = getattr(self, "_state", None)
@@ -3093,6 +3101,8 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         "forces": "forces",
         "stress": "stress",
     }
+    # Batch attributes of model outputs that are MD state: cast to positions.dtype.
+    _STATE_OUTPUT_ATTRS: frozenset[str] = frozenset({"forces", "stress"})
 
     def compute(
         self,
@@ -3147,6 +3157,17 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         RuntimeError
             If the model outputs do not satisfy the dynamics requirements
             specified by ``__needs_keys__``.
+        ValueError
+            If the batch holds a forces or stress buffer wider than
+            ``positions.dtype``. Nothing is written in that case.
+
+        Notes
+        -----
+        Forces and stress are validated before any output is written. A
+        buffer wider than ``positions.dtype`` raises ``ValueError`` and leaves
+        the batch unchanged. A narrower buffer is promoted to
+        ``positions.dtype``. The promoted tensor replaces the batch attribute,
+        so the attribute becomes a new tensor object.
         """
         if getattr(self, "_autograd_cleanup_deferred", False):
             return self._compute(batch, active_graph_mask)
@@ -3194,6 +3215,96 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
                 )
         return candidates[0] if candidates else "system"
 
+    def _check_state_buffer(
+        self,
+        batch: Batch | AtomsLike,
+        batch_attr: str,
+        value: torch.Tensor,
+    ) -> None:
+        """Raise if an existing forces or stress buffer is wider than positions.
+
+        Narrowing such a buffer would round the rows of graphs this call does not
+        update, and the integrator kernels need ``positions.dtype``. Reads only.
+        """
+        if batch_attr not in self._STATE_OUTPUT_ATTRS:
+            return
+        if not value.dtype.is_floating_point:
+            return
+        target = getattr(batch, batch_attr, None)
+        if target is None:
+            return
+        dtype = batch.positions.dtype
+        if (
+            target.dtype.is_floating_point
+            and torch.finfo(target.dtype).bits > torch.finfo(dtype).bits
+        ):
+            raise ValueError(
+                f"batch.{batch_attr} is {target.dtype} but positions are "
+                f"{dtype}: MD state outputs live in positions.dtype. Build "
+                f"the data with dtype={target.dtype} or supply the "
+                f"{batch_attr} buffer in {dtype}."
+            )
+
+    def _output_buffer(
+        self,
+        batch: Batch | AtomsLike,
+        batch_attr: str,
+        value: torch.Tensor,
+    ) -> torch.Tensor:
+        """Return the batch tensor a model output is published into.
+
+        Called by :meth:`_publish_outputs` after :meth:`_check_state_buffer`
+        has accepted every buffer.
+
+        Forces and stress are stored in ``positions.dtype``, even when the
+        model computed them in another dtype. ``compute()`` returns energy in
+        the model's dtype. A missing ``batch.energy`` buffer is allocated in
+        that dtype. An existing energy buffer retains its own dtype.
+
+        A missing buffer is allocated. An existing forces or stress buffer
+        in lower precision is promoted, which is exact. The promoted tensor
+        replaces the batch attribute.
+        """
+        target = getattr(batch, batch_attr, None)
+        state_out = (
+            batch_attr in self._STATE_OUTPUT_ATTRS and value.dtype.is_floating_point
+        )
+        dtype = batch.positions.dtype if state_out else value.dtype
+        if target is None:
+            # Fresh or refilled batches may contain only model inputs, so
+            # allocate storage for model outputs lazily.
+            setattr(batch, batch_attr, torch.empty_like(value, dtype=dtype))
+            target = getattr(batch, batch_attr)
+        elif state_out and target.dtype != dtype:
+            setattr(batch, batch_attr, target.to(dtype))
+            target = getattr(batch, batch_attr)
+        return target
+
+    def _publish_outputs(
+        self,
+        batch: Batch | AtomsLike,
+        outputs: ModelOutputs,
+        active_graph_mask: Bool[torch.Tensor, "B"] | None,
+    ) -> None:
+        """Write the known model outputs into the batch.
+
+        Used by :meth:`_compute` and ``DomainParallel._distributed_compute``.
+        Every force and stress buffer is validated first. A rejected buffer
+        raises ``ValueError`` before any output is allocated or written.
+        """
+        items = [
+            (batch_attr, outputs.get(out_key))
+            for out_key, batch_attr in self._OUTPUT_KEY_TO_BATCH_ATTR.items()
+        ]
+        items = [(a, v) for a, v in items if isinstance(v, torch.Tensor)]
+        for batch_attr, value in items:
+            self._check_state_buffer(batch, batch_attr, value)
+        for batch_attr, value in items:
+            target = self._output_buffer(batch, batch_attr, value)
+            self._publish_model_output(
+                batch, batch_attr, target, value, active_graph_mask
+            )
+
     def _publish_model_output(
         self,
         batch: Batch | AtomsLike,
@@ -3203,10 +3314,11 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         active_graph_mask: Bool[torch.Tensor, "B"] | None,
     ) -> None:
         """Publish one detached model output while preserving inactive rows."""
-        source = value.view(target.shape).to(dtype=target.dtype)
         if active_graph_mask is None:
-            target.copy_(source)
+            # copy_ converts in place: no full-size temporary in target.dtype.
+            target.copy_(value.view(target.shape))
             return
+        source = value.view(target.shape).to(dtype=target.dtype)
 
         group_name = batch._storage._group_name_from_attr(batch_attr)
         if group_name == "system":
@@ -3302,22 +3414,7 @@ class BaseDynamics(HookRegistryMixin, _CommunicationMixin):
         # values keep the autograd graph alive for the remainder of compute().
         del outputs
 
-        for out_key, batch_attr in self._OUTPUT_KEY_TO_BATCH_ATTR.items():
-            value = detached.get(out_key)
-            if value is not None:
-                target = getattr(batch, batch_attr, None)
-                if target is None:
-                    # Fresh or refilled batches may contain only model inputs, so
-                    # allocate storage for model outputs lazily.
-                    setattr(batch, batch_attr, torch.empty_like(value))
-                    target = getattr(batch, batch_attr)
-                self._publish_model_output(
-                    batch,
-                    batch_attr,
-                    target,
-                    value,
-                    active_graph_mask,
-                )
+        self._publish_outputs(batch, detached, active_graph_mask)
 
         self._last_outputs = detached
 
@@ -4697,6 +4794,11 @@ class FusedStage(BaseDynamics):
             if state is not None:
                 for _, tensor in state:
                     torch._dynamo.mark_static_address(tensor)
+            # Device-side RNG step counter (NVTLangevin): advanced in place by
+            # every step, so it must have a stable address like the state above.
+            step_offset = getattr(dynamics, "_step_offset", None)
+            if isinstance(step_offset, torch.Tensor):
+                torch._dynamo.mark_static_address(step_offset)
 
     def __enter__(self) -> FusedStage:
         """Enter the stream context and propagate to all sub-stages.

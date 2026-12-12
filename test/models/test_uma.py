@@ -222,21 +222,11 @@ class TestConstruction:
         assert any(p.requires_grad for p in w.predict_unit.model.parameters())
         assert w.training is True
 
-    @pytest.mark.parametrize("registered", [True, False], ids=["registry", "path"])
-    @pytest.mark.parametrize("preset", [True, False], ids=["preset", "settings-object"])
-    def test_from_checkpoint_copies_settings_and_enables_omol_stress(
-        self, mock_pu, tmp_path, registered, preset
-    ):
+    @pytest.fixture(params=["registry", "path"])
+    def checkpoint_loader(self, mock_pu, tmp_path, request):
         from fairchem.core.calculate import pretrained_mlip
-        from fairchem.core.units.mlip_unit.api import inference
 
-        shared_settings = SimpleNamespace(
-            compile=True,
-            merge_mole=True,
-            tf32=True,
-            predict_untrained_stress={"omc"},
-        )
-        settings = "batch" if preset else shared_settings
+        registered = request.param == "registry"
         name_or_path = "uma-test"
         if registered:
             available_models = ["uma-test"]
@@ -254,17 +244,128 @@ class TestConstruction:
                 "fairchem.core.units.mlip_unit.load_predict_unit",
                 return_value=mock_pu,
             ) as load_predict_unit,
+        ):
+            loader = get_predict_unit if registered else load_predict_unit
+            yield name_or_path, loader
+
+        unused_loader = load_predict_unit if registered else get_predict_unit
+        unused_loader.assert_not_called()
+
+    @pytest.mark.parametrize("task_name", ["omat", "omol"])
+    @pytest.mark.parametrize(
+        ("registry_generation", "requested", "expected"),
+        [
+            ("legacy", None, "default"),
+            ("legacy", "turbo", "turbo"),
+            ("current", None, "high-precision"),
+            ("current", "default", "high-precision"),
+            ("current", "turbo", "multigpu"),
+            ("current", "batch", "batch"),
+            ("current", "nitro", "nitro"),
+            ("current", "multigpu", "multigpu"),
+            ("current", "traineval", "traineval"),
+        ],
+    )
+    def test_from_checkpoint_resolves_toolkit_presets(
+        self, checkpoint_loader, registry_generation, requested, expected, task_name
+    ):
+        from fairchem.core.units.mlip_unit.api import inference
+
+        names = (
+            ("default", "batch", "traineval", "turbo")
+            if registry_generation == "legacy"
+            else (
+                "default",
+                "batch",
+                "traineval",
+                "high-precision",
+                "multigpu",
+                "nitro",
+            )
+        )
+        presets = {
+            name: SimpleNamespace(predict_untrained_stress={"omc"}) for name in names
+        }
+        name_or_path, loader = checkpoint_loader
+        overrides = {"model_config": {"some_setting": True}}
+        checkpoint_options = (
+            {} if requested is None else {"inference_settings": requested}
+        )
+
+        with (
+            patch.object(inference, "NAME_TO_INFERENCE_SETTING", presets),
             patch.object(
-                inference, "guess_inference_settings", return_value=shared_settings
+                inference, "guess_inference_settings", side_effect=presets.__getitem__
             ) as guess_settings,
         ):
+            UMAWrapper.from_checkpoint(
+                name_or_path,
+                task_name=task_name,
+                device=torch.device("cpu"),
+                overrides=overrides,
+                **checkpoint_options,
+            )
+
+        if task_name == "omol":
+            guess_settings.assert_called_once_with(expected)
+            configured = loader.call_args.kwargs["inference_settings"]
+            assert configured is not presets[expected]
+            assert configured.predict_untrained_stress == {"omc", "omol"}
+            assert presets[expected].predict_untrained_stress == {"omc"}
+        else:
+            guess_settings.assert_not_called()
+            configured = expected
+
+        loader.assert_called_once_with(
+            str(name_or_path),
+            inference_settings=configured,
+            overrides=overrides,
+            device="cpu",
+        )
+        assert loader.call_args.kwargs["overrides"] is overrides
+
+    @pytest.mark.parametrize(("preset", "tf32"), [("default", False), ("turbo", True)])
+    def test_from_checkpoint_preserves_installed_fairchem_preset_semantics(
+        self, checkpoint_loader, preset, tf32
+    ):
+        name_or_path, loader = checkpoint_loader
+
+        UMAWrapper.from_checkpoint(
+            name_or_path, task_name="omol", inference_settings=preset
+        )
+
+        loader.assert_called_once()
+        settings = loader.call_args.kwargs["inference_settings"]
+        assert settings.compile is True
+        assert settings.merge_mole is True
+        assert settings.base_precision_dtype == torch.float32
+        assert settings.tf32 is tf32
+        assert getattr(settings, "nitro", False) is False
+
+    @pytest.mark.parametrize("preset", [True, False], ids=["preset", "settings-object"])
+    def test_from_checkpoint_copies_settings_and_enables_omol_stress(
+        self, checkpoint_loader, preset
+    ):
+        from fairchem.core.units.mlip_unit.api import inference
+
+        name_or_path, loader = checkpoint_loader
+        shared_settings = SimpleNamespace(
+            compile=True,
+            merge_mole=True,
+            tf32=True,
+            predict_untrained_stress={"omc"},
+        )
+        settings = "batch" if preset else shared_settings
+
+        with patch.object(
+            inference, "guess_inference_settings", return_value=shared_settings
+        ) as guess_settings:
             UMAWrapper.from_checkpoint(
                 name_or_path, inference_settings=settings, task_name="omol"
             )
 
-        loader_mock = get_predict_unit if registered else load_predict_unit
-        loader_mock.assert_called_once()
-        configured = loader_mock.call_args.kwargs["inference_settings"]
+        loader.assert_called_once()
+        configured = loader.call_args.kwargs["inference_settings"]
         assert configured is not shared_settings
         assert configured.predict_untrained_stress == {"omc", "omol"}
         assert (configured.compile, configured.merge_mole, configured.tf32) == (
@@ -277,6 +378,33 @@ class TestConstruction:
             guess_settings.assert_called_once_with("batch")
         else:
             guess_settings.assert_not_called()
+
+    @pytest.mark.parametrize("task_name", ["omat", "omol"])
+    def test_from_checkpoint_preserves_fairchem_preset_errors(
+        self, checkpoint_loader, task_name
+    ):
+        from fairchem.core.units.mlip_unit.api import inference
+
+        name_or_path, loader = checkpoint_loader
+        error = ValueError("unrecognized FairChem preset")
+        loader.side_effect = error
+        with (
+            patch.object(
+                inference, "guess_inference_settings", side_effect=error
+            ) as guess,
+            pytest.raises(ValueError, match="unrecognized FairChem preset") as raised,
+        ):
+            UMAWrapper.from_checkpoint(
+                name_or_path, inference_settings="unknown", task_name=task_name
+            )
+
+        assert raised.value is error
+        if task_name == "omol":
+            guess.assert_called_once_with("unknown")
+            loader.assert_not_called()
+        else:
+            guess.assert_not_called()
+            assert loader.call_args.kwargs["inference_settings"] == "unknown"
 
 
 class TestModelConfig:

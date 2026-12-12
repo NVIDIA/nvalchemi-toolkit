@@ -206,6 +206,44 @@ with NPT(
 
 The model must return `stress` for NPT to propagate the cell degrees of freedom.
 
+### Double-precision state
+
+In float32, a position 1000 Å from the origin can only change in steps of about
+6e-5 Å. The update `x += v * dt` gets rounded to those steps, and the energy of a
+long NVE run drifts. To avoid this, build the data with `dtype=torch.float64`.
+Positions, velocities, cell and masses are then stored in double precision:
+
+```python
+import torch
+from ase.build import bulk
+
+from nvalchemi.data import AtomicData, Batch
+from nvalchemi.dynamics import NVE
+
+atoms = bulk("Ar", "fcc", a=5.26, cubic=True).repeat(4)
+data = AtomicData.from_atoms(atoms, dtype=torch.float64)
+batch = Batch.from_data_list([data])
+
+with NVE(model=model, dt=1.0, n_steps=1000) as md:
+    md.run(batch)
+
+assert batch.positions.dtype == torch.float64
+assert batch.forces.dtype == torch.float64    # same as positions.dtype
+```
+
+The batch stores positions, velocities, forces and stress in `positions.dtype`.
+The model can still compute in its own dtype, usually float32. After each model
+call, forces and stress are cast to `positions.dtype`. `compute()` returns energy
+in the model's dtype. A missing `batch.energy` buffer is allocated in that dtype.
+An existing energy buffer keeps its own dtype, so a float64 energy written into a
+float32 buffer is rounded.
+
+If you allocate `forces` or `stress` yourself, use `positions.dtype`. A buffer in
+lower precision is promoted. A buffer in higher precision raises a `ValueError`,
+because narrowing it would round the values. The error is raised before any output
+is written. A promoted buffer is a new tensor, so `batch.forces` then refers to a
+different object.
+
 ## Writing your own dynamics
 
 All integrators and optimizers inherit from
