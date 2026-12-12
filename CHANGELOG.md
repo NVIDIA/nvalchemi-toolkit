@@ -65,6 +65,8 @@
 
 ### Fixed
 
+- Fix `UMAWrapper.from_checkpoint` presets `default` and `turbo` on newer
+  FairChem releases.
 - NVE velocity Verlet custom ops now launch Warp kernels on PyTorch's current
   CUDA stream, so CUDA graph capture and replay include both half-steps.
 - `NVTLangevin` under `FusedStage(compile_step=True, compile_kwargs={"mode":

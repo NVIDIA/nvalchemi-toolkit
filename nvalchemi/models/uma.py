@@ -63,12 +63,16 @@ internally: it is a field on ``fairchem.core.units.mlip_unit.api.inference.Infer
 (``compile: bool``), not a ``torch.compile(model)`` call. Reach it
 through :meth:`from_checkpoint`'s ``inference_settings`` argument:
 
-* ``inference_settings="default"`` — fairchem 2.22's compiled, merged-MoLE
-  FP32 preset for fixed-composition inference.
+* ``inference_settings="default"`` requests compiled FP32 inference with
+  merged MoLE weights. The wrapper uses FairChem's ``"high-precision"``
+  preset when available. FairChem may fall back to unmerged, uncompiled
+  execution if composition, task, charge, or spin varies within a batch
+  or across evaluations.
 * ``inference_settings="batch"`` — eager, unmerged inference for changing
   batch composition.
 * ``inference_settings="turbo"`` — the compiled, merged preset with TF32
-  enabled for more speed at slightly lower precision.
+  enabled for more speed at slightly lower precision. The wrapper uses
+  fairchem's ``"multigpu"`` preset when ``"turbo"`` is unavailable.
 * For reproducible controls, pass an ``InferenceSettings`` instance::
 
       from fairchem.core.units.mlip_unit.api.inference import (
@@ -1006,8 +1010,8 @@ class UMAWrapper(nn.Module, BaseModelMixin):
         device : str | torch.device
             Target device for inference. Defaults to ``"cpu"``.
         inference_settings : InferenceSettings | str
-            fairchem inference configuration. Either a preset name
-            (``"default"``, ``"batch"``, or ``"turbo"``) or a
+            fairchem inference configuration. Either a preset name such as
+            ``"default"``, ``"batch"``, or ``"turbo"``, or a
             ``fairchem.core.units.mlip_unit.api.inference.InferenceSettings``
             instance. ``torch.compile`` is reached through this argument
             — see the module docstring's *torch.compile* section.
@@ -1041,14 +1045,24 @@ class UMAWrapper(nn.Module, BaseModelMixin):
 
         from fairchem.core.calculate import pretrained_mlip  # noqa: PLC0415
         from fairchem.core.units.mlip_unit import load_predict_unit  # noqa: PLC0415
+        from fairchem.core.units.mlip_unit.api import inference  # noqa: PLC0415
+
+        if isinstance(inference_settings, str):
+            presets = inference.NAME_TO_INFERENCE_SETTING
+            # Preserve Toolkit's preset behavior after FairChem moved its
+            # FP32 fast path to high-precision and its TF32 path to multigpu.
+            if inference_settings == "default" and "high-precision" in presets:
+                inference_settings = "high-precision"
+            elif (
+                inference_settings == "turbo"
+                and "turbo" not in presets
+                and "multigpu" in presets
+            ):
+                inference_settings = "multigpu"
 
         if task_name == "omol":
-            from fairchem.core.units.mlip_unit.api.inference import (  # noqa: PLC0415
-                guess_inference_settings,
-            )
-
             settings = (
-                guess_inference_settings(inference_settings)
+                inference.guess_inference_settings(inference_settings)
                 if isinstance(inference_settings, str)
                 else inference_settings
             )
