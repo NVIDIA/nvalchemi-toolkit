@@ -63,8 +63,11 @@ internally: it is a field on ``fairchem.core.units.mlip_unit.api.inference.Infer
 (``compile: bool``), not a ``torch.compile(model)`` call. Reach it
 through :meth:`from_checkpoint`'s ``inference_settings`` argument:
 
-* ``inference_settings="default"`` — compiled, merged-MoLE FP32 inference.
-  The wrapper uses fairchem's ``"high-precision"`` preset when available.
+* ``inference_settings="default"`` requests compiled FP32 inference with
+  merged MoLE weights. The wrapper uses FairChem's ``"high-precision"``
+  preset when available. FairChem may fall back to unmerged, uncompiled
+  execution if composition, task, charge, or spin varies within a batch
+  or across evaluations.
 * ``inference_settings="batch"`` — eager, unmerged inference for changing
   batch composition.
 * ``inference_settings="turbo"`` — the compiled, merged preset with TF32
@@ -1012,7 +1015,7 @@ class UMAWrapper(nn.Module, BaseModelMixin):
             ``fairchem.core.units.mlip_unit.api.inference.InferenceSettings``
             instance. ``torch.compile`` is reached through this argument
             — see the module docstring's *torch.compile* section.
-            Defaults to ``"default"`` (compiled, merged-MoLE FP32 inference).
+            Defaults to ``"default"``.
             For ``task_name="omol"``, a copied settings object adds ``"omol"``
             to ``predict_untrained_stress`` before loading the checkpoint.
         overrides : dict | None

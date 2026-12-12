@@ -204,7 +204,9 @@ Registered checkpoint names (see
 flag (unlike the MACE / AIMNet2 wrappers) because fairchem owns compilation
 internally as a field on its `InferenceSettings`. Set it through
 `from_checkpoint`'s `inference_settings` argument. The Toolkit's `"default"`
-enables `torch.compile` and MoLE merging in FP32. `"turbo"` also enables TF32,
+requests compiled FP32 inference with merged MoLE weights. FairChem may fall
+back to unmerged, uncompiled execution if composition, task, charge, or spin
+varies within a batch or across evaluations. `"turbo"` also enables TF32,
 while `"batch"` uses eager execution for changing batch composition.
 On newer fairchem releases, the wrapper selects `"high-precision"` for
 `"default"` and `"multigpu"` for `"turbo"`. The `"multigpu"` preset can also
