@@ -262,9 +262,18 @@ def _warp_launch_scope(device: torch.device) -> AbstractContextManager:
     stream; a Warp launch on any other stream is not part of that recording,
     so the replayed graph silently lacks the kernel.  Neither entering nor
     leaving the scope synchronizes (a synchronization is illegal during
-    capture); PyTorch already orders its own work on the stream it captures.
+    capture). Reuse an already aligned stream because releasing a duplicate
+    Warp wrapper can unregister the outer scope's CUDA stream handle.
     """
     if device.type != "cuda":
         return nullcontext()
-    stream = wp.stream_from_torch(torch.cuda.current_stream(device))
+
+    torch_stream = torch.cuda.current_stream(device)
+    warp_stream = wp.get_stream(str(device))
+    torch_handle = torch_stream.cuda_stream or 0
+    warp_handle = warp_stream.cuda_stream or 0
+    if torch_handle == warp_handle:
+        return nullcontext()
+
+    stream = wp.stream_from_torch(torch_stream)
     return wp.ScopedStream(stream, sync_enter=False, sync_exit=False)

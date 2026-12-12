@@ -31,6 +31,7 @@ import torch
 from torch._dynamo.utils import counters
 
 from nvalchemi.data import AtomicData, Batch
+from nvalchemi.dynamics import NVE
 from nvalchemi.dynamics.base import (
     BaseDynamics,
     BufferConfig,
@@ -159,6 +160,18 @@ class CompilerFriendlyModel(torch.nn.Module, BaseModelMixin):
         return {
             "energy": positions.square().sum(dim=-1, keepdim=True),
             "forces": -2 * positions,
+        }
+
+
+class _NVEReplayModel(CompilerFriendlyModel):
+    """Two-atom harmonic model from the CUDA graph replay reproducer."""
+
+    def forward(self, batch: Batch) -> dict[str, torch.Tensor]:
+        """Return graph energy and analytical forces."""
+        positions = batch.positions
+        return {
+            "energy": 0.025 * positions.square().sum().reshape(1, 1),
+            "forces": -0.05 * positions,
         }
 
 
@@ -1035,6 +1048,77 @@ class TestFusedStage:
                 )
         finally:
             counters.clear()
+            torch.compiler.reset()
+
+    @pytest.mark.slow
+    def test_nve_cuda_graph_replay_matches_eager(self, gpu_device: str) -> None:
+        """Match a moving NVE trajectory through repeated Inductor replays."""
+        options = {"device": gpu_device, "dtype": torch.float32}
+        replays: dict[torch.cuda.CUDAGraph, set[int]] = {}
+        step = 0
+        replay = torch.cuda.CUDAGraph.replay
+
+        def record_replay(graph: torch.cuda.CUDAGraph) -> None:
+            replays.setdefault(graph, set()).add(step)
+            replay(graph)
+
+        def trajectory(compiled: bool) -> list[tuple[torch.Tensor, torch.Tensor]]:
+            nonlocal step
+            data = AtomicData(
+                positions=torch.tensor([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]], **options),
+                atomic_numbers=torch.full((2,), 6, device=gpu_device),
+                forces=torch.zeros((2, 3), **options),
+                energy=torch.zeros((1, 1), **options),
+            )
+            data.use_default_masses()
+            data.add_node_property(
+                "velocities",
+                torch.tensor([[0.1, 0.0, 0.0], [-0.1, 0.0, 0.0]], **options),
+            )
+            batch = Batch.from_data_list([data], device=gpu_device)
+            stage = FusedStage(
+                sub_stages=[
+                    (0, NVE(_NVEReplayModel(), dt=1.0, device_type=gpu_device))
+                ],
+                device_type=gpu_device,
+                exit_status=1,
+                compile_step=compiled,
+                compile_kwargs={"fullgraph": True, "mode": "reduce-overhead"},
+            )
+            frames = []
+            with stage:
+                for step in range(1, 9):
+                    if compiled:
+                        torch.compiler.cudagraph_mark_step_begin()
+                    batch, _ = stage.step(batch)
+                    frames.append((batch.positions.cpu(), batch.velocities.cpu()))
+            return frames
+
+        torch.compiler.reset()
+        try:
+            eager = trajectory(compiled=False)
+            with (
+                patch.object(torch.cuda.CUDAGraph, "replay", record_replay),
+                torch.compiler.config.patch(force_disable_caches=True),
+            ):
+                compiled = trajectory(compiled=True)
+
+            # Recording can call replay once, so check for later reuse of the same graph.
+            assert any(len(steps) >= 3 for steps in replays.values()), replays
+            for i, (expected, actual) in enumerate(
+                zip(eager, compiled, strict=True), 1
+            ):
+                for field, ref, result in zip(
+                    ("positions", "velocities"), expected, actual, strict=True
+                ):
+                    torch.testing.assert_close(
+                        result,
+                        ref,
+                        rtol=1e-6,
+                        atol=1e-7,
+                        msg=lambda error: f"NVE step {i}, {field}: {error}",
+                    )
+        finally:
             torch.compiler.reset()
 
     def test_eager_step_restores_autograd_inputs(self) -> None:
