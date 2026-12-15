@@ -92,6 +92,7 @@
 - `examples/advanced/17_uma_hybrid_sgc_npt.py`: efficient UMA SGC-NPT with
   `HybridMCMD` (energy-only MC, unmerged `segment_mm` MoLE layers, a planned
   batch of walkers at several chemical potentials).
+
 ### Changed
 
 - Update `README.md` and `docs/userguide/agent_skills.md` to install the agent
