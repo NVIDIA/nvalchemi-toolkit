@@ -14,7 +14,7 @@
 # limitations under the License.
 """GPU-resident schedulers that compose Monte Carlo and molecular dynamics.
 
-Capacity planning and campaign scheduling live in :mod:`nvalchemi.scheduling`.
+Batch-width planning lives in :mod:`nvalchemi.scheduling`.
 """
 
 from __future__ import annotations

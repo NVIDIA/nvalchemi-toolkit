@@ -68,15 +68,13 @@
   use separate models of one potential, with the MC baseline re-evaluated per
   block. `before_md_block` / `after_md_block` hooks, `run(on_block=...)` for
   per-block observables and early stopping, and `md_steps=0` for MC-only blocks.
-- **Simulation scheduling** (`nvalchemi.scheduling`):
-  - `SimulationBatchPlanner` profiles a workload at candidate batch widths
-    (CUDA memory, throughput), recommends a width, extrapolates to GPUs of
-    different memory, and packs runs into per-GPU waves.
-  - `CampaignSpec` / `RunSpec` / `CampaignScheduler` / `FinalStateStore`:
-    dependency-ordered, restartable campaigns of state points (cooling ladders,
-    chemical-potential scans); compatible ready runs batch together across
-    temperatures, pressures and chemical potentials.
-- `examples/advanced/17_uma_hybrid_sgc_npt.py`: Au-Pt SGC-NPT with UMA.
+- **Batch planning** (`nvalchemi.scheduling.SimulationBatchPlanner`): profiles
+  a workload at candidate batch widths (CUDA memory, throughput), recommends a
+  width, extrapolates to GPUs of different memory, and packs runs into per-GPU
+  waves.
+- `examples/advanced/17_uma_hybrid_sgc_npt.py`: efficient UMA SGC-NPT with
+  `HybridMCMD` (energy-only MC, unmerged `segment_mm` MoLE layers, a planned
+  batch of walkers at several chemical potentials).
 - `UMAWrapper.from_checkpoint(moe_layer_type=...)`: unmerged UMA backbones
   (`merge_mole=False`, as SGC / VC-SGC requires) run their mixture-of-experts
   layers through the `fairchem_cpp` `segment_mm` extension (fairchem's

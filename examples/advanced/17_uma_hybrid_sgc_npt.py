@@ -14,187 +14,112 @@
 # limitations under the License.
 """
 UMA Hybrid SGC-NPT Simulation
-==============================
+=============================
 
-This input script runs independent periodic Au-Pt walkers through alternating
-semi-grand-canonical Monte Carlo (SGC) and isotropic NPT molecular-dynamics
-blocks. The walkers share one batched UMA model evaluation but remain separate
-Markov chains.
+Alternates semi-grand-canonical Monte Carlo (SGC) transmutations with isotropic
+NPT molecular dynamics on a binary alloy, using :class:`~nvalchemi.hybrid.HybridMCMD`
+and the UMA machine-learned potential. The alloy, its chemical potentials and
+the thermodynamic state are plain inputs, so the same script applies to any
+binary system UMA covers.
 
-Install the dedicated UMA environment and authenticate with Hugging Face::
+The script is set up the way production runs should be, for speed:
+
+* **One batch, many walkers.** Every walker is an independent Markov chain with
+  its own chemical-potential difference; all of them share each model call.
+  ``SGC`` and ``NPT`` take one temperature, pressure and chemical potential per
+  walker.
+* **A measured batch width.** On CUDA,
+  :class:`~nvalchemi.scheduling.SimulationBatchPlanner` profiles this exact
+  workload at a few widths and picks the smallest one near peak throughput
+  that leaves memory headroom; the walkers then run in waves of that width.
+* **Energy-only MC.** ``mc_energy_only=True`` makes every MC trial request the
+  energy alone, so UMA skips the forces/stress backward pass; MD gets its
+  outputs back for its own blocks.
+* **Unmerged mixture of experts on the fairchem_cpp extension.** Composition
+  changes at every accepted move, so UMA's mixture-of-experts layers cannot be
+  merged (``merge_mole=false``). The fairchem presets cannot express this; the
+  ``key=value`` settings string can. With ``moe_layer_type="auto"`` the
+  unmerged layers run on fairchem's ``fairchem_cpp`` ``segment_mm`` CUDA
+  extension (fairchem's ``"dgl"``) when it is installed, instead of a Python
+  loop over systems; use ``"dgl"`` to make a missing extension an error.
+
+Install the UMA environment and authenticate with Hugging Face::
 
     UV_PROJECT_ENVIRONMENT=.venv-uma uv sync --extra uma-cu12 --extra ase --no-group build
     # or, with pip:  pip install 'nvalchemi-toolkit[uma-cu12,ase]'
     hf auth login  # or export HF_TOKEN
 
-This is a short API example, not a converged phase-diagram calculation. The
-optional CUDA pre-run selects a productive batch width for this exact model,
-structure, and MC-MD protocol. Production work still requires equilibrated,
-independently seeded replicas.
+``fairchem_cpp`` is not on PyPI: build it from fairchem's ``fairchem_cpp``
+branch (see the UMA section of the models user guide). Without it the example
+still runs, on the slower loop, with a warning.
+
+This is a short API example, not a converged calculation: production runs
+need equilibration, longer blocks and chemical potentials centred on a
+calibrated value for the potential (for example from pure-element runs).
 """
 
 from __future__ import annotations
 
 import sys
-import tempfile
 import time
-from dataclasses import replace
-from pathlib import Path
 
 import torch
-from ase import Atoms
 from ase.build import bulk
+from ase.data import atomic_numbers
 
 from nvalchemi.data import AtomicData, Batch
+from nvalchemi.dynamics import KB_EV
 from nvalchemi.dynamics.integrators.npt import NPT
 from nvalchemi.hybrid import HybridMCMD
 from nvalchemi.mc import SGC
 from nvalchemi.models.uma import UMAWrapper
-from nvalchemi.scheduling import (
-    CampaignScheduler,
-    CampaignSpec,
-    FinalStateStore,
-    RunSpec,
-    SimulationBatchPlanner,
-)
+from nvalchemi.scheduling import SimulationBatchPlanner
 
 # %%
 # Simulation input
 # ----------------
-# Each quantity below is an explicit input to the calculation. Batch width is
-# the number of independent trajectories, not the number of atoms in one cell.
 
+# Model. SGC changes the composition every step: no MoLE merge, and no compile
+# (MD changes the graph every step, and the extension is untested under it).
 CHECKPOINT = "uma-s-1p2"
 TASK = "omat"
-# SGC changes the composition every step, so no MoLE merge, and no compile
-# since MD changes the geometry; energy-only MC is enabled in HybridMCMD below.
 INFERENCE_SETTINGS = (
     "compile=false,merge_mole=false,tf32=true,activation_checkpointing=false"
 )
+MOE_LAYER_TYPE = "auto"  # "dgl" to require fairchem_cpp, "pytorch" for the loop
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-# ASE crystal template. ``bulk`` supports common elemental structures such as
-# ``fcc``, ``bcc``, ``sc``, ``diamond``, and ``hcp``. Use ``cubic=False`` for
-# structures without a conventional cubic cell. Replace ``build_ase_structure``
-# with ``ase.io.read`` to begin from a supplied cell.
-TEMPLATE_SYMBOL = "Au"
+# Alloy: species A on an ASE crystal, a fraction of sites turned to species B.
+SPECIES_A, SPECIES_B = "Cu", "Ni"
 CRYSTAL_STRUCTURE = "fcc"
-LATTICE_A_ANG = 4.00
-SUPERCELL_REPEATS = (2, 2, 2)  # 32 atoms for conventional FCC
-CONVENTIONAL_CELL = True
-PT_FRACTION = 0.50
-PRESSURE_EV_PER_A3 = 1.01325 / 1.602176634e6  # 1 atmosphere
+SUPERCELL_REPEATS = (3, 3, 3)  # 108 atoms in the conventional fcc cell
+INITIAL_B_FRACTION = 0.5
 
-# Campaign definition: bidirectional high-temperature delta-mu scans followed
-# by cooling continuation at fixed delta_mu. Each run has its own temperature
-# and reservoir; the batched SGC and NPT stages consume them as per-graph tensors.
-REFERENCE_TEMPERATURE_K = 3000.0
-COOLING_TEMPERATURES_K = (3000.0, 2800.0, 2600.0)
-REFERENCE_DELTA_MU_EV = (-0.10, 0.0, 0.10)
-# A fresh directory per run of this example. For production use a persistent
-# path: completed runs found there are skipped, so an interrupted campaign resumes.
-CHECKPOINT_DIRECTORY = Path(tempfile.mkdtemp(prefix="uma_hybrid_sgc_npt_"))
+# Thermodynamic state. One walker per chemical-potential difference
+# mu_B - mu_A (eV). These values are illustrative: centre them on a calibrated
+# mu_B - mu_A for the potential, or every walker runs to a pure end member.
+TEMPERATURE_K = 1200.0
+PRESSURE_EV_PER_A3 = 1.01325 / 1.602176634e6  # 1 atm
+DELTA_MU_EV = (-0.30, -0.15, 0.0, 0.15, 0.30, 0.45)
 
-MC_STEPS_PER_BLOCK = 10
+# Hybrid protocol: MC trials per walker, then MD steps, per block.
+MC_STEPS_PER_BLOCK = 20
 MD_STEPS_PER_BLOCK = 20
-N_BLOCKS_PER_RUN = 5
-DT_FS = 1.0
+N_BLOCKS = 10
+DT_FS = 2.0
 THERMOSTAT_TIME_FS = 100.0
 BAROSTAT_TIME_FS = 1000.0
-SEED = 20260826
+SEED = 2026
 
-# GPU batch-width selection. Keep a manual fallback for CPU runs, debugging,
-# or a previously benchmarked production width. The CUDA profile uses the same
-# structure, model, NPT settings, and MC/MD block lengths as production.
-AUTO_SELECT_BATCH_WIDTH = True
-MANUAL_BATCH_WIDTH = 4
-BATCH_WIDTH_CANDIDATES = (1, 2, 4, 8, 16)
-BATCH_MEMORY_FRACTION = 0.85
-BATCH_THROUGHPUT_FRACTION = 0.95
-PROFILE_WARMUP_BLOCKS = 1
-PROFILE_MEASURED_BLOCKS = 2
-
-
-def build_ase_structure(
-    symbol: str,
-    crystal_structure: str,
-    lattice_a: float,
-    repeats: tuple[int, int, int],
-    *,
-    cubic: bool,
-) -> Atoms:
-    """Build a periodic ASE crystal template for one independent run."""
-    unit_cell = bulk(
-        symbol,
-        crystalstructure=crystal_structure,
-        a=lattice_a,
-        cubic=cubic,
-    )
-    return unit_cell * repeats
-
-
-def _walker(
-    template: Atoms,
-    run: RunSpec,
-    seed: int,
-    parent_state: AtomicData | None,
-) -> AtomicData:
-    """Create a fresh state or restore the parent state for continuation."""
-    if parent_state is not None:
-        return parent_state.to(DEVICE)
-
-    data = AtomicData.from_atoms(template, device=DEVICE)
-    n_atoms = data.num_nodes
-    generator = torch.Generator(device=DEVICE).manual_seed(seed)
-    numbers = torch.full_like(data.atomic_numbers, 79)
-    pt_fraction = float(run.metadata.get("pt_fraction", PT_FRACTION))
-    pt_count = round(pt_fraction * n_atoms)
-    numbers[torch.randperm(n_atoms, device=DEVICE, generator=generator)[:pt_count]] = 78
-    data.atomic_numbers = numbers
-    data.atomic_masses = None
-    data.use_default_masses()
-    velocity_std = torch.sqrt(
-        torch.as_tensor(8.617333262145e-5 * run.temperature_k, device=DEVICE)
-        / data.atomic_masses
-    )
-    data.velocities = (
-        torch.randn((n_atoms, 3), device=DEVICE, generator=generator)
-        * velocity_std[:, None]
-    )
-    data.velocities -= data.velocities.mean(dim=0, keepdim=True)
-    data.forces = torch.zeros_like(data.positions)
-    data.energy = torch.zeros(1, 1, device=DEVICE)
-    data.stress = torch.zeros(1, 3, 3, device=DEVICE)
-    return data
-
-
-def _make_batch(
-    runs: tuple[RunSpec, ...],
-    parent_states: tuple[AtomicData | None, ...],
-) -> Batch:
-    """Build a batch of fresh states or restored continuation states."""
-    if len(runs) != len(parent_states):
-        raise ValueError("runs and parent_states must have equal lengths")
-    template = build_ase_structure(
-        TEMPLATE_SYMBOL,
-        CRYSTAL_STRUCTURE,
-        LATTICE_A_ANG,
-        SUPERCELL_REPEATS,
-        cubic=CONVENTIONAL_CELL,
-    )
-    return Batch.from_data_list(
-        [
-            _walker(template, run, SEED + index, parent_state)
-            for index, (run, parent_state) in enumerate(zip(runs, parent_states))
-        ]
-    )
-
+# Batch width: profiled on CUDA; the manual width is the CPU fallback.
+BATCH_WIDTH_CANDIDATES = (1, 2, 4, 8)
+MANUAL_BATCH_WIDTH = 2
 
 # %%
-# Build the model, then determine the batch width
-# -----------------------------------------------
+# Load UMA once
+# -------------
 # The checkpoint is gated on Hugging Face; without access the example exits
-# early with the setup hint.
+# early with the setup hint. MC and MD share this one model object.
 
 try:
     model = UMAWrapper.from_checkpoint(
@@ -202,6 +127,7 @@ try:
         task_name=TASK,
         device=str(DEVICE),
         inference_settings=INFERENCE_SETTINGS,
+        moe_layer_type=MOE_LAYER_TYPE,
     )
 except Exception as exc:  # noqa: BLE001
     sys.exit(
@@ -209,166 +135,158 @@ except Exception as exc:  # noqa: BLE001
         "access to the gated 'facebook/UMA' repo, and authenticate via "
         "'hf auth login' or HF_TOKEN."
     )
+print(
+    f"UMA mixture-of-experts layers: {model.moe_layer_type} ({model.mole_layer_counts})"
+)
 
 # %%
-# Assemble a workload factory and select a production batch width
-# ---------------------------------------------------------------
-# The same UMA object is deliberately passed to both stages. This is required
-# by ``HybridMCMD`` so every trial energy and MD force is supplied by one model.
+# Walkers and the hybrid workload
+# -------------------------------
+# Each walker starts from its own random arrangement and a Maxwell-Boltzmann
+# velocity draw with zero centre-of-mass momentum. The MC samplers keep that
+# momentum zero: swapped atoms trade velocities, and a transmuted atom's
+# momentum change is removed from its system.
+
+template = bulk(SPECIES_A, CRYSTAL_STRUCTURE, cubic=True) * SUPERCELL_REPEATS
+number_a, number_b = atomic_numbers[SPECIES_A], atomic_numbers[SPECIES_B]
 
 
-def make_workload(
-    runs: tuple[RunSpec, ...],
-    parent_states: tuple[AtomicData | None, ...],
-    device: torch.device,
-) -> tuple[HybridMCMD, Batch]:
-    """Return one per-graph thermodynamic MC-MD workload for compatible runs."""
-    if device != DEVICE:
-        raise ValueError(f"Expected profiling on {DEVICE}, received {device}")
-    if not runs:
-        raise ValueError("a workload requires at least one run")
-    species = runs[0].species
-    if any(run.species != species for run in runs):
-        raise ValueError("all runs in a workload must share reservoir species")
-    temperatures = torch.tensor([run.temperature_k for run in runs], device=DEVICE)
-    pressures = torch.tensor([run.pressure_ev_per_a3 for run in runs], device=DEVICE)
-    chemical_potentials = {
-        number: torch.tensor(
-            [run.chemical_potentials_ev[number] for run in runs],
-            device=DEVICE,
-        )
-        for number in species
-    }
+def make_walker(seed: int) -> AtomicData:
+    """One randomly arranged alloy cell with thermal velocities."""
+    data = AtomicData.from_atoms(template, device=DEVICE)
+    n_atoms = data.num_nodes
+    generator = torch.Generator(device=DEVICE).manual_seed(seed)
+    order = torch.randperm(n_atoms, device=DEVICE, generator=generator)
+    numbers = torch.full_like(data.atomic_numbers, number_a)
+    numbers[order[: round(INITIAL_B_FRACTION * n_atoms)]] = number_b
+    data.atomic_numbers = numbers
+    data.atomic_masses = None
+    data.use_default_masses()
+    mass = data.atomic_masses[:, None]
+    velocities = torch.randn(
+        (n_atoms, 3), device=DEVICE, generator=generator
+    ) * torch.sqrt(KB_EV * TEMPERATURE_K / mass)
+    data.velocities = velocities - (mass * velocities).sum(0) / mass.sum()
+    data.forces = torch.zeros_like(data.positions)
+    data.energy = torch.zeros(1, 1, device=DEVICE)
+    data.stress = torch.zeros(1, 3, 3, device=DEVICE)
+    return data
+
+
+def make_workload(delta_mu: list[float], seeds: list[int]) -> tuple[HybridMCMD, Batch]:
+    """One batch of walkers, one per ``delta_mu`` value, and its hybrid runner."""
+    width = len(delta_mu)
+    temperature = torch.full((width,), TEMPERATURE_K, device=DEVICE)
     sgc = SGC(
         model=model,
-        temperature=temperatures,
-        species=species,
-        chemical_potentials=chemical_potentials,
-        random_seed=SEED,
+        temperature=temperature,
+        species=[number_a, number_b],
+        chemical_potentials={
+            number_a: torch.zeros(width, device=DEVICE),
+            number_b: torch.tensor(delta_mu, device=DEVICE),
+        },
+        random_seed=seeds[0],
     )
     npt = NPT(
         model=model,
         dt=DT_FS,
-        temperature=temperatures,
-        pressure=pressures,
+        temperature=temperature,
+        pressure=torch.full((width,), PRESSURE_EV_PER_A3, device=DEVICE),
         thermostat_time=THERMOSTAT_TIME_FS,
         barostat_time=BAROSTAT_TIME_FS,
         pressure_coupling="isotropic",
     )
-    return (
-        HybridMCMD(
-            mc=sgc,
-            md=npt,
-            mc_steps=MC_STEPS_PER_BLOCK,
-            md_steps=MD_STEPS_PER_BLOCK,
-            mc_energy_only=True,
-        ),
-        _make_batch(runs, parent_states),
+    hybrid = HybridMCMD(
+        mc=sgc,
+        md=npt,
+        mc_steps=MC_STEPS_PER_BLOCK,
+        md_steps=MD_STEPS_PER_BLOCK,
+        mc_energy_only=True,
     )
+    return hybrid, Batch.from_data_list([make_walker(seed) for seed in seeds])
 
 
-def _reference_scan(
-    direction: str, delta_mu_values: tuple[float, ...]
-) -> tuple[RunSpec, ...]:
-    """Build one high-temperature delta-mu continuation path."""
-    parent_id = None
-    endpoint_pt_fraction = 0.02 if direction == "up" else 0.98
-    runs: list[RunSpec] = []
-    for index, delta_mu in enumerate(delta_mu_values):
-        run = RunSpec(
-            run_id=f"reference.{direction}.mu_{index}",
-            temperature_k=REFERENCE_TEMPERATURE_K,
-            pressure_ev_per_a3=PRESSURE_EV_PER_A3,
-            chemical_potentials_ev={79: 0.0, 78: delta_mu},
-            species=(79, 78),
-            parent_id=parent_id,
-            metadata={
-                "delta_mu_ev": delta_mu,
-                "direction": direction,
-                "role": "high_temperature_reference",
-                "pt_fraction": endpoint_pt_fraction
-                if parent_id is None
-                else PT_FRACTION,
-            },
-        )
-        runs.append(run)
-        parent_id = run.run_id
-    return tuple(runs)
+# %%
+# Choose the batch width by measuring it
+# --------------------------------------
+# The profile runs the production workload itself, so the width reflects this
+# model, structure size and MC/MD block, not a generic memory estimate.
 
-
-upward_reference = _reference_scan("up", REFERENCE_DELTA_MU_EV)
-downward_reference = _reference_scan("down", tuple(reversed(REFERENCE_DELTA_MU_EV)))
-reference_runs = upward_reference + downward_reference
-campaign = CampaignSpec.cooling_from_reference(
-    reference_runs,
-    COOLING_TEMPERATURES_K,
-    name="aupt_cooling",
-    start_after=(upward_reference[-1].run_id, downward_reference[-1].run_id),
-)
-campaign_scheduler = CampaignScheduler(
-    campaign,
-    FinalStateStore(CHECKPOINT_DIRECTORY),
-)
-
-
-def profile_workload(width: int, device: torch.device) -> tuple[HybridMCMD, Batch]:
-    """Build representative high-temperature states for a capacity profile."""
-    runs = tuple(
-        replace(
-            reference_runs[index % len(reference_runs)],
-            run_id=f"profile.{index}",
-        )
-        for index in range(width)
-    )
-    return make_workload(runs, (None,) * width, device)
-
-
-batch_width = MANUAL_BATCH_WIDTH
-if AUTO_SELECT_BATCH_WIDTH and DEVICE.type == "cuda":
-    planner = SimulationBatchPlanner(
-        memory_fraction=BATCH_MEMORY_FRACTION,
-        throughput_fraction=BATCH_THROUGHPUT_FRACTION,
-    )
+planner = SimulationBatchPlanner(memory_fraction=0.85, throughput_fraction=0.95)
+if DEVICE.type == "cuda":
     measurements = planner.profile(
-        profile_workload,
+        lambda width, device: make_workload(
+            [DELTA_MU_EV[i % len(DELTA_MU_EV)] for i in range(width)],
+            [SEED + 1000 + i for i in range(width)],
+        ),
         BATCH_WIDTH_CANDIDATES,
         device=DEVICE,
-        warmup_blocks=PROFILE_WARMUP_BLOCKS,
-        measured_blocks=PROFILE_MEASURED_BLOCKS,
+        warmup_blocks=1,
+        measured_blocks=2,
     )
     batch_width = planner.recommend_width(
         measurements,
         total_memory_bytes=torch.cuda.get_device_properties(DEVICE).total_memory,
     )
-    print(f"Selected batch width {batch_width} from {measurements}")
-elif AUTO_SELECT_BATCH_WIDTH:
-    print(f"CUDA unavailable; using MANUAL_BATCH_WIDTH={MANUAL_BATCH_WIDTH}")
+    for m in measurements:
+        if m.status == "ok":
+            print(
+                f"width {m.batch_width:2d}: {m.walker_blocks_per_second:6.2f} "
+                f"walker-blocks/s, {m.peak_reserved_bytes / 2**30:5.1f} GiB"
+            )
+        else:
+            print(f"width {m.batch_width:2d}: {m.status}")
+else:
+    batch_width = MANUAL_BATCH_WIDTH
+print(f"Batch width: {batch_width}")
 
 # %%
-# Run the dependency-aware campaign and checkpoint every final state
-# ------------------------------------------------------------------
+# Run every walker, in waves of that width
+# ----------------------------------------
+# ``on_block`` keeps each block's B fraction on the device; it is read back
+# once per wave, so the GPU never waits for the host inside the run.
 
-while ready := campaign_scheduler.ready_batches(batch_width):
-    for runs in ready:
-        parents = tuple(
-            campaign_scheduler.parent_state(run, device=DEVICE) for run in runs
-        )
-        scheduler, batch = make_workload(runs, parents, DEVICE)
-        if DEVICE.type == "cuda":
-            torch.cuda.synchronize(DEVICE)
-        start = time.perf_counter()
-        result = scheduler.run(batch, n_blocks=N_BLOCKS_PER_RUN)
-        if DEVICE.type == "cuda":
-            torch.cuda.synchronize(DEVICE)
-        for run, final_state in zip(runs, result.to_data_list()):
-            campaign_scheduler.complete(run.run_id, final_state)
-        print(
-            f"Completed {[run.run_id for run in runs]} in "
-            f"{time.perf_counter() - start:.2f} s; "
-            f"SGC acceptance={scheduler.mc.stats.acceptance:.3f}"
-        )
+results: dict[float, torch.Tensor] = {}
+for wave in planner.assign_runs(
+    total_runs=len(DELTA_MU_EV), batch_width=batch_width, gpu_ids=[0]
+):
+    delta_mu = list(DELTA_MU_EV[wave.start : wave.stop])
+    hybrid, batch = make_workload(
+        delta_mu, [SEED + i for i in range(wave.start, wave.stop)]
+    )
+    atoms = batch.num_nodes_per_graph.to(batch.positions.dtype)
+    graph = batch.batch_idx.long()
+    trace: list[torch.Tensor] = []
 
-print(
-    f"Campaign {campaign.name!r} complete: "
-    f"{len(campaign_scheduler.completed_ids)} final states in {CHECKPOINT_DIRECTORY}"
-)
+    def record(batch: Batch, block: int) -> bool:
+        """Store each walker's B fraction after the block (device-side)."""
+        is_b = (batch.atomic_numbers == number_b).to(batch.positions.dtype)
+        counts = torch.zeros_like(atoms).index_add_(0, graph, is_b)
+        trace.append(counts / atoms)
+        return False
+
+    if DEVICE.type == "cuda":
+        torch.cuda.synchronize(DEVICE)
+    start = time.perf_counter()
+    hybrid.run(batch, n_blocks=N_BLOCKS, on_block=record)
+    if DEVICE.type == "cuda":
+        torch.cuda.synchronize(DEVICE)
+    elapsed = time.perf_counter() - start
+    fractions = torch.stack(trace).cpu()  # [n_blocks, walkers]
+    for column, value in enumerate(delta_mu):
+        results[value] = fractions[:, column]
+    print(
+        f"wave {wave.wave}: {len(delta_mu)} walkers, {elapsed / N_BLOCKS:.2f} s per "
+        f"block, SGC acceptance {hybrid.mc.stats.acceptance:.3f}"
+    )
+
+# %%
+# Composition against chemical potential
+# --------------------------------------
+# The mean over the second half of the blocks is a crude estimate; production
+# runs equilibrate first and check that the composition has stopped drifting.
+
+print(f"\n{'mu_B - mu_A (eV)':>17}  x_{SPECIES_B} (2nd half)")
+for value in DELTA_MU_EV:
+    tail = results[value][N_BLOCKS // 2 :]
+    print(f"{value:17.2f}  {tail.mean():.3f}")

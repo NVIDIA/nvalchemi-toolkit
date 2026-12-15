@@ -12,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Generic capacity planning and queue construction for simulation campaigns."""
+"""Generic capacity planning and queue construction for batched simulations."""
 
 from __future__ import annotations
 

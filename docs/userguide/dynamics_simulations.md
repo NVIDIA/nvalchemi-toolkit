@@ -396,14 +396,14 @@ block.
 For UMA, use the unmerged `key=value` settings above for both stages, and
 enable `compile` only for the MD model of long runs.
 
-## Batch planning and campaigns
+## Batch planning
 
-`nvalchemi.scheduling` sizes and orders many independent simulations.
+`nvalchemi.scheduling` sizes batches of many independent simulations.
 
 `SimulationBatchPlanner.profile` runs a workload at candidate batch widths and
 records CUDA reserved memory and throughput; `recommend_width` returns the
 smallest width near peak throughput that keeps memory headroom, and
-`assign_runs` packs a campaign into per-GPU queues of serial waves:
+`assign_runs` packs many runs into per-GPU queues of serial waves:
 
 ```python
 import torch
@@ -428,37 +428,6 @@ optimizer or `HybridMCMD`. `infer_memory_model` and `estimate_width`
 extrapolate a profile to a GPU with different memory; use the estimate only to
 choose widths for a short profile on that GPU. For heterogeneous system sizes,
 pass calibrated `max_atoms` / `max_edges` budgets to `SizeAwareSampler`.
-
-`CampaignSpec` describes state points as `RunSpec` nodes. A run's `parent_id`
-seeds it from the parent's final state (serial continuation, e.g. cooling);
-`depends_on` adds barriers without passing state. `CampaignScheduler` exposes
-only runs whose dependencies have a final state in its `FinalStateStore`, and
-batches compatible ready runs even when their temperatures, pressures,
-chemical potentials or sizes differ:
-
-```python
-from nvalchemi.scheduling import CampaignScheduler, CampaignSpec, FinalStateStore, RunSpec
-
-reference = [
-    RunSpec(run_id=f"mu_{dmu:.2f}", temperature_k=3000.0,
-            pressure_ev_per_a3=6.324e-7, species=(79, 78),
-            chemical_potentials_ev={79: 0.0, 78: dmu})
-    for dmu in (-0.1, 0.1)
-]
-campaign = CampaignSpec.cooling_from_reference(
-    reference, temperatures_k=[3000.0, 2800.0, 2600.0]
-)
-scheduler = CampaignScheduler(campaign, FinalStateStore("states/"))
-for runs in scheduler.ready_batches(max_batch_size=width):
-    ...  # build one batch, seeding each run from scheduler.parent_state(run)
-    # then scheduler.complete(run.run_id, final_atomic_data) per run
-```
-
-`FinalStateStore` writes each final `AtomicData` atomically, and a restarted
-scheduler rebuilds completion from the files on disk, so a campaign resumes
-where it stopped. `SGC` accepts one chemical potential per graph and `NPT` one
-temperature and pressure per graph, so a ready batch mixing state points runs
-as one simulation.
 
 ## Writing your own dynamics
 

@@ -6,8 +6,8 @@
 Simulation scheduling (nvalchemi.scheduling)
 ============================================
 
-Batch-width planning for independent simulations and dependency-aware
-campaigns of restartable runs. See the
+Batch-width planning for many independent simulations, measured on the real
+workload. See the
 :ref:`dynamics user guide <dynamics_simulations_guide>` for usage.
 
 .. currentmodule:: nvalchemi.scheduling
@@ -21,7 +21,3 @@ campaigns of restartable runs. See the
    BatchMeasurement
    BatchMemoryEstimate
    RunAssignment
-   RunSpec
-   CampaignSpec
-   CampaignScheduler
-   FinalStateStore
