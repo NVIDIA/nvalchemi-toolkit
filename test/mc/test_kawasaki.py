@@ -73,7 +73,7 @@ def test_all_same_species_graph_has_no_legal_move() -> None:
 
 
 def test_species_blind_draw_still_available() -> None:
-    """unlike_pairs_only=False restores the older no-op-on-like-species draw."""
+    """unlike_pairs_only=False draws over all edges, so like-species draws are no-ops."""
     batch = Batch.from_data_list([_pair(1, 1)])
     batch.energy = torch.zeros(batch.num_graphs, 1)
     sampler = _sampler(unlike_pairs_only=False)
