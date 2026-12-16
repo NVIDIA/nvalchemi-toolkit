@@ -175,8 +175,9 @@ class Kawasaki(_PairSwapMonteCarlo):
         unlike_pairs_only
             Draw proposals only from unlike-species pairs (default), so no
             model evaluation is spent on a same-species no-op. ``False``
-            restores the older species-blind draw -- kept for reproducing
-            runs recorded before this became the default.
+            draws uniformly over all edges instead: a same-species draw is
+            a no-op, and plain Metropolis acceptance needs no Hastings
+            correction.
         **kwargs
             Forwarded to :class:`~nvalchemi.mc.base.BaseMonteCarlo`.
         """
