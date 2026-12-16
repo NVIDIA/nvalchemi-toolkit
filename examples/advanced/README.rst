@@ -64,3 +64,9 @@ scatter.
 along a pair distance; the metric correction demonstrated against an analytic
 answer, sample thresholds and force ramps, and why a force-only bias cannot
 join a replica-exchange ladder.
+
+**17 — UMA Hybrid SGC-NPT**: Semi-grand-canonical transmutations alternated
+with isotropic NPT molecular dynamics through ``HybridMCMD``, set up for speed:
+energy-only MC trials, UMA's unmerged mixture-of-experts layers on the
+``fairchem_cpp`` extension, and one planned batch of walkers at several
+chemical potentials.
