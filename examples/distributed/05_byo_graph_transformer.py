@@ -44,10 +44,10 @@ Walkthrough:
 5. **Validate.** Use ``trace_and_validate`` to compare the distributed
    outputs against the single-process reference.
 6. **Persist the working spec** for production use.
-7. **Run under DomainParallel.** Drive the validated model with NVE dynamics —
-   single-process here, and (under ``torchrun``) eager vs compiled under real
-   domain decomposition, showing the fixed-shape caps that keep the compiled
-   graph reused across MD steps.
+7. **Run under DomainParallel.** Drive the validated model with NVE dynamics
+   under ``torchrun``, eager vs compiled under real domain decomposition,
+   showing the fixed-shape caps that keep the compiled graph reused across
+   MD steps.
 
 For the easy path (pure PyTorch, no opaque kernels), see
 :doc:`04_byo_pytorch_mpnn`.
