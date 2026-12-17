@@ -79,12 +79,6 @@ excludes = [
     "python-hostlist",
 ]
 
-[[manifest.dependency-metadata]]
-name = "nvalchemi-toolkit-ops"
-version = "0.6.0"
-requires-dist = ["warp-lang>=1.16.0", "numpy", "torch>=2.10.0 ; extra == 'torch'", "torch>=2.10.0,<2.15.0 ; extra == 'torch-cu12'", "torch>=2.10.0 ; extra == 'torch-cu13'", "jax[cuda13]>=0.10.0,<0.10.2 ; extra == 'jax'", "jax[cuda12]>=0.10.0,<0.10.2 ; extra == 'jax-cu12'", "jax[cuda13]>=0.10.0,<0.10.2 ; extra == 'jax-cu13'"]
-provides-extras = ["torch", "torch-cu12", "torch-cu13", "jax", "jax-cu12", "jax-cu13"]
-
 [[package]]
 name = "absl-py"
 version = "2.4.0"
@@ -3405,11 +3399,11 @@ requires-dist = [
     { name = "loguru" },
     { name = "mace-torch", marker = "extra == 'mace'", specifier = "==0.3.15" },
     { name = "numpy", specifier = ">=2,<3" },
-    { name = "nvalchemi-toolkit-ops", git = "https://github.com/NVIDIA/nvalchemi-toolkit-ops.git?branch=0.6.0-rc" },
-    { name = "nvalchemi-toolkit-ops", extras = ["torch-cu12"], marker = "sys_platform != 'darwin' and extra == 'cu12'", git = "https://github.com/NVIDIA/nvalchemi-toolkit-ops.git?branch=0.6.0-rc" },
-    { name = "nvalchemi-toolkit-ops", extras = ["torch-cu12"], marker = "sys_platform != 'darwin' and extra == 'uma-cu12'", git = "https://github.com/NVIDIA/nvalchemi-toolkit-ops.git?branch=0.6.0-rc" },
-    { name = "nvalchemi-toolkit-ops", extras = ["torch-cu13"], marker = "sys_platform != 'darwin' and extra == 'cu13'", git = "https://github.com/NVIDIA/nvalchemi-toolkit-ops.git?branch=0.6.0-rc" },
-    { name = "nvalchemi-toolkit-ops", extras = ["torch-cu13"], marker = "sys_platform != 'darwin' and extra == 'uma-cu13'", git = "https://github.com/NVIDIA/nvalchemi-toolkit-ops.git?branch=0.6.0-rc" },
+    { name = "nvalchemi-toolkit-ops", specifier = ">=0.6.0,<0.7.0" },
+    { name = "nvalchemi-toolkit-ops", extras = ["torch-cu12"], marker = "sys_platform != 'darwin' and extra == 'cu12'", specifier = ">=0.6.0,<0.7.0" },
+    { name = "nvalchemi-toolkit-ops", extras = ["torch-cu12"], marker = "sys_platform != 'darwin' and extra == 'uma-cu12'", specifier = ">=0.6.0,<0.7.0" },
+    { name = "nvalchemi-toolkit-ops", extras = ["torch-cu13"], marker = "sys_platform != 'darwin' and extra == 'cu13'", specifier = ">=0.6.0,<0.7.0" },
+    { name = "nvalchemi-toolkit-ops", extras = ["torch-cu13"], marker = "sys_platform != 'darwin' and extra == 'uma-cu13'", specifier = ">=0.6.0,<0.7.0" },
     { name = "nvidia-physicsnemo", specifier = ">=2.2.0" },
     { name = "nvidia-physicsnemo", marker = "sys_platform != 'darwin' and extra == 'cu12'", specifier = ">=2.2.0" },
     { name = "nvidia-physicsnemo", marker = "sys_platform != 'darwin' and extra == 'cu13'", specifier = ">=2.2.0" },
@@ -3481,11 +3475,15 @@ docs = [
 [[package]]
 name = "nvalchemi-toolkit-ops"
 version = "0.6.0"
-source = { git = "https://github.com/NVIDIA/nvalchemi-toolkit-ops.git?branch=0.6.0-rc#d3ce371e50455a863509ad2f1171cca9b81fcc9e" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'extra-17-nvalchemi-toolkit-uma' or extra == 'extra-17-nvalchemi-toolkit-uma-cu12' or extra == 'extra-17-nvalchemi-toolkit-uma-cu13' or (extra == 'extra-17-nvalchemi-toolkit-cu12' and extra == 'extra-17-nvalchemi-toolkit-cu13')" },
     { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.12' and extra == 'extra-17-nvalchemi-toolkit-cu12') or (python_full_version >= '3.12' and extra == 'extra-17-nvalchemi-toolkit-cu13') or (python_full_version >= '3.12' and extra == 'extra-17-nvalchemi-toolkit-mace') or (python_full_version >= '3.12' and extra != 'extra-17-nvalchemi-toolkit-uma' and extra != 'extra-17-nvalchemi-toolkit-uma-cu12' and extra != 'extra-17-nvalchemi-toolkit-uma-cu13') or (extra == 'extra-17-nvalchemi-toolkit-cu12' and extra == 'extra-17-nvalchemi-toolkit-cu13') or (extra == 'extra-17-nvalchemi-toolkit-cu12' and extra == 'extra-17-nvalchemi-toolkit-uma') or (extra == 'extra-17-nvalchemi-toolkit-cu12' and extra == 'extra-17-nvalchemi-toolkit-uma-cu12') or (extra == 'extra-17-nvalchemi-toolkit-cu12' and extra == 'extra-17-nvalchemi-toolkit-uma-cu13') or (extra == 'extra-17-nvalchemi-toolkit-cu13' and extra == 'extra-17-nvalchemi-toolkit-uma') or (extra == 'extra-17-nvalchemi-toolkit-cu13' and extra == 'extra-17-nvalchemi-toolkit-uma-cu12') or (extra == 'extra-17-nvalchemi-toolkit-cu13' and extra == 'extra-17-nvalchemi-toolkit-uma-cu13') or (extra == 'extra-17-nvalchemi-toolkit-mace' and extra == 'extra-17-nvalchemi-toolkit-uma') or (extra == 'extra-17-nvalchemi-toolkit-mace' and extra == 'extra-17-nvalchemi-toolkit-uma-cu12') or (extra == 'extra-17-nvalchemi-toolkit-mace' and extra == 'extra-17-nvalchemi-toolkit-uma-cu13') or (extra == 'extra-17-nvalchemi-toolkit-uma' and extra == 'extra-17-nvalchemi-toolkit-uma-cu12') or (extra == 'extra-17-nvalchemi-toolkit-uma' and extra == 'extra-17-nvalchemi-toolkit-uma-cu13') or (extra == 'extra-17-nvalchemi-toolkit-uma' and extra == 'group-17-nvalchemi-toolkit-build') or (extra == 'extra-17-nvalchemi-toolkit-uma-cu12' and extra == 'extra-17-nvalchemi-toolkit-uma-cu13') or (extra == 'extra-17-nvalchemi-toolkit-uma-cu12' and extra == 'group-17-nvalchemi-toolkit-build') or (extra == 'extra-17-nvalchemi-toolkit-uma-cu13' and extra == 'group-17-nvalchemi-toolkit-build')" },
     { name = "warp-lang" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ce/4d/84b97262e2cb102be6aa6c997bc37b888b2191e116c798930cc8a2d996c8/nvalchemi_toolkit_ops-0.6.0.tar.gz", hash = "sha256:b4e2f94b92e1d087a86b32c4392b1d05839e03b8b9fad64c147dc458c957020c", size = 1455347, upload-time = "2026-12-04T17:26:10.528Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/98/10/f657b141d78f12fe9df7e9cd0a282b2650abe3963470bdfe138ee9eab587/nvalchemi_toolkit_ops-0.6.0-py3-none-any.whl", hash = "sha256:59972e47929718b2bfaca744bdccc3890ac68ab976a73212620c15d61bfee4ab", size = 1618824, upload-time = "2026-12-04T17:25:48.274Z" },
 ]
 
 [package.optional-dependencies]
