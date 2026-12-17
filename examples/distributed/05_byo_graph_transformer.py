@@ -38,27 +38,26 @@ Walkthrough:
    Same shape as example 04: model_config + adapt_input + adapt_output.
 3. **Single-process verification.** Confirm the Warp op + autograd
    forces work on a small cluster.
-4. **First validation attempt — without OpAdapter.** Show what
-   ``trace_and_validate`` reports when the spec doesn't carry the
-   kernel's distribution semantics.
-5. **Author the OpAdapter + retry.** Declare ``output_transforms={0:
-   ScatterOutputs()}`` on the spec; re-run validation.
+4. **Author the OpAdapter.** Declare ``output_transforms={0:
+   ScatterOutputs()}`` on the spec to describe the kernel's distribution
+   semantics.
+5. **Validate.** Use ``trace_and_validate`` to compare the distributed
+   outputs against the single-process reference.
 6. **Persist the working spec** for production use.
-7. **Run under DomainParallel.** Drive the validated model with NVE dynamics —
-   single-process here, and (under ``torchrun``) eager vs compiled under real
-   domain decomposition, showing the fixed-shape caps that keep the compiled
-   graph reused across MD steps.
+7. **Run under DomainParallel.** Drive the validated model with NVE dynamics
+   under ``torchrun``, eager vs compiled under real domain decomposition,
+   showing the fixed-shape caps that keep the compiled graph reused across
+   MD steps.
 
 For the easy path (pure PyTorch, no opaque kernels), see
 :doc:`04_byo_pytorch_mpnn`.
 
 .. note::
 
-    Read-oriented walkthrough. The ``main()`` block at the bottom is
-    runnable; everything above it is illustrative. Two launch modes:
+    The walkthrough has two CUDA launch modes.
 
     * ``python examples/distributed/05_byo_graph_transformer.py`` — the
-      build → validate → save → run-under-DomainParallel walkthrough.
+      build → validate → save walkthrough.
     * ``torchrun --nproc_per_node=2 examples/distributed/05_byo_graph_transformer.py``
       — the eager-vs-compiled demo under real multi-rank domain decomposition
       (``torch.compile`` + fixed-shape caps engage only on the DD path).
@@ -625,11 +624,9 @@ def _build_lattice_batch(n_per_side: int, device: torch.device) -> Batch:
     return Batch.from_data_list([data], device=device)
 
 
-# Module-level holder so the model factory below can attach a freshly
-# built spec to each replica's ``distribution_spec`` property without
-# re-deriving it. ``trace_and_validate`` calls the factory once in the
-# launcher and once per spawned worker; reading the spec from a
-# module-global keeps every replica in sync.
+# The launcher exposes the declared spec to the validator via the wrapper.
+# The validator serializes the spec for its spawned workers. The torchrun
+# demo sets the eager or compiled spec locally on each rank.
 _SPEC_CACHE: Any = None
 
 
@@ -655,7 +652,6 @@ def main() -> None:
 
     * ``python 05_byo_graph_transformer.py`` — the single-process walkthrough
       (Part 1): build the model, validate its distribution spec, and save it.
-      This is what the docs build renders.
     * ``torchrun --nproc_per_node=2 05_byo_graph_transformer.py`` — Part 2:
       drive the *validated* model under real domain decomposition, eager vs
       compiled, showing the fixed-shape caps that keep the compiled graph reused.
@@ -682,6 +678,10 @@ def main() -> None:
     # ``trace_and_validate`` spawns its own worker processes, so it can't nest
     # inside a torchrun launch; Part 1 runs only as a plain ``python`` script.
     if not distributed:
+        # Spawned workers need a script file they can reload to import the factory.
+        script_file = globals().get("__file__")
+        can_validate = script_file is not None and Path(script_file).is_file()
+        show_forward = logger.info if can_validate else print
         device = torch.device("cuda:0")
 
         # ----- Stage A: single-process verification -----
@@ -695,17 +695,15 @@ def main() -> None:
 
         _ensure_neighbors(sample_batch, plain_wrapper)
         out = plain_wrapper(sample_batch)
-        logger.info(
-            "  forward OK: energy={e:.4f}  |  forces shape={fs}, ‖forces‖∞={fmax:.4f}",
-            e=out["energy"].item(),
-            fs=tuple(out["forces"].shape),
-            fmax=out["forces"].abs().max().item(),
+        show_forward(
+            f"  forward OK: energy={out['energy'].item():.4f}  |  "
+            f"forces shape={tuple(out['forces'].shape)}, "
+            f"‖forces‖∞={out['forces'].abs().max().item():.4f}"
         )
 
         # ----- Stage B: declare the OpAdapter spec on the wrapper -----
-        # In a production wrapper this lives in a ``distribution_spec`` property;
-        # here we cache it module-globally so every spawned worker's factory sees
-        # the same spec instance.
+        # The wrapper's distribution_spec property exposes this declaration
+        # to the validator in the launcher.
         _SPEC_CACHE = _build_distribution_spec(plain_wrapper)
         logger.info(
             "Stage B: spec declared with one OpAdapter on "
@@ -713,6 +711,13 @@ def main() -> None:
         )
 
         # ----- Stage C: validate -----
+        if not can_validate:
+            print(
+                "Run python examples/distributed/05_byo_graph_transformer.py "
+                "to validate across ranks and save the spec."
+            )
+            return
+
         logger.info("Stage C: trace_and_validate.")
         from nvalchemi.distributed.validate import trace_and_validate
 
@@ -725,6 +730,10 @@ def main() -> None:
             rtol=1e-3,
         )
         report.log_summary(logger)
+
+        if not report.ok:
+            logger.error("Validation did not pass; not saving spec.")
+            return
 
         # ----- Stage D: persist the spec -----
         spec_path = Path("gaussian_pair_spec.json")
