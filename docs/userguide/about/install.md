@@ -64,8 +64,9 @@ one accelerator stack, then add any compatible optional extras.
 <!-- markdownlint-enable MD013 -->
 
 <noscript>
-Choose one accelerator extra and append any compatible optional extras, for
-example: <code>pip install 'nvalchemi-toolkit[cu13,mace]'</code>.
+Install Torch and TorchVision from the PyTorch index first, then
+<code>pip install 'nvalchemi-toolkit[cu13,mace]'</code>. See the
+<a href="#cuda-wheels-with-pip">CUDA pip commands</a> below.
 </noscript>
 
 ```{note}
@@ -83,6 +84,46 @@ Alternative environment managers like `pyenv` can also be used for `pip`
 exclusive commands.
 ```
 
+(cuda-wheels-with-pip)=
+
+### CUDA wheels with pip
+
+With CUDA, install Torch and TorchVision first, then the Toolkit:
+
+```bash
+# CUDA 12.6
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+pip install 'nvalchemi-toolkit[cu12]'
+
+# CUDA 13.0
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+pip install 'nvalchemi-toolkit[cu13]'
+```
+
+The Toolkit extras require `torch` and `torchvision` without a CUDA build.
+When `pip` is given the PyTorch index and PyPI together, it picks the highest
+version from either, so Torch and TorchVision can come from different CUDA
+builds, for example `torch` for CUDA 12.6 with a `torchvision` wheel built for
+CUDA 13. `pip check` passes, but importing `torchvision` fails. Installing both
+from one index first avoids this, and the second command keeps them. Add
+optional extras to the second command, for example `[cu12,mace]`.
+
+(uma-cuda-wheels-with-pip)=
+
+UMA needs its own environment because FairChem requires Torch 2.13. Select
+that Torch release and the matching TorchVision in the first command:
+
+```bash
+# CUDA 12.6 with UMA
+pip install 'torch~=2.13.0' 'torchvision~=0.28.0' \
+  --index-url https://download.pytorch.org/whl/cu126
+pip install 'nvalchemi-toolkit[uma-cu12,ase]'
+```
+
+With Python 3.14, add `--no-binary=lmdb` to the second command and provide a
+C compiler and Python headers. The prebuilt LMDB 1.7.3 wheel can fail on import
+on Python 3.14.
+
 ## From Github Source
 
 This approach is useful for obtain nightly builds by installing directly
@@ -94,64 +135,58 @@ $ pip install git+https://www.github.com/NVIDIA/nvalchemi-toolkit.git
 
 ## Installation via `uv`
 
-Maintainers generally use `uv`, and is the most reliable (and fastest) way
-to spin up a virtual environment to use ALCHEMI Toolkit. Assuming `uv`
-is in your path, here are a few ways to get started:
+Use `uv pip install` for a released package or `uv sync` in a source checkout.
 
 <details>
     <summary><b>Stable</b>, without cloning</summary>
 
-This method is recommended for production use-cases, and when using
-ALCHEMI Toolkit as a dependency for your project. The Python version
-can be substituted for any other version supported by ALCHEMI Toolkit.
+Create a virtual environment to install a released version from PyPI.
 
 ```bash
-$ uv venv --seed --python 3.12
-$ uv pip install \
-    --torch-backend cu130 \
-    --index-strategy unsafe-best-match \
-    'nvalchemi-toolkit[cu13]'
+$ uv venv
+
+# CUDA 12.6
+$ uv pip install --torch-backend cu126 'nvalchemi-toolkit[cu12]'
+
+# CUDA 13.0
+$ uv pip install --torch-backend cu130 'nvalchemi-toolkit[cu13]'
 ```
 
 For MACE and cuEquivariance support, select the matching variant:
 
 ```bash
 # CUDA 13 MACE stack
-$ uv pip install \
-    --torch-backend cu130 \
-    --index-strategy unsafe-best-match \
-    'nvalchemi-toolkit[cu13,mace]'
+$ uv pip install --torch-backend cu130 'nvalchemi-toolkit[cu13,mace]'
 
 # CUDA 12 MACE stack
-$ uv pip install \
-    --torch-backend cu126 \
-    --index-strategy unsafe-best-match \
-    'nvalchemi-toolkit[cu12,mace]'
+$ uv pip install --torch-backend cu126 'nvalchemi-toolkit[cu12,mace]'
 ```
 
 UMA uses standalone CUDA variants to stay in its own environment:
 
 ```bash
 # CUDA 12 UMA stack
-$ uv pip install \
-    --torch-backend cu126 \
-    --index-strategy unsafe-best-match \
-    'nvalchemi-toolkit[uma-cu12]'
+$ uv pip install --torch-backend cu126 'nvalchemi-toolkit[uma-cu12]'
 
 # CUDA 13 UMA stack
-$ uv pip install \
-    --torch-backend cu130 \
-    --index-strategy unsafe-best-match \
-    'nvalchemi-toolkit[uma-cu13]'
+$ uv pip install --torch-backend cu130 'nvalchemi-toolkit[uma-cu13]'
 ```
 
 ```{tip}
-The `--torch-backend` option routes `uv` to install the correct
-set of extra libraries more explicitly. For machines without accelerators,
-such as on MacOS development, this option can be omitted. Conversely, on
-machines with a GPU and for whatever reason want to force the installation
-to be CPU only, you can specify `cpu` as a backend.
+`--torch-backend` tells `uv pip` which PyTorch index to use for packages such
+as Torch and TorchVision. `cu126` selects CUDA 12.6 and `cu130` selects CUDA
+13.0. The Toolkit extra selects the corresponding Toolkit dependencies.
+[PyTorch backend selection in uv](https://docs.astral.sh/uv/guides/integration/pytorch/#automatic-backend-selection).
 ```
+
+When you configure additional indexes, `uv` uses the first index that lists
+each package by default. If you need to compare versions across indexes, for
+example when the first index lists a dependency but has no compatible build,
+`--index-strategy unsafe-best-match` lets `uv` consider candidates from all
+configured indexes. A same-named package from another index can then win.
+This weakens protection against dependency confusion. Keep the default unless
+you need that behavior and trust every configured index.
+[Index strategies in uv](https://docs.astral.sh/uv/concepts/indexes/#searching-across-multiple-indexes).
 
 </details>
 
@@ -164,13 +199,13 @@ This method is recommended for local development and testing.
 $ git clone git@github.com:NVIDIA/nvalchemi-toolkit.git
 $ cd nvalchemi-toolkit
 $ uv sync --extra cu13
-# include documentation tools with --group docs
 ```
 
 `uv sync` creates or updates the repository `.venv`, installs the local
 `nvalchemi-toolkit` package in editable mode, installs the default dependency
-groups configured for the project, and uses `uv.lock` for reproducible versions.
-Select exactly one CUDA extra when syncing:
+groups, and uses `uv.lock` for reproducible versions. The checkout already
+defines its package indexes and resolver strategy in `pyproject.toml`.
+Select exactly one CUDA extra when syncing.
 
 ```bash
 # Default development stack: CUDA 13
@@ -189,6 +224,10 @@ $ UV_PROJECT_ENVIRONMENT=.venv-uma-cu12 \
 $ UV_PROJECT_ENVIRONMENT=.venv-uma-cu13 \
     uv sync --extra uma-cu13 --no-group build
 ```
+
+`UV_PROJECT_ENVIRONMENT` gives UMA its own virtual environment.
+`--no-group build` skips the default build dependencies, which require a newer
+`setuptools` release than FairChem allows.
 
 The CUDA extras are intentionally mutually exclusive. Do not use
 `uv sync --all-extras`, because it requests mutually exclusive CUDA, MACE, and
@@ -226,12 +265,10 @@ $ make test CUDA_EXTRA=cu12 OPTIONAL_EXTRAS=mace
 After a known-good sync, `uv run --no-sync ...` can run without modifying the
 environment, but it also skips uv's normal environment check.
 
-Additional dependency groups can be layered onto the selected CUDA stack:
+The repository includes the `docs` dependency group by default. Use `--dry-run`
+to preview changes and `--locked` to require the existing lockfile.
 
 ```bash
-# CUDA 13 plus documentation build dependencies
-$ uv sync --extra cu13 --group docs
-
 # Verify the environment would sync without changing it
 $ uv sync --extra cu13 --dry-run
 
@@ -250,10 +287,9 @@ for production settings!
 ```
 
 ```bash
-$ uv venv --seed --python 3.13
+$ uv venv
 $ uv pip install \
     --torch-backend cu130 \
-    --index-strategy unsafe-best-match \
     'nvalchemi-toolkit[cu13] @ git+https://www.github.com/NVIDIA/nvalchemi-toolkit.git'
 ```
 
@@ -283,10 +319,10 @@ environment:
 # create a new environment named nvalchemi if needed
 mamba create -n nvalchemi python=3.12 pip
 mamba activate nvalchemi
-pip install \
-    --extra-index-url https://download.pytorch.org/whl/cu130 \
-    'nvalchemi-toolkit[cu13]'
 ```
+
+With the environment active, run the {ref}`CUDA pip commands <cuda-wheels-with-pip>`
+for your CUDA version.
 
 ## Next Steps
 

@@ -1378,6 +1378,7 @@ class TestBatchIndexing:
         assert "positions" in d
         assert "device" in d
 
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
     def test_pin_memory(self):
         batch = Batch.from_data_list([_minimal_atomic_data(2)])
         pinned = batch.pin_memory()

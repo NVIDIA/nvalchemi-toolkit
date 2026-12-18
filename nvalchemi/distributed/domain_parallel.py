@@ -560,21 +560,7 @@ class DomainParallel(BaseDynamics):
         del outputs
 
         # Write owned-shape outputs back to the owned batch in-place.
-        for out_key, batch_attr in dyn._OUTPUT_KEY_TO_BATCH_ATTR.items():
-            value = detached.get(out_key)
-            if value is None or not isinstance(value, torch.Tensor):
-                continue
-            target = getattr(batch, batch_attr, None)
-            if target is None:
-                setattr(batch, batch_attr, torch.empty_like(value))
-                target = getattr(batch, batch_attr)
-            dyn._publish_model_output(
-                batch,
-                batch_attr,
-                target,
-                value,
-                active_graph_mask,
-            )
+        dyn._publish_outputs(batch, detached, active_graph_mask)
 
         # Clear ``requires_grad`` on batch tensors that the model
         # enabled for autograd (a conservative-force model flips

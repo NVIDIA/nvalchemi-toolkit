@@ -151,8 +151,11 @@ own environment, per the note above):
 ```bash
 UV_PROJECT_ENVIRONMENT=.venv-uma-cu12 \
   uv sync --extra uma-cu12 --no-group build
-# or, with pip:  pip install 'nvalchemi-toolkit[uma-cu12]'
 ```
+
+For a wheel installation with pip, follow
+{ref}`UMA CUDA wheels with pip <uma-cuda-wheels-with-pip>` to select the
+standalone Torch and TorchVision builds for your CUDA version.
 
 **2. Get HuggingFace access.** UMA checkpoints live in the **gated**
 [`facebook/UMA`](https://huggingface.co/facebook/UMA) repository, so a (free)
@@ -199,18 +202,23 @@ Registered checkpoint names (see
 
 **Inference settings.** `UMAWrapper` does not add a `compile_model`
 flag (unlike the MACE / AIMNet2 wrappers) because fairchem owns compilation
-internally as a field on its `InferenceSettings`. Reach it through
-`from_checkpoint`'s `inference_settings` argument. In fairchem 2.22,
-`"default"` enables `torch.compile` and MoLE merging in FP32, `"batch"` keeps
-eager execution for changing batch composition, and `"turbo"` also enables
-TF32. Pass an `InferenceSettings` instance when a run needs explicit,
-reproducible controls:
+internally as a field on its `InferenceSettings`. Set it through
+`from_checkpoint`'s `inference_settings` argument. The Toolkit's `"default"`
+requests compiled FP32 inference with merged MoLE weights. FairChem may fall
+back to unmerged, uncompiled execution if composition, task, charge, or spin
+varies within a batch or across evaluations. `"turbo"` also enables TF32,
+while `"batch"` uses eager execution for changing batch composition.
+On newer fairchem releases, the wrapper selects `"high-precision"` for
+`"default"` and `"multigpu"` for `"turbo"`. The `"multigpu"` preset can also
+run on a single GPU. For example, select `"turbo"` when TF32 is appropriate:
 
 ```python
 fast = UMAWrapper.from_checkpoint(
     "uma-s-1p1", task_name="omat", device="cuda", inference_settings="turbo"
 )
 ```
+
+Pass an `InferenceSettings` instance for explicit controls.
 
 See {doc}`the UMA NVE/NVT example </examples/advanced/09_uma_nve>` for a
 runnable end-to-end molecular-dynamics walkthrough.

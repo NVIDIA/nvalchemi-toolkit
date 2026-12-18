@@ -154,7 +154,7 @@ sonar: sonar-install  ## Run Sonar analysis locally (requires SONAR_TOKEN env va
 	fi
 	$(SONAR_SCANNER_HOME)/bin/sonar-scanner \
 		-Dsonar.projectKey=GPUSW_ALCHEMI_ALCHEMIStudio_alchemistudio \
-		-Dsonar.sources=. \
+		-Dsonar.sources=nvalchemi \
 		-Dsonar.host.url=https://sonar.nvidia.com/ \
 		-Dsonar.token=$(SONAR_TOKEN) \
 		-Dsonar.language=py \
