@@ -215,6 +215,8 @@ exclude-dependencies = [
   "bibtexparser",
   "numba",
   "llvmlite",
+  # GPL-2.0-or-later, only used by Ray Serve's HAProxy ingress; not used by nvalchemi.
+  "ray-haproxy",
 ]
 override-dependencies = [
   # fairchem-core pins lmdb<=1.7.3, which has no cp314 wheel. lmdb>=2.0.0
