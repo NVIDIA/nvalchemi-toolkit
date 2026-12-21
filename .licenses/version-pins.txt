@@ -1,3 +1,2 @@
-# Add pip constraint lines here to test specific versions, e.g.
-# fairchem-core==2.5.0
-# mace-torch==0.3.14
+# Legacy constraints are not applied to frozen pylock exports.
+# Leave this file empty of pins; update uv.lock separately to test other versions.
