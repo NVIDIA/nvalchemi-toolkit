@@ -123,12 +123,13 @@ def complete_license_files(
         for f in (dist.files or ())
         if Path(dist.locate_file(f)).is_file()
     }
-    metadata_dirs = {
-        path.parent
+    metadata_paths = {
+        path
         for path, relative in recorded.items()
         if Path(relative).name == "METADATA"
         and Path(relative).parent.name.endswith(".dist-info")
     }
+    metadata_dirs = {path.parent for path in metadata_paths}
     paths = {
         path
         for path, relative in recorded.items()
@@ -157,6 +158,25 @@ def complete_license_files(
         raise ValueError(
             f"{row['Name']}: collected license file is not in installed RECORD"
         )
+    # Some legacy wheels put their own complete grant only in License metadata,
+    # while bundled component notices are the only conventionally named files.
+    metadata_license = _text(dist.metadata.get("License") or "").strip()
+    if _is_fulltext(metadata_license) and " ".join(
+        metadata_license.split()
+    ) not in " ".join(row["LicenseText"].split()):
+        if not metadata_paths:
+            raise ValueError(
+                f"{row['Name']}: License metadata is not in installed RECORD"
+            )
+        metadata_file = min(recorded[path] for path in metadata_paths)
+        files = set(row["LicenseFile"].splitlines()) - {"", "UNKNOWN"}
+        files.add(metadata_file)
+        row["LicenseFile"] = "\n".join(sorted(files))
+        blocks = [row["LicenseText"]] if row["LicenseText"] != "UNKNOWN" else []
+        blocks.append(
+            f"===== {metadata_file} (License field) =====\n{metadata_license}"
+        )
+        row["LicenseText"] = "\n\n".join(blocks)
     return row
 
 
@@ -200,12 +220,56 @@ def collect_inventory(raw_path: Path, output_path: Path, pylock_path: Path) -> N
 
 def _is_fulltext(value: str) -> bool:
     """Distinguish license text from short labels and long SPDX expressions."""
-    return "\n" in value or (
-        len(value) > 60
-        and not re.fullmatch(
-            r"[A-Za-z0-9.+-]+(?: (?:AND|OR|WITH) [A-Za-z0-9.+-]+)+", value
-        )
-    )
+    if "\n" in value:
+        return True
+    if len(value) <= 60:
+        return False
+    # Recognize expression structure, including nested groups, without adding
+    # an inventory dependency or trying to validate the SPDX identifier list.
+    tokens = re.findall(r"[A-Za-z0-9.+:-]+|[()]", value)
+    if "".join(tokens) != re.sub(r"\s+", "", value):
+        return True
+    depth = 0
+    expect_operand = True
+    expect_exception = False
+    allow_with = False
+    for part in tokens:
+        if part not in {"(", ")", "AND", "OR", "WITH"}:
+            identifier = r"[A-Za-z0-9][A-Za-z0-9.-]*\+?"
+            if part.startswith(("LicenseRef-", "DocumentRef-")):
+                identifier = (
+                    r"(?:DocumentRef-[A-Za-z0-9.-]+:)?LicenseRef-[A-Za-z0-9.-]+"
+                )
+            if not re.fullmatch(identifier, part):
+                return True
+        if expect_exception:
+            if (
+                part in {"(", ")", "AND", "OR", "WITH"}
+                or part.startswith(("LicenseRef-", "DocumentRef-"))
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*", part)
+            ):
+                return True
+            expect_exception = False
+        elif expect_operand:
+            if part == "(":
+                depth += 1
+                continue
+            if part in {")", "AND", "OR", "WITH"}:
+                return True
+            expect_operand = False
+            allow_with = True
+        elif part in {"AND", "OR"}:
+            expect_operand = True
+            allow_with = False
+        elif part == "WITH" and allow_with:
+            expect_exception = True
+            allow_with = False
+        elif part == ")" and depth:
+            depth -= 1
+            allow_with = False
+        else:
+            return True
+    return expect_operand or expect_exception or depth != 0
 
 
 def merge_inventory(

@@ -66,6 +66,11 @@ package `License-File` declaration rather than guessing from arbitrary names.
 Missing declared files fail the run. File paths are relative
 to site-packages, and every text block identifies its corresponding file.
 Long SPDX expressions remain intact in the summary.
+Grouped and nested expressions and `WITH` exceptions are recognized without
+validating identifiers against a fixed SPDX license list. Complete legacy
+`License` metadata is also retained, with the `METADATA` filename and field
+identified, when its text is absent from the collected files. This preserves a
+package's own grant even when its only license file describes a bundled component.
 Trailing whitespace is removed consistently from license text in both artifacts
 to keep generated files compatible with the repository's pre-commit hooks.
 

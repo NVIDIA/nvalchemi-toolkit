@@ -183,6 +183,63 @@ class TestCompleteLicenseFiles(unittest.TestCase):
             self.assertNotIn("Apache terms  ", result["LicenseText"])
             self.assertEqual(result["LicenseText"], result["LicenseText"].rstrip())
 
+    def test_preserves_legacy_metadata_grant_beside_bundled_notices(self) -> None:
+        """Retain a package's own metadata grant without duplicating file evidence."""
+        grant = (
+            "Copyright (c) 2026 Original Author\n\n"
+            "Permission is hereby granted, free of charge, to any person obtaining "
+            "a copy of this software to use and distribute it under these terms."
+        )
+        for file_text in (None, "Bundled component terms", grant):
+            with self.subTest(file_text=file_text):
+                with tempfile.TemporaryDirectory() as temporary_directory:
+                    root = Path(temporary_directory)
+                    metadata_relative = "demo-1.0.dist-info/METADATA"
+                    metadata_path = root / metadata_relative
+                    metadata_path.parent.mkdir()
+                    metadata_path.write_text(
+                        "Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
+                        + "License: "
+                        + grant.replace("\n", "\n ")
+                        + "\n\n",
+                        encoding="utf-8",
+                    )
+                    files = [(metadata_relative, "", "")]
+                    if file_text is not None:
+                        notice = root / "COPYING"
+                        notice.write_text(file_text, encoding="utf-8")
+                        files.append(("COPYING", "", ""))
+                    with (metadata_path.parent / "RECORD").open(
+                        "w", newline=""
+                    ) as record:
+                        csv.writer(record).writerows(files)
+                    row = {
+                        "Name": "demo",
+                        "Version": "1.0",
+                        "License": "MIT",
+                        "URL": "UNKNOWN",
+                        "LicenseFile": "UNKNOWN",
+                        "LicenseText": "UNKNOWN",
+                    }
+                    result = inventory.complete_license_files(
+                        row, PathDistribution(metadata_path.parent)
+                    )
+                    self.assertEqual(result["LicenseText"].count("Original Author"), 1)
+                    self.assertIn("Permission is hereby granted", result["LicenseText"])
+                    if file_text == grant:
+                        self.assertEqual(result["LicenseFile"], "COPYING")
+                        self.assertNotIn("(License field)", result["LicenseText"])
+                    else:
+                        self.assertIn(
+                            metadata_relative, result["LicenseFile"].splitlines()
+                        )
+                        self.assertIn(
+                            f"===== {metadata_relative} (License field) =====",
+                            result["LicenseText"],
+                        )
+                    if file_text == "Bundled component terms":
+                        self.assertIn(file_text, result["LicenseText"])
+
     def test_missing_declared_license_file_is_rejected(self) -> None:
         """Reject metadata that declares a file absent from the installed RECORD."""
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -395,6 +452,111 @@ class TestMergeInventory(unittest.TestCase):
     def write_snapshot(self, path: Path, rows: list[dict[str, str]]) -> None:
         """Write one JSON inventory snapshot for a merge test."""
         path.write_text(json.dumps(rows), encoding="utf-8")
+
+    def test_grouped_spdx_survives_metadata_and_override_merging(self) -> None:
+        """Keep long grouped labels verbatim, including evidence-backed overrides."""
+        expressions = (
+            "(Apache-2.0 OR MIT) AND (BSD-2-Clause OR BSD-3-Clause) AND MPL-2.0",
+            "((Apache-2.0 OR MIT) AND (BSD-2-Clause OR BSD-3-Clause)) AND MPL-2.0",
+            "(Apache-2.0 OR MIT) AND (GPL-2.0-only WITH Classpath-exception-2.0)",
+            "(DocumentRef-vendor:LicenseRef-custom OR Apache-2.0) AND (MIT OR BSD-3-Clause)",
+            "(Apache-2.0 OR MIT)AND(BSD-2-Clause OR BSD-3-Clause)AND MPL-2.0",
+        )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            snapshot = root / "snapshot.json"
+            overrides = root / "overrides.json"
+            for expression in expressions:
+                for use_override in (False, True):
+                    with self.subTest(expression=expression, override=use_override):
+                        self.assertGreater(len(expression), 60)
+                        self.write_snapshot(
+                            snapshot,
+                            [
+                                {
+                                    "Name": "demo",
+                                    "Version": "1.0",
+                                    "License": "UNKNOWN"
+                                    if use_override
+                                    else expression,
+                                    "URL": "UNKNOWN",
+                                    "LicenseFile": "UNKNOWN",
+                                    "LicenseText": "UNKNOWN",
+                                }
+                            ],
+                        )
+                        overrides.write_text(
+                            json.dumps(
+                                {
+                                    "overrides": {
+                                        "demo": {
+                                            "license": expression,
+                                            "evidence": "Verified terms",
+                                        }
+                                    }
+                                    if use_override
+                                    else {}
+                                }
+                            ),
+                            encoding="utf-8",
+                        )
+                        merged = inventory.merge_inventory([snapshot], overrides)
+                        self.assertEqual(merged[0]["License"], expression)
+                        inventory.write_inventory(merged, root / "outputs")
+                        for name in (
+                            "summary.md",
+                            "details.json",
+                            "Third_party_attr.txt",
+                        ):
+                            self.assertIn(
+                                expression, (root / "outputs" / name).read_text()
+                            )
+
+    def test_long_prose_and_malformed_grouped_labels_are_rejected(self) -> None:
+        """Reject full text and broken groups rather than accepting parentheses alone."""
+        prefix = "(Apache-2.0 OR MIT) AND (BSD-2-Clause OR BSD-3-Clause) AND "
+        invalid = (
+            prefix + "(MPL-2.0",
+            prefix + "MPL-2.0)",
+            prefix + "()",
+            prefix + "(AND MPL-2.0)",
+            prefix + "(MPL-2.0 MIT)",
+            prefix + "MPL-2.0 AND",
+            prefix + "MPL-2.0 WITH",
+            prefix + "MPL-2.0 WITH (Classpath-exception-2.0)",
+            prefix + "MPL-2.0 WITH exception WITH exception",
+            prefix + "(MPL-2.0) WITH exception",
+            prefix + "MPL-2.0;",
+            prefix + "--:++",
+            prefix + "LicenseRef-",
+            prefix + "Plain:Label",
+            prefix + "GPL-2.0-only WITH LicenseRef-example",
+            prefix + "GPL-2.0-only WITH Classpath-exception-2.0+",
+            "Permission is hereby granted, free of charge, to any person obtaining a copy.",
+        )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            snapshot = root / "snapshot.json"
+            overrides = root / "overrides.json"
+            overrides.write_text('{"overrides": {}}', encoding="utf-8")
+            for label in invalid:
+                with self.subTest(label=label):
+                    self.assertGreater(len(label), 60)
+                    self.write_snapshot(
+                        snapshot,
+                        [
+                            {
+                                "Name": "demo",
+                                "Version": "1.0",
+                                "License": label,
+                                "URL": "UNKNOWN",
+                                "LicenseFile": "UNKNOWN",
+                                "LicenseText": "UNKNOWN",
+                            }
+                        ],
+                    )
+                    with self.assertRaisesRegex(ValueError, "Still full-text"):
+                        inventory.merge_inventory([snapshot], overrides)
 
     def test_preserves_versions_and_distinct_same_version_evidence(self) -> None:
         """Retain version differences and all distinct same-version text blocks."""

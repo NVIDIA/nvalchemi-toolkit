@@ -69381,6 +69381,7 @@ SOFTWARE.
 palettable
 3.3.3
 MIT License
+palettable-3.3.3.dist-info/METADATA
 palettable/colorbrewer/data/colorbrewer_licence.txt
 ===== palettable/colorbrewer/data/colorbrewer_licence.txt =====
 Apache-Style Software License for ColorBrewer software and ColorBrewer Color Schemes
@@ -69405,6 +69406,25 @@ Alternately, this acknowledgment may appear in the software itself, if and where
 4. The name "ColorBrewer" must not be used to endorse or promote products derived from this software without prior written permission.
 For written permission, please contact Cynthia Brewer at cbrewer@psu.edu.
 5. Products derived from this software may not be called "ColorBrewer", nor may "ColorBrewer" appear in their name, without prior written permission of Cynthia Brewer.
+
+===== palettable-3.3.3.dist-info/METADATA (License field) =====
+palettable
+Copyright (c) 2019 Matt Davis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 pluggy
 1.6.0
