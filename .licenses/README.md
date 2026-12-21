@@ -2,19 +2,22 @@
 
 These artifacts are generated for open-source legal review. They cover **every**
 optional dependency and dependency group, including the mutually-exclusive
-extras (`cu12`, `cu13`, `mace`, `uma`).
+extras (`cu12`, `cu13`, `mace`, `uma`), for the current host and selected
+Python interpreter. Every name/version installed by those passes is retained.
 
 ## Files
 
 | File | Purpose |
 |------|---------|
-| `summary.md` | Human-readable table: name, version, license, URL (one row per package) |
+| `summary.md` | Human-readable table: name, version, license, URL (one row per name/version) |
 | `details.json` | Machine-readable; `License` plus the full license text in `LicenseText` |
 | `Third_party_attr.txt` | Attribution dump: name / version / license / file / full text |
 
-`pip-licenses` collects the raw inventory once (`--format=json --with-license-file
---with-urls`); the script then renders all three files from that single dataset so
-manual license overrides (below) apply consistently everywhere.
+After each installation pass, isolated `pip-licenses` collects the raw inventory
+(`--format=json --with-license-file --with-urls`). `inventory.py` completes the
+file evidence against the installed distribution before the next pass can
+replace it. The snapshots are merged by canonical name and exact version, then
+all three files are rendered from that dataset with the same license overrides.
 
 ## Regenerating
 
@@ -24,8 +27,10 @@ manual license overrides (below) apply consistently everywhere.
 
 Requires `uv` with `pylock.toml` export/install support (tested with 0.12.0),
 Python 3.11+ for the inventory environment (default 3.11), and
-Python 3.12 for the isolated `pip-licenses==5.5.1` tool. `uv` can download the
-interpreters. The tool and its dependencies are never installed into the
+Python 3.12 for the isolated `pip-licenses==5.5.1` tool. The checkout and
+`ENV_DIR` paths must contain no whitespace: the script rejects them before
+changing any environment or output because pip-licenses 5.x splits inspected
+search paths on whitespace. `uv` can download the interpreters. The tool and its dependencies are never installed into the
 inventory environment. PrettyTable and wcwidth remain because MACE needs them.
 
 This builds a throwaway venv (`.venv-licenses/`), installs frozen `uv.lock`
@@ -34,16 +39,24 @@ rewrites the three files above. `pylock.toml` exports retain exact artifact URLs
 and hashes, so PyPI and CUDA indexes cannot supply different same-version files;
 `--no-deps` prevents installation from resolving dependencies again. This honors
 `[tool.uv].exclude-dependencies`, including `ray-haproxy` (GPL-2.0-or-later,
-Ray Serve's unused HAProxy ingress). The same exclusions filter reused
-environments. `pyproject.toml` and `uv.lock` are never rewritten.
+Ray Serve's unused HAProxy ingress). Each snapshot keeps only installed
+name/version pairs in its frozen export, including when reusing an environment.
+`pyproject.toml` and `uv.lock` are never rewritten.
 
 The script prints the package count and unresolved license metadata. The tool
 is pinned to the tested 5.x JSON schema: 4.1 lacks `--python`, while 6.0.2 raises
 `KeyError: 'license_file'` with the legacy JSON/license-file options.
-The renderer recovers bundled mixed-case license filenames (`License.txt`, etc.)
-that pip-licenses 5.x misses. Long SPDX expressions remain intact in the summary.
+`inventory.py` collects every recorded `License-File` declaration and conventional
+LICENSE, COPYING, COPYRIGHT and NOTICE filename, including mixed-case, prefixed
+and nested files. Missing declared files fail the run. File paths are relative
+to site-packages, and every text block identifies its corresponding file.
+Long SPDX expressions remain intact in the summary.
 Trailing whitespace is removed consistently from license text in both artifacts
 to keep generated files compatible with the repository's pre-commit hooks.
+
+Empty or malformed snapshots and unresolved/conflicting license labels fail
+before replacing the public artifacts. All three files are rendered and staged
+first; replacement errors restore already replaced files from backups.
 
 ### Why a throwaway, non-functional env?
 
@@ -56,21 +69,22 @@ The extras conflict by design and cannot coexist in a working install:
 For this metadata inventory we do not need a runnable environment.
 `uv pip install` does not prune, so installing each
 conflict-free group in its own pass accumulates the union of all packages.
-Same-named packages settle on the last installed locked version. Versions can
-change license terms, so inspect the generated diff after every refresh.
+Each pass is captured immediately. Conflicting versions such as MACE's
+`e3nn==0.4.4` and UMA's newer e3nn, plus PyPI/CUDA Torch builds, remain separate
+records. Repeated name/version pairs are merged without discarding distinct
+license evidence. Conflicting license labels require an explicit determination
+rather than silently selecting a later value.
 
 This inventory covers the host platform and selected Python version. It does
-not enumerate every version or platform fork in the universal lock. In
-particular, the final dependency-group pass selects the base PyPI PyTorch
-build. Use `PYTHON` to inspect another supported interpreter. `REUSE_ENV=1` is
-for iteration only: untracked packages from an old environment may remain, so
-finish a release refresh with a full run without it.
+not enumerate platform or Python forks that no pass selects on this host.
+Use `PYTHON` to inspect another supported interpreter. `REUSE_ENV=1` is for
+iteration; finish a release refresh with a full run without it.
 
 ## Fixing missing / unhelpful licenses
 
 Some packages expose no usable SPDX identifier — their `License` metadata is
 empty, `UNKNOWN`, or the entire license text (e.g. NVIDIA SDK EULAs). The script
-flags these in its output under "still UNKNOWN" / "still full-text".
+rejects unresolved or full-text license labels before updating any output.
 
 Record the correct license in `license-overrides.json` and rerun; the override
 is applied to all three files. The full license text (when shipped) is preserved
@@ -99,3 +113,12 @@ because uv's `pylock.toml` installer does not accept additional constraints.
 PYTHON=3.12 .licenses/generate_licenses.sh   # change interpreter version
 REUSE_ENV=1 .licenses/generate_licenses.sh   # skip the venv rebuild
 ```
+
+## Regression checks
+
+```bash
+python -m unittest discover -s .licenses -p test_inventory.py
+```
+
+These cover complete multi-file notices, version retention, portable paths, and
+preserving existing outputs after collection, rendering or replacement failures.
