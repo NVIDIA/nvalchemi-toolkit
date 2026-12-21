@@ -59,6 +59,11 @@ if [[ -n "$(sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' "$PINS_FILE")" ]]; then
   echo "version-pins.txt must be empty: update uv.lock separately instead" >&2
   exit 1
 fi
+# Frozen exports alone do not check new exclusions or other pyproject changes.
+# --check refuses a stale lock without rewriting it, before clearing the venv.
+echo ">>> checking uv.lock matches pyproject.toml"
+uv lock --check --python "$PYTHON"
+
 WORK_DIR="$(mktemp -d)"
 REQUIREMENTS="$WORK_DIR/pylock.toml"
 RAW_JSON="$WORK_DIR/raw.json"

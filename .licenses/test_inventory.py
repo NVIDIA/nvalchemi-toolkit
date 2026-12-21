@@ -17,6 +17,8 @@ from __future__ import annotations
 import csv
 import importlib.util
 import json
+import shutil
+import subprocess
 import tempfile
 import unittest
 from importlib.metadata import PathDistribution
@@ -53,6 +55,7 @@ class TestCompleteLicenseFiles(unittest.TestCase):
                 "License-File: LICENSE.APACHE\n"
                 "License-File: docs/LICENSE.BSD.txt\n"
                 f"{terms_license_file}"
+                "License-File: docs/terms.unusual\n"
                 "\n"
             ),
             "demo_package-1.0.dist-info/licenses/LICENSE.APACHE": (
@@ -60,18 +63,34 @@ class TestCompleteLicenseFiles(unittest.TestCase):
             ),
             "demo_package-1.0.dist-info/docs/LICENSE.BSD.txt": "BSD terms\n",
             "demo_package-1.0.dist-info/docs/terms.txt": "Declared-only terms\n",
+            "demo_package-1.0.dist-info/docs/terms.unusual": "Declared unusual terms\n",
             "demo_package/vendor/Gaia-LICENSE.txt": "Gaia terms\n",
             "demo_package/vendor/License-ThirdParty.TXT": "Third-party terms\n",
+            "demo_package/LICENSE.unicode": "Unicode terms\n",
+            "demo_package/LICENSE.7": "EULA terms\n",
+            "demo_package/LICENSE-ZH.7": "Chinese EULA terms\n",
+            "demo_package/third-party-licenses.json": '{"notices": ["Bundled notice"]}\n',
+            "demo_package/empty_template_LICENSE.renv": "RStudio MIT terms\n",
+            "demo_package/LICENSE": "Plain license terms\n",
+            "demo_package/NOTICE": "Plain notice terms\n",
             "demo_package/legal/Notice-extra.txt": "Notice terms\n",
-            "demo_package/deep/COPYING.data": "Copying terms\n",
+            "demo_package/deep/COPYING.txt": "Copying terms\n",
             "demo_package/Copyright-2026.md": "Copyright terms\n",
+            "demo_package/identify/vendor/licenses.py": "def identify_vendor():\n    return None\n",
+            "demo_package/get_license_info.py": "def get_license_info():\n    return None\n",
+            "demo_package/legal/license.tri": b"binary\x00license data",
+            "demo_package/legal/license-binary.txt": b"not a text license\x00data",
+            "demo_package/legal/copyright.html": "<html>not legal text</html>\n",
             "demo_package/README.md": "Not a license file\n",
         }
         rows = []
         for relative_path, content in files.items():
             target = site_packages / relative_path
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content, encoding="utf-8")
+            if isinstance(content, bytes):
+                target.write_bytes(content)
+            else:
+                target.write_text(content, encoding="utf-8")
             rows.append((relative_path, "", ""))
 
         with (dist_info / "RECORD").open("w", encoding="utf-8", newline="") as record:
@@ -98,10 +117,18 @@ class TestCompleteLicenseFiles(unittest.TestCase):
                 "demo_package-1.0.dist-info/licenses/LICENSE.APACHE",
                 "demo_package-1.0.dist-info/docs/LICENSE.BSD.txt",
                 "demo_package-1.0.dist-info/docs/terms.txt",
+                "demo_package-1.0.dist-info/docs/terms.unusual",
                 "demo_package/vendor/Gaia-LICENSE.txt",
                 "demo_package/vendor/License-ThirdParty.TXT",
+                "demo_package/LICENSE.unicode",
+                "demo_package/LICENSE.7",
+                "demo_package/LICENSE-ZH.7",
+                "demo_package/third-party-licenses.json",
+                "demo_package/empty_template_LICENSE.renv",
+                "demo_package/LICENSE",
+                "demo_package/NOTICE",
                 "demo_package/legal/Notice-extra.txt",
-                "demo_package/deep/COPYING.data",
+                "demo_package/deep/COPYING.txt",
                 "demo_package/Copyright-2026.md",
             }
             self.assertIsNot(result, original_row)
@@ -119,12 +146,40 @@ class TestCompleteLicenseFiles(unittest.TestCase):
                 ("demo_package/vendor/Gaia-LICENSE.txt", "Gaia terms"),
                 ("demo_package/vendor/License-ThirdParty.TXT", "Third-party terms"),
                 ("demo_package/legal/Notice-extra.txt", "Notice terms"),
-                ("demo_package/deep/COPYING.data", "Copying terms"),
+                ("demo_package/deep/COPYING.txt", "Copying terms"),
                 ("demo_package/Copyright-2026.md", "Copyright terms"),
             ):
                 self.assertIn(
                     f"===== {relative_path} =====\n{text}", result["LicenseText"]
                 )
+            for relative_path, text in (
+                (
+                    "demo_package-1.0.dist-info/docs/terms.unusual",
+                    "Declared unusual terms",
+                ),
+                ("demo_package/LICENSE.unicode", "Unicode terms"),
+                ("demo_package/LICENSE.7", "EULA terms"),
+                ("demo_package/LICENSE-ZH.7", "Chinese EULA terms"),
+                (
+                    "demo_package/third-party-licenses.json",
+                    '{"notices": ["Bundled notice"]}',
+                ),
+                ("demo_package/empty_template_LICENSE.renv", "RStudio MIT terms"),
+                ("demo_package/LICENSE", "Plain license terms"),
+                ("demo_package/NOTICE", "Plain notice terms"),
+            ):
+                self.assertIn(
+                    f"===== {relative_path} =====\n{text}", result["LicenseText"]
+                )
+            for non_license_path in (
+                "identify/vendor/licenses.py",
+                "get_license_info.py",
+                "license.tri",
+                "license-binary.txt",
+                "copyright.html",
+            ):
+                self.assertNotIn(non_license_path, result["LicenseFile"])
+            self.assertNotIn("\x00", result["LicenseText"])
             self.assertNotIn("Apache terms  ", result["LicenseText"])
             self.assertEqual(result["LicenseText"], result["LicenseText"].rstrip())
 
@@ -251,6 +306,86 @@ class TestCollectInventory(unittest.TestCase):
             self.assertEqual(
                 [(row["Name"], row["Version"]) for row in captured],
                 [("demo-package", "1.0")],
+            )
+
+
+class TestLicenseGeneratorFreshness(unittest.TestCase):
+    """Exercise lock freshness before the generator changes its environment."""
+
+    def test_stale_lock_stops_before_environment_or_artifact_changes(self) -> None:
+        """Stop on stale uv.lock before venv work or public output changes."""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            repo = root / "fixture-repo"
+            licenses_dir = repo / ".licenses"
+            stub_bin = root / "stub-bin"
+            env_dir = repo / ".license-env"
+            licenses_dir.mkdir(parents=True)
+            stub_bin.mkdir()
+            env_dir.mkdir()
+
+            pyproject_contents = b'[project]\nname = "fixture"\nversion = "0.1.0"\n'
+            lock_contents = b"sentinel lock bytes\n"
+            (repo / "pyproject.toml").write_bytes(pyproject_contents)
+            (repo / "uv.lock").write_bytes(lock_contents)
+            (licenses_dir / "version-pins.txt").write_text("\n", encoding="utf-8")
+            artifacts = {
+                "summary.md": b"sentinel summary\n",
+                "details.json": b"sentinel details\n",
+                "Third_party_attr.txt": b"sentinel attribution\n",
+            }
+            for filename, content in artifacts.items():
+                (licenses_dir / filename).write_bytes(content)
+            env_marker = env_dir / "preserve-me"
+            env_marker.write_bytes(b"sentinel environment\n")
+
+            script = licenses_dir / "generate_licenses.sh"
+            shutil.copy2(Path(__file__).with_name("generate_licenses.sh"), script)
+            call_log = root / "uv-calls.log"
+            uv_stub = stub_bin / "uv"
+            uv_stub.write_text(
+                "#!/bin/sh\n"
+                'printf "%s\\n" "$*" >> "$UV_CALL_LOG"\n'
+                'if [ "$1" = "lock" ] && [ "$2" = "--check" ]; then\n'
+                "  exit 23\n"
+                "fi\n"
+                "exit 24\n",
+                encoding="utf-8",
+            )
+            uv_stub.chmod(0o755)
+
+            result = subprocess.run(  # noqa: S603
+                ["/bin/bash", str(script)],
+                cwd=repo,
+                env={
+                    "ENV_DIR": env_dir.name,
+                    "PATH": f"{stub_bin}:/usr/bin:/bin",
+                    "PYTHON": "3.12",
+                    "UV_CALL_LOG": str(call_log),
+                },
+                capture_output=True,
+                check=False,
+                text=True,
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("uv.lock", result.stdout + result.stderr)
+            calls = call_log.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(calls), 1)
+            call_arguments = calls[0].split()
+            self.assertIn("lock", call_arguments)
+            self.assertIn("--check", call_arguments)
+            self.assertNotIn("venv", call_arguments)
+            self.assertNotIn("pip", call_arguments)
+            self.assertEqual((repo / "pyproject.toml").read_bytes(), pyproject_contents)
+            self.assertEqual((repo / "uv.lock").read_bytes(), lock_contents)
+            self.assertEqual(env_marker.read_bytes(), b"sentinel environment\n")
+            self.assertEqual(
+                {
+                    filename: (licenses_dir / filename).read_bytes()
+                    for filename in artifacts
+                },
+                artifacts,
             )
 
 
@@ -617,6 +752,242 @@ class TestWriteInventory(unittest.TestCase):
                 },
                 existing,
             )
+
+    def test_failed_restore_retains_backup_and_reports_both_errors(self) -> None:
+        """Retain a failed restore backup and report both replacement errors."""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_directory = Path(temporary_directory)
+            existing = {
+                "summary.md": b"old summary\n",
+                "details.json": b"old details\n",
+                "Third_party_attr.txt": b"old attribution\n",
+            }
+            for filename, content in existing.items():
+                (output_directory / filename).write_bytes(content)
+
+            real_replace = inventory.os.replace
+            replacement_failed = False
+            restore_failed = False
+            retained_backup: Path | None = None
+
+            def fail_replacement_and_restore_once(
+                source: str | Path, destination: str | Path
+            ) -> None:
+                nonlocal replacement_failed, restore_failed, retained_backup
+                target = Path(destination)
+                if target.name == "summary.md" and not replacement_failed:
+                    replacement_failed = True
+                    raise OSError("injected second output replacement")
+                if (
+                    replacement_failed
+                    and target.name == "details.json"
+                    and not restore_failed
+                    and Path(source).read_bytes() == existing["details.json"]
+                ):
+                    restore_failed = True
+                    retained_backup = Path(source).resolve()
+                    raise OSError("injected backup restoration error")
+                real_replace(source, destination)
+
+            with patch.object(
+                inventory.os,
+                "replace",
+                side_effect=fail_replacement_and_restore_once,
+            ):
+                with self.assertRaises(RuntimeError) as raised:
+                    inventory.write_inventory(self.rows(), output_directory)
+
+            message = str(raised.exception)
+            self.assertTrue(replacement_failed)
+            self.assertTrue(restore_failed)
+            self.assertIsNotNone(retained_backup)
+            self.assertTrue(retained_backup.is_absolute())
+            self.assertIn("injected second output replacement", message)
+            self.assertIn("injected backup restoration error", message)
+            self.assertIn("details.json", message)
+            self.assertIn(str(retained_backup), message)
+            self.assertTrue(retained_backup.is_file())
+            self.assertEqual(retained_backup.read_bytes(), existing["details.json"])
+            self.assertNotEqual(
+                (output_directory / "details.json").read_bytes(),
+                existing["details.json"],
+            )
+            self.assertEqual(
+                (output_directory / "summary.md").read_bytes(), existing["summary.md"]
+            )
+            self.assertEqual(
+                (output_directory / "Third_party_attr.txt").read_bytes(),
+                existing["Third_party_attr.txt"],
+            )
+            remaining_files = {
+                path.resolve()
+                for path in output_directory.iterdir()
+                if path.name not in existing
+            }
+            self.assertEqual(remaining_files, {retained_backup})
+
+    def test_restoration_continues_after_one_restore_error(self) -> None:
+        """Attempt later restorations after one backup restoration fails."""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_directory = Path(temporary_directory)
+            existing = {
+                "summary.md": b"old summary\n",
+                "details.json": b"old details\n",
+                "Third_party_attr.txt": b"old attribution\n",
+            }
+            for filename, content in existing.items():
+                (output_directory / filename).write_bytes(content)
+
+            real_replace = inventory.os.replace
+            replacement_failed = False
+            restore_failed = False
+            restore_attempts: list[str] = []
+            retained_backup: Path | None = None
+
+            def fail_late_replacement_and_first_restore(
+                source: str | Path, destination: str | Path
+            ) -> None:
+                nonlocal replacement_failed, restore_failed, retained_backup
+                target = Path(destination)
+                if target.name == "Third_party_attr.txt" and not replacement_failed:
+                    replacement_failed = True
+                    raise OSError("injected third output replacement")
+                if replacement_failed and target.name in {"summary.md", "details.json"}:
+                    restore_attempts.append(target.name)
+                    if target.name == "summary.md" and not restore_failed:
+                        restore_failed = True
+                        retained_backup = Path(source).resolve()
+                        raise OSError("injected first backup restoration")
+                real_replace(source, destination)
+
+            with patch.object(
+                inventory.os,
+                "replace",
+                side_effect=fail_late_replacement_and_first_restore,
+            ):
+                with self.assertRaises(RuntimeError) as raised:
+                    inventory.write_inventory(self.rows(), output_directory)
+
+            self.assertEqual(restore_attempts, ["summary.md", "details.json"])
+            self.assertIsNotNone(retained_backup)
+            self.assertTrue(retained_backup.is_absolute())
+            self.assertIn("injected third output replacement", str(raised.exception))
+            self.assertIn("injected first backup restoration", str(raised.exception))
+            self.assertIn(str(retained_backup), str(raised.exception))
+            self.assertTrue(retained_backup.is_file())
+            self.assertEqual(retained_backup.read_bytes(), existing["summary.md"])
+            self.assertEqual(
+                (output_directory / "details.json").read_bytes(),
+                existing["details.json"],
+            )
+            self.assertNotEqual(
+                (output_directory / "summary.md").read_bytes(),
+                existing["summary.md"],
+            )
+            self.assertEqual(
+                (output_directory / "Third_party_attr.txt").read_bytes(),
+                existing["Third_party_attr.txt"],
+            )
+            remaining_files = {
+                path.resolve()
+                for path in output_directory.iterdir()
+                if path.name not in existing
+            }
+            self.assertEqual(remaining_files, {retained_backup})
+
+    def test_cleanup_error_does_not_mask_failed_restore_report(self) -> None:
+        """Preserve recovery details when cleanup of a staging file also fails."""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_directory = Path(temporary_directory)
+            existing = {
+                "summary.md": b"old summary\n",
+                "details.json": b"old details\n",
+                "Third_party_attr.txt": b"old attribution\n",
+            }
+            for filename, content in existing.items():
+                (output_directory / filename).write_bytes(content)
+
+            real_replace = inventory.os.replace
+            real_unlink = Path.unlink
+            replacement_failed = False
+            restore_failed = False
+            cleanup_failed = False
+            retained_backup: Path | None = None
+            cleanup_target: Path | None = None
+
+            def fail_replacement_and_restore_once(
+                source: str | Path, destination: str | Path
+            ) -> None:
+                nonlocal replacement_failed, restore_failed
+                nonlocal retained_backup, cleanup_target
+                target = Path(destination)
+                if target.name == "summary.md" and not replacement_failed:
+                    replacement_failed = True
+                    cleanup_target = next(
+                        path.resolve()
+                        for path in output_directory.iterdir()
+                        if path.name not in existing
+                        and path.read_bytes().startswith(b"| Name")
+                    )
+                    raise OSError("injected second output replacement")
+                if (
+                    replacement_failed
+                    and target.name == "details.json"
+                    and not restore_failed
+                    and Path(source).read_bytes() == existing["details.json"]
+                ):
+                    restore_failed = True
+                    retained_backup = Path(source).resolve()
+                    raise OSError("injected backup restoration error")
+                real_replace(source, destination)
+
+            def fail_stage_cleanup_once(path: Path, missing_ok: bool = False) -> None:
+                nonlocal cleanup_failed
+                if (
+                    cleanup_target is not None
+                    and path.resolve() == cleanup_target
+                    and not cleanup_failed
+                ):
+                    cleanup_failed = True
+                    raise OSError("injected staging cleanup error")
+                real_unlink(path, missing_ok=missing_ok)
+
+            with (
+                patch.object(
+                    inventory.os,
+                    "replace",
+                    side_effect=fail_replacement_and_restore_once,
+                ),
+                patch.object(Path, "unlink", new=fail_stage_cleanup_once),
+            ):
+                with self.assertRaises(RuntimeError) as raised:
+                    inventory.write_inventory(self.rows(), output_directory)
+
+            self.assertTrue(replacement_failed)
+            self.assertTrue(restore_failed)
+            self.assertTrue(cleanup_failed)
+            self.assertIsNotNone(retained_backup)
+            self.assertIsNotNone(cleanup_target)
+            message = str(raised.exception)
+            self.assertIn("injected second output replacement", message)
+            self.assertIn("injected backup restoration error", message)
+            self.assertIn(str(retained_backup), message)
+            self.assertTrue(retained_backup.is_file())
+            self.assertEqual(retained_backup.read_bytes(), existing["details.json"])
+            self.assertTrue(cleanup_target.is_file())
+            self.assertTrue(
+                any(
+                    str(cleanup_target) in note
+                    and "injected staging cleanup error" in note
+                    for note in raised.exception.__notes__
+                )
+            )
+            remaining_files = {
+                path.resolve()
+                for path in output_directory.iterdir()
+                if path.name not in existing
+            }
+            self.assertEqual(remaining_files, {retained_backup, cleanup_target})
 
 
 if __name__ == "__main__":

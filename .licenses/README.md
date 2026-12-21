@@ -35,7 +35,12 @@ inventory environment. PrettyTable and wcwidth remain because MACE needs them.
 
 This builds a throwaway venv (`.venv-licenses/`), installs frozen `uv.lock`
 exports for each compatible extra selection and all dependency groups, and
-rewrites the three files above. `pylock.toml` exports retain exact artifact URLs
+rewrites the three files above. Before creating or clearing the environment,
+`uv lock --check --python "$PYTHON"` verifies that the lock reflects the current
+project requirements and exclusions. A stale lock fails without rewriting
+`uv.lock` or changing the environment or artifacts.
+
+`pylock.toml` exports retain exact artifact URLs
 and hashes, so PyPI and CUDA indexes cannot supply different same-version files;
 `--no-deps` prevents installation from resolving dependencies again. This honors
 `[tool.uv].exclude-dependencies`, including `ray-haproxy` (GPL-2.0-or-later,
@@ -46,9 +51,19 @@ name/version pairs in its frozen export, including when reusing an environment.
 The script prints the package count and unresolved license metadata. The tool
 is pinned to the tested 5.x JSON schema: 4.1 lacks `--python`, while 6.0.2 raises
 `KeyError: 'license_file'` with the legacy JSON/license-file options.
-`inventory.py` collects every recorded `License-File` declaration and conventional
-LICENSE, COPYING, COPYRIGHT and NOTICE filename, including mixed-case, prefixed
-and nested files. Missing declared files fail the run. File paths are relative
+`inventory.py` retains every recorded `License-File` declaration, regardless of
+its filename or extension. For files without declarations, fallback collection
+requires a conventional LICENSE, COPYING, COPYRIGHT or NOTICE document name
+(including mixed-case, prefixed and nested names) and a supported document
+suffix. Source-code and HTML suffixes are excluded, and fallback files with
+binary control bytes are rejected. This removes the Python license registry,
+PyArmor helper/activation data and Sphinx HTML template from the evidence.
+
+The fallback retains real legacy notices such as Babel's `LICENSE.unicode`,
+PyArmor's `LICENSE.7` / `LICENSE-ZH.7`, Jupyter `third-party-licenses.json` reports,
+and pre-commit's MIT `empty_template_LICENSE.renv`. Unconventional files need a
+package `License-File` declaration rather than guessing from arbitrary names.
+Missing declared files fail the run. File paths are relative
 to site-packages, and every text block identifies its corresponding file.
 Long SPDX expressions remain intact in the summary.
 Trailing whitespace is removed consistently from license text in both artifacts
@@ -56,7 +71,12 @@ to keep generated files compatible with the repository's pre-commit hooks.
 
 Empty or malformed snapshots and unresolved/conflicting license labels fail
 before replacing the public artifacts. All three files are rendered and staged
-first; replacement errors restore already replaced files from backups.
+first; replacement errors restore already replaced files from backups. If a
+restoration also fails, other restorations are still attempted. The error
+identifies the affected output and the absolute path of its retained original
+backup; that backup is not deleted by cleanup. Restore it to the reported
+output path after resolving the filesystem error. An output may remain new
+until this manual recovery succeeds.
 
 ### Why a throwaway, non-functional env?
 
@@ -121,4 +141,6 @@ python -m unittest discover -s .licenses -p test_inventory.py
 ```
 
 These cover complete multi-file notices, version retention, portable paths, and
-preserving existing outputs after collection, rendering or replacement failures.
+rejecting non-license fallback files, rejecting stale locks before environment
+changes, preserving outputs after ordinary failures, and retaining recoverable
+backups if restoration itself fails.

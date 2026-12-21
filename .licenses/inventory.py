@@ -22,11 +22,56 @@ import importlib.metadata
 import json
 import os
 import re
+import sys
 import tempfile
 import tomllib
 from pathlib import Path
 
 _FIELDS = ("Name", "Version", "License", "URL", "LicenseFile", "LicenseText")
+# Include published license variants and bundled notice reports, but not source
+# code, HTML templates, or activation data whose names merely mention a license.
+_DOCUMENT_SUFFIXES = {
+    "",
+    ".txt",
+    ".md",
+    ".rst",
+    ".text",
+    ".json",
+    ".apache",
+    ".bsd",
+    ".mit",
+    ".gpl",
+    ".lgpl",
+    ".agpl",
+    ".mpl",
+    ".isc",
+    ".cc0",
+    ".lesser",
+    ".unicode",
+    ".renv",
+}
+
+
+def _legacy_license_document(path: Path, relative: str) -> bool:
+    """Recognize conventional license documents without collecting code/data."""
+    name = Path(relative).name.lstrip(".")
+    suffix = Path(name).suffix.lower()
+    # Numeric suffixes occur in versioned EULAs such as PyArmor's LICENSE.7.
+    if suffix not in _DOCUMENT_SUFFIXES and not re.fullmatch(r"\.\d+", suffix):
+        return False
+    stem = name[: -len(suffix)] if suffix else name
+    if not re.fullmatch(
+        r"(?:[A-Za-z0-9][A-Za-z0-9._+-]*[-_.])?"
+        r"(?:licen[cs]es?|copying|notices?|copyright)"
+        r"(?:[-_.][A-Za-z0-9][A-Za-z0-9._+-]*)?",
+        stem,
+        re.IGNORECASE,
+    ):
+        return False
+    # Keep Unicode documents; reject NUL and other binary control bytes.
+    return not any(
+        byte < 32 and byte not in (9, 10, 12, 13) for byte in path.read_bytes()
+    )
 
 
 def _name(value: str) -> str:
@@ -87,11 +132,7 @@ def complete_license_files(
     paths = {
         path
         for path, relative in recorded.items()
-        if re.search(
-            r"(?:^|[-_.])(?:licen[cs]e.*|copying.*|notice.*|copyright.*)$",
-            Path(relative).name,
-            re.IGNORECASE,
-        )
+        if _legacy_license_document(path, relative)
     }
     for declared in dist.metadata.get_all("License-File", []):
         matches = {
@@ -272,6 +313,7 @@ def write_inventory(data: list[dict[str, str]], out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     staged: dict[str, Path] = {}
     backups: dict[str, Path] = {}
+    retained_backups: set[Path] = set()
     replaced = []
     try:
         for name, content in contents.items():
@@ -293,16 +335,43 @@ def write_inventory(data: list[dict[str, str]], out_dir: Path) -> None:
             for name, source in staged.items():
                 os.replace(source, out_dir / name)
                 replaced.append(name)
-        except BaseException:
+        except BaseException as replacement_error:
+            recovery_errors = []
             for name in reversed(replaced):
-                if name in backups:
-                    os.replace(backups[name], out_dir / name)
-                else:
-                    (out_dir / name).unlink()
+                try:
+                    if name in backups:
+                        os.replace(backups[name], out_dir / name)
+                    else:
+                        (out_dir / name).unlink()
+                except BaseException as recovery_error:
+                    if name in backups:
+                        retained_backups.add(backups[name])
+                        recovery_errors.append(
+                            f"{(out_dir / name).resolve()}: {recovery_error}; "
+                            f"original backup retained at {backups[name].resolve()}"
+                        )
+                    else:
+                        recovery_errors.append(
+                            f"{(out_dir / name).resolve()}: cannot remove new output: {recovery_error}"
+                        )
+            if recovery_errors:
+                raise RuntimeError(
+                    f"Inventory replacement failed: {replacement_error}. "
+                    "Recovery incomplete:\n" + "\n".join(recovery_errors)
+                ) from replacement_error
             raise
     finally:
+        active_error = sys.exception()
         for path in [*staged.values(), *backups.values()]:
-            path.unlink(missing_ok=True)
+            if path not in retained_backups:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError as cleanup_error:
+                    if active_error is None:
+                        raise
+                    active_error.add_note(
+                        f"Could not remove temporary file {path}: {cleanup_error}"
+                    )
 
 
 def main() -> None:
