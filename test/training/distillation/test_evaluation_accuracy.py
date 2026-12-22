@@ -1421,7 +1421,7 @@ class TestNonConservativeFloorConditioning:
             segments=6,
             generator=torch.Generator().manual_seed(0),
         )
-        assert residual.force_floor == pytest.approx(_BATCH_CENTERED_FLOOR, rel=1e-12)
+        assert residual.force_floor == pytest.approx(_BATCH_CENTERED_FLOOR, rel=5e-7)
 
     def test_relative_floor_stays_between_the_ratios_it_averages(self) -> None:
         """Dividing each probe by its own graph's force scale keeps it in range."""

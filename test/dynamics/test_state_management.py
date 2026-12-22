@@ -482,6 +482,24 @@ class TestStateShapes:
         assert dyn._state.dt.shape == (M,)
         assert dyn._state.num_graphs == M
 
+    def test_fire_variable_cell_keeps_the_bound_warp_stream(self, gpu_device):
+        """The shared Verlet kick must not re-register an already bound stream."""
+        import warp as wp
+
+        from nvalchemi.dynamics.optimizers.fire import FIREVariableCell
+
+        batch = _make_batch(1, with_cell=True).to(gpu_device)
+        model = _make_model(needs_stress=True).to(gpu_device)
+        dyn = FIREVariableCell(model=model, dt=0.1, device_type=gpu_device)
+        with dyn:
+            assert dyn.torch_stream.cuda_stream != 0
+            with patch.object(
+                wp, "stream_from_torch", wraps=wp.stream_from_torch
+            ) as wrap:
+                dyn.step(batch)
+            wrap.assert_not_called()
+            dyn.torch_stream.synchronize()
+
     @pytest.mark.parametrize("M", [1, 3])
     def test_fire2_shapes(self, M):
         from nvalchemi.dynamics.optimizers.fire2 import FIRE2
