@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Crystal structure prediction API &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Crystal structure prediction API &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/csp';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="nvalchemi.csp.MolecularPackingInput" href="generated/nvalchemi.csp.MolecularPackingInput.html" />
@@ -1075,7 +1076,7 @@ generator.</p>
 <li><p><strong>num_operations</strong> (<em>int</em>) – Required number of symmetry operations.</p></li>
 <li><p><strong>seed</strong> (<em>int</em><em>, </em><em>optional</em>) – Nonnegative seed for a local CPU <code class="docutils literal notranslate"><span class="pre">torch.Generator</span></code>. Without a
 seed, sampled policies consume the global CPU generator.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> or </em><em>str</em><em>, </em><em>optional</em>) – Device for the returned tensor.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> or </em><em>str</em><em>, </em><em>optional</em>) – Device for the returned tensor.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1120,7 +1121,9 @@ individual rank targets may be zero.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="nvalchemi.csp.CSP_OUTPUT_FIELDS">
 <span class="sig-prename descclassname"><span class="pre">nvalchemi.csp.</span></span><span class="sig-name descname"><span class="pre">CSP_OUTPUT_FIELDS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'atomic_numbers',</span> <span class="pre">'cell',</span> <span class="pre">'csp_source_structure_id',</span> <span class="pre">'pbc',</span> <span class="pre">'positions'})</span></span><a class="headerlink" href="#nvalchemi.csp.CSP_OUTPUT_FIELDS" title="Link to this definition">#</a></dt>
-<dd><p>Build an immutable unordered collection of unique elements.</p>
+<dd><p>frozenset() -&gt; empty frozenset object
+frozenset(iterable) -&gt; frozenset object</p>
+<p>Build an immutable unordered collection of unique elements.</p>
 </dd></dl>
 
 <p><code class="docutils literal notranslate"><span class="pre">OverlapReliefPacker</span></code> samples and adjusts rigid molecular placements until

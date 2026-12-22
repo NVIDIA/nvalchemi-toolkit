@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.data.InMemoryDataset &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.data.InMemoryDataset &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.data.InMemoryDataset';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.data.DataLoader" href="nvalchemi.data.DataLoader.html" />
@@ -907,7 +908,7 @@ the batch has already been built.</p></li>
 <li><p><strong>reader</strong> (<em>ReaderProtocol</em><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Reader to materialize the full dataset into <code class="docutils literal notranslate"><span class="pre">in_memory_batch</span></code>. Pass
 either <code class="docutils literal notranslate"><span class="pre">in_memory_batch</span></code> or <code class="docutils literal notranslate"><span class="pre">reader</span></code>, not both.</p></li>
 <li><p><strong>chunk_size</strong> (<em>int</em><em>, </em><em>default=4096</em>) – Number of reader samples to materialize per intermediate batch.</p></li>
-<li><p><strong>device</strong> (<em>str</em><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Target device for emitted samples and batches. <code class="docutils literal notranslate"><span class="pre">None</span></code> leaves emitted
+<li><p><strong>device</strong> (<em>str</em><em> | </em><a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Target device for emitted samples and batches. <code class="docutils literal notranslate"><span class="pre">None</span></code> leaves emitted
 batches on the resident cache device. <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> selects CUDA when
 available, otherwise CPU.</p></li>
 <li><p><strong>skip_validation</strong> (<em>bool</em><em>, </em><em>default=False</em>) – If <code class="docutils literal notranslate"><span class="pre">True</span></code>, bypass <code class="docutils literal notranslate"><span class="pre">AtomicData</span></code> construction and Pydantic
@@ -947,7 +948,7 @@ batch. This mirrors the <code class="docutils literal notranslate"><span class="
 <dd><p>Resolved target device for emitted samples and batches.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)">torch.device</a> | None</p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)">torch.device</a> | None</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1068,7 +1069,7 @@ returns one <a class="reference internal" href="nvalchemi.data.Batch.html#nvalch
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>batch_index_lists</strong> (<em>Sequence</em><em>[</em><em>Sequence</em><em>[</em><em>int</em><em>]</em><em>] </em><em>| </em><em>Sequence</em><em>[</em><em>Tensor</em><em>]</em>) – Per-batch graph indices.</p></li>
-<li><p><strong>stream</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.Stream_class.html#torch.cuda.Stream" title="(in PyTorch v2.15)"><em>torch.cuda.Stream</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – CUDA stream for target-device transfers when supported.</p></li>
+<li><p><strong>stream</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.cuda.Stream_class.html#torch.cuda.Stream" title="(in PyTorch v2.16)"><em>torch.cuda.Stream</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – CUDA stream for target-device transfers when supported.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1096,7 +1097,7 @@ there is no reader I/O to overlap for an individual sample.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>index</strong> (<em>int</em>) – Graph index within <code class="docutils literal notranslate"><span class="pre">in_memory_batch</span></code>.</p></li>
-<li><p><strong>stream</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.Stream_class.html#torch.cuda.Stream" title="(in PyTorch v2.15)"><em>torch.cuda.Stream</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Unused CUDA stream argument retained for compatibility.</p></li>
+<li><p><strong>stream</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.cuda.Stream_class.html#torch.cuda.Stream" title="(in PyTorch v2.16)"><em>torch.cuda.Stream</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Unused CUDA stream argument retained for compatibility.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1121,7 +1122,7 @@ consumption via <a class="reference internal" href="#nvalchemi.data.InMemoryData
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>batch_index_lists</strong> (<em>Sequence</em><em>[</em><em>Sequence</em><em>[</em><em>int</em><em>]</em><em>] </em><em>| </em><em>Sequence</em><em>[</em><em>Tensor</em><em>]</em>) – Per-batch graph indices.</p></li>
-<li><p><strong>stream</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.Stream_class.html#torch.cuda.Stream" title="(in PyTorch v2.15)"><em>torch.cuda.Stream</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – CUDA stream for target-device transfers when supported.</p></li>
+<li><p><strong>stream</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.cuda.Stream_class.html#torch.cuda.Stream" title="(in PyTorch v2.16)"><em>torch.cuda.Stream</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – CUDA stream for target-device transfers when supported.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>

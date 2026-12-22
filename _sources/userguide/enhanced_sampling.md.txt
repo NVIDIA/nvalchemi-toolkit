@@ -804,9 +804,13 @@ batch = sampling2.run(batch, n_steps=10_000, prime=False)
 ```
 
 Resuming reproduces the **identical trajectory**. `NVTLangevin` derives its
-noise from `random_seed + step_count` rather than a stateful generator, so
-restoring those two integers restores the noise sequence exactly — there is no
-RNG object to serialise.
+noise from `random_seed + rng_step_offset` rather than a stateful generator,
+where `rng_step_offset` is a counter on the device. It equals `step_count` for
+eager steps, but a step replayed from a CUDA graph advances the counter without
+advancing the Python `step_count`, so after graph replay the two can differ.
+The checkpoint saves both, and it is the saved `rng_step_offset` that decides
+where the noise resumes. There is no RNG object to serialise. A checkpoint
+written before `rng_step_offset` existed resumes the noise at its `step_count`.
 
 ### Only at an epoch boundary
 

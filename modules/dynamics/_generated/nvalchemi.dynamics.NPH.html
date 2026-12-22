@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.dynamics.NPH &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.NPH &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -57,7 +57,8 @@
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/_generated/nvalchemi.dynamics.NPH';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.FIRE2" href="nvalchemi.dynamics.FIRE2.html" />
@@ -886,11 +887,11 @@ document.write(`
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>model</strong> (<a class="reference internal" href="../../generated/nvalchemi.models.base.BaseModelMixin.html#nvalchemi.models.base.BaseModelMixin" title="nvalchemi.models.base.BaseModelMixin"><em>BaseModelMixin</em></a>) – The neural network potential model.  Must produce <code class="docutils literal notranslate"><span class="pre">&quot;stress&quot;</span></code>
 output in addition to forces.</p></li>
-<li><p><strong>dt</strong> (<em>float</em><em> or </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Integration timestep in femtoseconds <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
-<li><p><strong>pressure</strong> (<em>float</em><em> or </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Target pressure <code class="docutils literal notranslate"><span class="pre">[M]</span></code> (isotropic), <code class="docutils literal notranslate"><span class="pre">[M,</span> <span class="pre">3]</span></code> (anisotropic),
+<li><p><strong>dt</strong> (<em>float</em><em> or </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Integration timestep in femtoseconds <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
+<li><p><strong>pressure</strong> (<em>float</em><em> or </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Target pressure <code class="docutils literal notranslate"><span class="pre">[M]</span></code> (isotropic), <code class="docutils literal notranslate"><span class="pre">[M,</span> <span class="pre">3]</span></code> (anisotropic),
 or <code class="docutils literal notranslate"><span class="pre">[M,</span> <span class="pre">3,</span> <span class="pre">3]</span></code> (triclinic).  Scalar is broadcast to <code class="docutils literal notranslate"><span class="pre">[M]</span></code>
 isotropic.</p></li>
-<li><p><strong>barostat_time</strong> (<em>float</em><em> or </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Barostat coupling time <span class="math notranslate nohighlight">\(\tau_P\)</span> in femtoseconds <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
+<li><p><strong>barostat_time</strong> (<em>float</em><em> or </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Barostat coupling time <span class="math notranslate nohighlight">\(\tau_P\)</span> in femtoseconds <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
 <li><p><strong>pressure_coupling</strong> (<em>{&quot;isotropic&quot;</em><em>, </em><em>&quot;anisotropic&quot;</em><em>, </em><em>&quot;triclinic&quot;}</em>) – Pressure control mode.  Default <code class="docutils literal notranslate"><span class="pre">&quot;isotropic&quot;</span></code>.</p></li>
 <li><p><strong>n_steps</strong> (<em>int</em><em>, </em><em>optional</em>) – Total steps for <code class="xref py py-meth docutils literal notranslate"><span class="pre">run()</span></code>.</p></li>
 <li><p><strong>hooks</strong> (<em>list</em><em>[</em><a class="reference internal" href="../../generated/nvalchemi.hooks.Hook.html#nvalchemi.hooks.Hook" title="nvalchemi.hooks.Hook"><em>Hook</em></a><em>]</em><em>, </em><em>optional</em>) – Initial hooks.</p></li>

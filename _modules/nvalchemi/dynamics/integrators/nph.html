@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.dynamics.integrators.nph &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.integrators.nph &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/dynamics/integrators/nph';</script>
-    <script defer="defer" src="../../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -448,7 +449,11 @@ document.write(`
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Batch</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics._ops._bridge</span><span class="w"> </span><span class="kn">import</span> <span class="n">_make_state_batch</span><span class="p">,</span> <span class="n">_to_per_system</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics._ops._bridge</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">_arrival_atom_counts</span><span class="p">,</span>
+    <span class="n">_make_state_batch</span><span class="p">,</span>
+    <span class="n">_to_per_system</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics._ops.npt_nph</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">compute_barostat_mass</span><span class="p">,</span>
     <span class="n">compute_pressure_tensor</span><span class="p">,</span>
@@ -538,6 +543,11 @@ document.write(`
             <span class="n">convergence_hook</span><span class="o">=</span><span class="n">convergence_hook</span><span class="p">,</span>
             <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_group</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> does not support by_group=True; &quot;</span>
+                <span class="s2">&quot;integrator state is indexed by graph.&quot;</span>
+            <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_dt_init</span> <span class="o">=</span> <span class="n">fs_to_internal_time</span><span class="p">(</span><span class="n">dt</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_pressure_init</span> <span class="o">=</span> <span class="n">pressure</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_barostat_time_init</span> <span class="o">=</span> <span class="n">fs_to_internal_time</span><span class="p">(</span><span class="n">barostat_time</span><span class="p">)</span>
@@ -580,11 +590,9 @@ document.write(`
         <span class="n">dtype</span> <span class="o">=</span> <span class="n">template_batch</span><span class="o">.</span><span class="n">positions</span><span class="o">.</span><span class="n">dtype</span>
         <span class="n">barostat_time</span> <span class="o">=</span> <span class="n">_to_per_system</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_barostat_time_init</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">dev</span><span class="p">,</span> <span class="n">dtype</span><span class="p">)</span>
         <span class="n">kT_est</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">n</span><span class="p">,),</span> <span class="mf">300.0</span> <span class="o">*</span> <span class="n">KB_EV</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">dev</span><span class="p">)</span>
-        <span class="c1"># Approximate atom count from template.</span>
-        <span class="n">approx_n_atoms</span> <span class="o">=</span> <span class="n">template_batch</span><span class="o">.</span><span class="n">num_nodes</span> <span class="o">//</span> <span class="n">template_batch</span><span class="o">.</span><span class="n">num_graphs</span>
-        <span class="n">num_atoms_per_system</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">(</span>
-            <span class="p">(</span><span class="n">n</span><span class="p">,),</span> <span class="n">approx_n_atoms</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">dev</span>
-        <span class="p">)</span>
+        <span class="c1"># Size W from the arrivals&#39; own atom counts, as _init_state does.</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="n">_arrival_atom_counts</span><span class="p">(</span><span class="n">template_batch</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+        <span class="n">num_atoms_per_system</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">dev</span><span class="p">)</span>
         <span class="n">W</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">dev</span><span class="p">)</span>
         <span class="n">compute_barostat_mass</span><span class="p">(</span><span class="n">kT_est</span><span class="p">,</span> <span class="n">barostat_time</span><span class="p">,</span> <span class="n">num_atoms_per_system</span><span class="p">,</span> <span class="n">W</span><span class="p">)</span>
         <span class="n">W</span> <span class="o">=</span> <span class="n">W</span> <span class="o">/</span> <span class="mi">3</span>

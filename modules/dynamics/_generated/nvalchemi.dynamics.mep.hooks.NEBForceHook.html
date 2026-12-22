@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.dynamics.mep.hooks.NEBForceHook &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.mep.hooks.NEBForceHook &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/_generated/nvalchemi.dynamics.mep.hooks.NEBForceHook';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.mep.hooks.ClimbingImageSelectionHook" href="nvalchemi.dynamics.mep.hooks.ClimbingImageSelectionHook.html" />
@@ -899,7 +900,9 @@ forces. Default is <code class="docutils literal notranslate"><span class="pre">
 <li><p><strong>fixed_atom_indices</strong> (<em>mapping</em><em> of </em><em>int to sequence</em><em> of </em><em>int</em><em>, </em><em>optional</em>) – Image-local atom indices that must remain fixed in every image of each
 keyed path. Keys are zero-based path indices; omitted paths have no
 additional fixed atoms. All three Cartesian components of every selected
-atom are fixed. Atoms in fixed endpoint images are added automatically.</p></li>
+atom are fixed. Atoms in fixed endpoint images are added automatically.
+For static runs only. Supply <code class="docutils literal notranslate"><span class="pre">neb_fixed_node_mask</span></code> on the batch with
+a sampler or pipeline.</p></li>
 </ul>
 </dd>
 </dl>
@@ -928,6 +931,10 @@ evaluation.</p>
 </dd></dl>
 
 <p class="rubric">Notes</p>
+<p>To fix atoms directly instead of through <code class="docutils literal notranslate"><span class="pre">fixed_atom_indices</span></code>, supply
+<code class="docutils literal notranslate"><span class="pre">batch.neb_fixed_node_mask</span></code>, a Boolean node field of shape <code class="docutils literal notranslate"><span class="pre">(num_nodes,)</span></code>
+on the batch device. The hook uses this mask in place and adds fixed endpoints.
+If absent, it creates the mask.</p>
 <p>Component-level constraints, such as fixing only one Cartesian axis, are
 not supported.</p>
 <p class="rubric">Examples</p>

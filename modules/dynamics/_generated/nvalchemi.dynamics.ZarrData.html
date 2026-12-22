@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.dynamics.ZarrData &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.ZarrData &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/_generated/nvalchemi.dynamics.ZarrData';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.SizeAwareSampler" href="nvalchemi.dynamics.SizeAwareSampler.html" />
@@ -885,6 +886,10 @@ efficient, amortized I/O with CSR-style pointer arrays.</p>
 <p>Supports any zarr-compatible store: filesystem paths (str or Path),
 zarr Store instances (LocalStore, MemoryStore, FsspecStore for remote
 storage like S3/GCS), StorePath, or dict for in-memory buffers.</p>
+<p>Grouped batches (with <code class="docutils literal notranslate"><span class="pre">group_idx</span></code>) are stored as whole groups, and
+<a class="reference internal" href="#nvalchemi.dynamics.ZarrData.read" title="nvalchemi.dynamics.ZarrData.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> returns them with group labels that stay distinct across
+writes. A sink holds either grouped or ungrouped data until it is
+cleared.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -968,20 +973,23 @@ of samples from the CSR-style layout created by
 <dd><p>Store a batch of atomic data to Zarr.</p>
 <p>Uses <code class="xref py py-class docutils literal notranslate"><span class="pre">AtomicDataZarrWriter</span></code> for efficient bulk writes.
 The first write uses <code class="docutils literal notranslate"><span class="pre">write()</span></code> (creates store), subsequent
-writes use <code class="docutils literal notranslate"><span class="pre">append()</span></code> (extends existing store).</p>
+writes use <code class="docutils literal notranslate"><span class="pre">append()</span></code> (extends existing store). Temporary neighbor
+data is omitted so changing neighbor widths do not affect appends.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>batch</strong> (<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – The batch of atomic data to store.</p></li>
-<li><p><strong>mask</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Boolean tensor of shape <code class="docutils literal notranslate"><span class="pre">(batch.num_graphs,)</span></code> indicating
+<li><p><strong>mask</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Boolean tensor of shape <code class="docutils literal notranslate"><span class="pre">(batch.num_graphs,)</span></code> indicating
 which samples to write (<code class="docutils literal notranslate"><span class="pre">True</span></code> = write). If <code class="docutils literal notranslate"><span class="pre">None</span></code>, all
-samples are written. Default is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+samples are written. For grouped batches the mask must select
+complete groups. Default is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
 <li><p><strong>RuntimeError</strong> – If adding the selected samples would exceed capacity.</p></li>
-<li><p><strong>ValueError</strong> – If mask length does not match batch.num_graphs.</p></li>
+<li><p><strong>ValueError</strong> – If mask length does not match batch.num_graphs, the mask selects
+    part of a group, or grouped and ungrouped writes are mixed.</p></li>
 </ul>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>

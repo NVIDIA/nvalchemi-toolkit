@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Training &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Training &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'userguide/training';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Losses" href="losses.html" />
@@ -549,7 +550,8 @@ workflow engine whose public extension points are the values of
 single diagram below, which is useful as a reference when you are trying
 to understand the orchestration flow as well as when you are trying to build
 new workflows and components:</p>
-digraph training_lifecycle {
+<div class="graphviz"><object data="../_images/graphviz-0d1d88e7e2f5092e9e71242067764f78087f73d3.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph training_lifecycle {
   graph [rankdir=TB, compound=true, nodesep=0.45, ranksep=0.55];
 
   setup [label=&quot;SETUP\nworkflow and dataloader preparation&quot;];
@@ -614,7 +616,8 @@ digraph training_lifecycle {
   after_epoch -&gt; after_validation [label=&quot;every_n_epochs&quot;, style=dotted];
   after_epoch -&gt; after_training [label=&quot;target reached&quot;];
   after_training -&gt; final_validation -&gt; after_validation;
-}<p>The diagram is meant to be read as both execution order and API map. Stages are
+}</p></object></div>
+<p>The diagram is meant to be read as both execution order and API map. Stages are
 where <a class="reference internal" href="hooks.html"><span class="doc">hooks</span></a> enter the workflow; the filled operation boxes are
 where the strategy itself calls the model, loss, backward pass, optimizer,
 scheduler, validation, or checkpoint machinery. Most stages are placed as

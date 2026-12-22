@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Hooks — Core Framework &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Hooks — Core Framework &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/hooks';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="nvalchemi.hooks.Hook" href="generated/nvalchemi.hooks.Hook.html" />
@@ -1006,6 +1007,10 @@ only for one workflow category.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">graduated_mask</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Bool[torch.Tensor,</span> <span class="pre">'B']</span> <span class="pre">|</span> <span class="pre">None</span></code></p></td>
 <td><p>Boolean mask of shape <code class="docutils literal notranslate"><span class="pre">(batch.num_graphs,)</span></code> selecting the graphs that graduated during the current step, meaning their status reached the engine’s <code class="docutils literal notranslate"><span class="pre">exit_status</span></code>. Set only for <code class="docutils literal notranslate"><span class="pre">ON_GRADUATE</span></code> dispatches, where it may be all <code class="docutils literal notranslate"><span class="pre">False</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> at every other stage.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">previous_graph_indices</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">torch.Tensor</span> <span class="pre">|</span> <span class="pre">None</span></code></p></td>
+<td><p>Read-only long tensor on the batch’s device, with one entry per current graph. Maps to its index at the last admission dispatch, or <code class="docutils literal notranslate"><span class="pre">-1</span></code> for arrivals. Populated only at <code class="docutils literal notranslate"><span class="pre">ON_ADMISSION</span></code> for initial batches and refill/pipeline membership changes. <code class="docutils literal notranslate"><span class="pre">None</span></code> at other stages.</p></td>
 </tr>
 </tbody>
 </table>

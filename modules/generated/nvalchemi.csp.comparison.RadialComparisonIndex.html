@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.csp.comparison.RadialComparisonIndex &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.csp.comparison.RadialComparisonIndex &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.csp.comparison.RadialComparisonIndex';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.csp.comparison.DeduplicationResult" href="nvalchemi.csp.comparison.DeduplicationResult.html" />
@@ -897,7 +898,7 @@ representable value toward positive infinity.</p>
 <li><p><strong>cutoff</strong> (<em>float</em>)</p></li>
 <li><p><strong>atom_types</strong> (<em>Tensor</em><em> | </em><em>None</em>)</p></li>
 <li><p><strong>typed_neighbors</strong> (<em>bool</em>)</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a>)</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a>)</p></li>
 <li><p><strong>block_size</strong> (<em>int</em>)</p></li>
 <li><p><strong>max_memory_fraction</strong> (<em>float</em>)</p></li>
 <li><p><strong>cuda_memory_budget_bytes</strong> (<em>int</em><em> | </em><em>None</em>)</p></li>
@@ -919,13 +920,13 @@ structure.</p>
 <li><p><strong>batch</strong> (<a class="reference internal" href="nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – Source structures. Geometry and optional types are copied during
 construction; later source-batch mutations do not affect results.</p></li>
 <li><p><strong>cutoff</strong> (<em>float</em>) – Maximum atom-neighbor distance included, in angstroms.</p></li>
-<li><p><strong>atom_types</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>, </em><em>optional</em>) – Caller-supplied integer type for each original, unfiltered atom,
+<li><p><strong>atom_types</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>, </em><em>optional</em>) – Caller-supplied integer type for each original, unfiltered atom,
 using one shared ID mapping across structures. Retained atoms keep
 these labels when hydrogens are omitted; values must fit signed
 int32, and the int32 minimum is reserved for descriptor padding.</p></li>
 <li><p><strong>typed_neighbors</strong> (<em>bool</em><em>, </em><em>default=True</em>) – When types are supplied, compare neighbor distances separately by type.</p></li>
-<li><p><strong>dtype</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.15)"><em>torch.dtype</em></a><em>, </em><em>default=torch.float32</em>) – Descriptor and score dtype. Only FP32 is supported.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> or </em><em>str</em><em>, </em><em>optional</em>) – Device used for descriptor construction and scoring. Defaults to
+<li><p><strong>dtype</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.16)"><em>torch.dtype</em></a><em>, </em><em>default=torch.float32</em>) – Descriptor and score dtype. Only FP32 is supported.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> or </em><em>str</em><em>, </em><em>optional</em>) – Device used for descriptor construction and scoring. Defaults to
 the batch device.</p></li>
 <li><p><strong>max_memory_fraction</strong> (<em>float</em><em>, </em><em>default=0.70</em>) – Fraction in (0, 0.70] of CUDA memory available to PyTorch at build
 time used as an estimated descriptor-construction and owned-storage
@@ -1010,7 +1011,7 @@ multiplicities aligned with retained structures.</p>
 <li><p><strong>other</strong> (<a class="reference internal" href="#nvalchemi.csp.comparison.RadialComparisonIndex" title="nvalchemi.csp.comparison.RadialComparisonIndex"><em>RadialComparisonIndex</em></a><em>, </em><em>optional</em>) – Cross-compare against this second pool. Defaults to self-comparison
 over unordered pairs.</p></li>
 <li><p><strong>threshold</strong> (<em>float</em>) – Inclusive finite nonnegative fractional score threshold.</p></li>
-<li><p><strong>pair_indices</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>, </em><em>optional</em>) – Explicit ordered <code class="docutils literal notranslate"><span class="pre">int32</span></code> or <code class="docutils literal notranslate"><span class="pre">int64</span></code> <code class="docutils literal notranslate"><span class="pre">[K,</span> <span class="pre">2]</span></code> pairs to test.</p></li>
+<li><p><strong>pair_indices</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>, </em><em>optional</em>) – Explicit ordered <code class="docutils literal notranslate"><span class="pre">int32</span></code> or <code class="docutils literal notranslate"><span class="pre">int64</span></code> <code class="docutils literal notranslate"><span class="pre">[K,</span> <span class="pre">2]</span></code> pairs to test.</p></li>
 <li><p><strong>pair_chunk_size</strong> (<em>int</em><em>, </em><em>optional</em>) – Upper bound on temporary pair work; returned matches are collected
 in one tensor regardless of this value.</p></li>
 </ul>
@@ -1019,7 +1020,7 @@ in one tensor regardless of this value.</p></li>
 <dd class="field-even"><p>Matching <code class="docutils literal notranslate"><span class="pre">int32</span> <span class="pre">[M,</span> <span class="pre">2]</span></code> pairs on this index’s device.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
@@ -1049,7 +1050,7 @@ in one tensor regardless of this value.</p></li>
 <li><p><strong>other</strong> (<a class="reference internal" href="#nvalchemi.csp.comparison.RadialComparisonIndex" title="nvalchemi.csp.comparison.RadialComparisonIndex"><em>RadialComparisonIndex</em></a><em>, </em><em>optional</em>) – Cross-compare against this second pool. Defaults to self-comparison
 over unordered pairs.</p></li>
 <li><p><strong>threshold</strong> (<em>float</em>) – Inclusive finite nonnegative fractional score threshold.</p></li>
-<li><p><strong>pair_indices</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>, </em><em>optional</em>) – Explicit ordered <code class="docutils literal notranslate"><span class="pre">int32</span></code> or <code class="docutils literal notranslate"><span class="pre">int64</span></code> <code class="docutils literal notranslate"><span class="pre">[K,</span> <span class="pre">2]</span></code> pairs to test.</p></li>
+<li><p><strong>pair_indices</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>, </em><em>optional</em>) – Explicit ordered <code class="docutils literal notranslate"><span class="pre">int32</span></code> or <code class="docutils literal notranslate"><span class="pre">int64</span></code> <code class="docutils literal notranslate"><span class="pre">[K,</span> <span class="pre">2]</span></code> pairs to test.</p></li>
 <li><p><strong>pair_chunk_size</strong> (<em>int</em><em>, </em><em>optional</em>) – Upper bound on pair work per chunk. Defaults to at most 4096 pairs
 on CPU or 8192 on CUDA.</p></li>
 </ul>
@@ -1067,7 +1068,7 @@ on CPU or 8192 on CUDA.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><em>Iterator</em>[<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>]</p>
+<dd class="field-even"><p><em>Iterator</em>[<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1096,7 +1097,7 @@ during a comparison.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>pair_indices</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – <code class="docutils literal notranslate"><span class="pre">int32</span></code> or <code class="docutils literal notranslate"><span class="pre">int64</span></code> <code class="docutils literal notranslate"><span class="pre">[K,</span> <span class="pre">2]</span></code> indices. Column zero indexes this
+<li><p><strong>pair_indices</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – <code class="docutils literal notranslate"><span class="pre">int32</span></code> or <code class="docutils literal notranslate"><span class="pre">int64</span></code> <code class="docutils literal notranslate"><span class="pre">[K,</span> <span class="pre">2]</span></code> indices. Column zero indexes this
 index and column one indexes <code class="docutils literal notranslate"><span class="pre">other</span></code> when supplied.</p></li>
 <li><p><strong>other</strong> (<a class="reference internal" href="#nvalchemi.csp.comparison.RadialComparisonIndex" title="nvalchemi.csp.comparison.RadialComparisonIndex"><em>RadialComparisonIndex</em></a><em>, </em><em>optional</em>) – Index providing the second structure pool. Defaults to this index.</p></li>
 <li><p><strong>pair_chunk_size</strong> (<em>int</em><em>, </em><em>optional</em>) – Upper bound on pairs processed together. The device default is
@@ -1107,7 +1108,7 @@ capped at 4096 pairs on CPU and 8192 on CUDA.</p></li>
 <dd class="field-even"><p>FP32 scores in input order on this index’s device.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">

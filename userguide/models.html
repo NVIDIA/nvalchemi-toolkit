@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Models: Wrapping ML Interatomic Potentials &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Models: Wrapping ML Interatomic Potentials &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -57,7 +57,8 @@
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'userguide/models';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Training &amp; Fine-tuning" href="training_finetuning.html" />
@@ -592,7 +593,7 @@ state, runtime counters, and checkpointable hook state together.</p>
 <section id="repairing-methods-on-ema-copies">
 <h3>Repairing methods on EMA copies<a class="headerlink" href="#repairing-methods-on-ema-copies" title="Link to this heading">#</a></h3>
 <p><a class="reference internal" href="../modules/training/generated/nvalchemi.training.hooks.EMAHook.html#nvalchemi.training.hooks.EMAHook" title="nvalchemi.training.hooks.EMAHook"><code class="xref py py-class docutils literal notranslate"><span class="pre">EMAHook</span></code></a> uses
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.optim.swa_utils.AveragedModel</span></code></a>, which deep-copies the live model
+<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.optim.swa_utils.AveragedModel</span></code></a>, which deep-copies the live model
 when constructing its averaged copy. Most wrappers require no special handling.
 If a third-party model attaches runtime methods that do not survive
 <code class="docutils literal notranslate"><span class="pre">deepcopy</span></code>, its wrapper can optionally implement <code class="docutils literal notranslate"><span class="pre">modify_ema_methods()</span></code>:</p>
@@ -629,9 +630,11 @@ supplied prediction unit must already support the declared outputs.</p>
 own environment, per the note above):</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">UV_PROJECT_ENVIRONMENT</span><span class="o">=</span>.venv-uma-cu12<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>uma-cu12<span class="w"> </span>--no-group<span class="w"> </span>build
-<span class="c1"># or, with pip:  pip install &#39;nvalchemi-toolkit[uma-cu12]&#39;</span>
 </pre></div>
 </div>
+<p>For a wheel installation with pip, follow
+<a class="reference internal" href="about/install.html#uma-cuda-wheels-with-pip"><span class="std std-ref">UMA CUDA wheels with pip</span></a> to select the
+standalone Torch and TorchVision builds for your CUDA version.</p>
 <p><strong>2. Get HuggingFace access.</strong> UMA checkpoints live in the <strong>gated</strong>
 <a class="reference external" href="https://huggingface.co/facebook/UMA"><code class="docutils literal notranslate"><span class="pre">facebook/UMA</span></code></a> repository, so a (free)
 HuggingFace account and a one-time access approval are required:</p>
@@ -688,28 +691,33 @@ cached under <code class="docutils literal notranslate"><span class="pre">~/.cac
 </table>
 <p><strong>Inference settings.</strong> <code class="docutils literal notranslate"><span class="pre">UMAWrapper</span></code> does not add a <code class="docutils literal notranslate"><span class="pre">compile_model</span></code>
 flag (unlike the MACE / AIMNet2 wrappers) because fairchem owns compilation
-internally as a field on its <code class="docutils literal notranslate"><span class="pre">InferenceSettings</span></code>. Reach it through
-<code class="docutils literal notranslate"><span class="pre">from_checkpoint</span></code>’s <code class="docutils literal notranslate"><span class="pre">inference_settings</span></code> argument. In fairchem 2.22,
-<code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code> enables <code class="docutils literal notranslate"><span class="pre">torch.compile</span></code> and MoLE merging in FP32, <code class="docutils literal notranslate"><span class="pre">&quot;batch&quot;</span></code> keeps
-eager execution for changing batch composition, and <code class="docutils literal notranslate"><span class="pre">&quot;turbo&quot;</span></code> also enables
-TF32. Pass an <code class="docutils literal notranslate"><span class="pre">InferenceSettings</span></code> instance when a run needs explicit,
-reproducible controls:</p>
+internally as a field on its <code class="docutils literal notranslate"><span class="pre">InferenceSettings</span></code>. Set it through
+<code class="docutils literal notranslate"><span class="pre">from_checkpoint</span></code>’s <code class="docutils literal notranslate"><span class="pre">inference_settings</span></code> argument. The Toolkit’s <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code>
+requests compiled FP32 inference with merged MoLE weights. FairChem may fall
+back to unmerged, uncompiled execution if composition, task, charge, or spin
+varies within a batch or across evaluations. <code class="docutils literal notranslate"><span class="pre">&quot;turbo&quot;</span></code> also enables TF32,
+while <code class="docutils literal notranslate"><span class="pre">&quot;batch&quot;</span></code> uses eager execution for changing batch composition.
+On newer fairchem releases, the wrapper selects <code class="docutils literal notranslate"><span class="pre">&quot;high-precision&quot;</span></code> for
+<code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;multigpu&quot;</span></code> for <code class="docutils literal notranslate"><span class="pre">&quot;turbo&quot;</span></code>. The <code class="docutils literal notranslate"><span class="pre">&quot;multigpu&quot;</span></code> preset can also
+run on a single GPU. For example, select <code class="docutils literal notranslate"><span class="pre">&quot;turbo&quot;</span></code> when TF32 is appropriate:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fast</span> <span class="o">=</span> <span class="n">UMAWrapper</span><span class="o">.</span><span class="n">from_checkpoint</span><span class="p">(</span>
     <span class="s2">&quot;uma-s-1p1&quot;</span><span class="p">,</span> <span class="n">task_name</span><span class="o">=</span><span class="s2">&quot;omat&quot;</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cuda&quot;</span><span class="p">,</span> <span class="n">inference_settings</span><span class="o">=</span><span class="s2">&quot;turbo&quot;</span>
 <span class="p">)</span>
 </pre></div>
 </div>
+<p>Pass an <code class="docutils literal notranslate"><span class="pre">InferenceSettings</span></code> instance for explicit controls.</p>
 <p>See <a class="reference internal" href="../examples/advanced/09_uma_nve.html"><span class="doc">the UMA NVE/NVT example</span></a> for a
 runnable end-to-end molecular-dynamics walkthrough.</p>
 </section>
 </section>
 <section id="architecture-overview">
 <h2>Architecture overview<a class="headerlink" href="#architecture-overview" title="Link to this heading">#</a></h2>
-<p>A wrapped model uses <strong>multiple inheritance</strong>: your existing <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a>
+<p>A wrapped model uses <strong>multiple inheritance</strong>: your existing <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a>
 subclass provides the forward pass, while
 <a class="reference internal" href="../modules/generated/nvalchemi.models.base.BaseModelMixin.html#nvalchemi.models.base.BaseModelMixin" title="nvalchemi.models.base.BaseModelMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModelMixin</span></code></a> adds the standardized interface.</p>
 <figure class="align-default" id="id1">
-digraph model_inheritance {
+<div class="graphviz"><object data="../_images/graphviz-b85fd04db8ca72011d8481bf1c54b756e573b375.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph model_inheritance {
     rankdir=BT
     compound=true
 
@@ -726,7 +734,8 @@ digraph model_inheritance {
 
     YourModelWrapper -&gt; YourModel
     YourModelWrapper -&gt; BaseModelMixin
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">Multiple-inheritance pattern for model wrapping.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
@@ -947,7 +956,7 @@ methods:</p>
 </section>
 <section id="step-1-create-the-wrapper-class">
 <h3>Step 1 — Create the wrapper class<a class="headerlink" href="#step-1-create-the-wrapper-class" title="Link to this heading">#</a></h3>
-<p>Subclass <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a> and mix in
+<p>Subclass <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a> and mix in
 <a class="reference internal" href="../modules/generated/nvalchemi.models.base.BaseModelMixin.html#nvalchemi.models.base.BaseModelMixin" title="nvalchemi.models.base.BaseModelMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModelMixin</span></code></a>, then hold the underlying model as <code class="docutils literal notranslate"><span class="pre">self.model</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">torch</span><span class="w"> </span><span class="kn">import</span> <span class="n">nn</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.models.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModelMixin</span><span class="p">,</span> <span class="n">ModelConfig</span>

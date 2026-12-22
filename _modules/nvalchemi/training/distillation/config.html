@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.training.distillation.config &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.distillation.config &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/training/distillation/config';</script>
-    <script defer="defer" src="../../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -447,7 +448,12 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data.batch</span><span class="w"> </span><span class="kn">import</span> <span class="n">Batch</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data.datapipes.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">BatchDatasetProtocol</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.distributed.domain_parallel</span><span class="w"> </span><span class="kn">import</span> <span class="n">DomainParallel</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseDynamics</span><span class="p">,</span> <span class="n">ConvergenceHook</span><span class="p">,</span> <span class="n">DynamicsStage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics.base</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">BaseDynamics</span><span class="p">,</span>
+    <span class="n">ConvergenceHook</span><span class="p">,</span>
+    <span class="n">DynamicsStage</span><span class="p">,</span>
+    <span class="n">FusedStage</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics.sinks</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSink</span><span class="p">,</span> <span class="n">ResizableSink</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.hooks</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicsContext</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.training.distillation.replay</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -696,8 +702,8 @@ document.write(`
 <span class="sd">    a :class:`~nvalchemi.dynamics.FusedStage`, the hooks registered at the</span>
 <span class="sd">    fused level) and its ``convergence_hook``. It also covers the same two</span>
 <span class="sd">    places on every sub-stage, where a fused stage puts the migrators it</span>
-<span class="sd">    builds itself: one on every sub-stage except the last, and one on the</span>
-<span class="sd">    last whenever it declares a ``convergence_hook``.</span>
+<span class="sd">    builds itself: one on every sub-stage that declares a</span>
+<span class="sd">    ``convergence_hook``.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -767,8 +773,7 @@ document.write(`
         <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="n">criterion</span><span class="o">.</span><span class="n">source_status</span><span class="si">!r}</span><span class="s2">, </span><span class="si">{</span><span class="n">criterion</span><span class="o">.</span><span class="n">target_status</span><span class="si">!r}</span><span class="s2">). &quot;</span>
         <span class="s2">&quot;Remove it, or drop fmax or convergence_hook and let the propagator &quot;</span>
         <span class="s2">&quot;manage its own lifecycle. A FusedStage builds one for every &quot;</span>
-        <span class="s2">&quot;sub-stage except the last, and for the last one when it declares a &quot;</span>
-        <span class="s2">&quot;convergence_hook.&quot;</span>
+        <span class="s2">&quot;sub-stage that declares a convergence_hook.&quot;</span>
     <span class="p">)</span>
 
 
@@ -1422,9 +1427,11 @@ document.write(`
 <span class="sd">    propagator that carries a second migrating</span>
 <span class="sd">    :class:`~nvalchemi.dynamics.base.ConvergenceHook` is refused. A</span>
 <span class="sd">    :class:`~nvalchemi.dynamics.FusedStage` builds such a hook for every</span>
-<span class="sd">    sub-stage except the last, and for the last one whenever it declares a</span>
-<span class="sd">    ``convergence_hook``. Only a single-sub-stage fused stage without a</span>
-<span class="sd">    criterion of its own is therefore accepted. A</span>
+<span class="sd">    sub-stage that declares a ``convergence_hook``. A fused stage with more</span>
+<span class="sd">    than one sub-stage is refused as well, because the criterion would</span>
+<span class="sd">    graduate systems before they reach the later sub-stages. Only a</span>
+<span class="sd">    single-sub-stage fused stage without a criterion of its own is therefore</span>
+<span class="sd">    accepted. A</span>
 <span class="sd">    :class:`~nvalchemi.distributed.DomainParallel` propagator is refused with</span>
 <span class="sd">    a criterion as well: its step dispatches no ``ON_GRADUATE``, the stage</span>
 <span class="sd">    the converged route captures at, so its minima would never be stored. A</span>
@@ -1714,8 +1721,21 @@ document.write(`
                 <span class="sa">f</span><span class="s2">&quot;and max_trajectory_steps=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_trajectory_steps</span><span class="si">!r}</span><span class="s2">. Pass &quot;</span>
                 <span class="s2">&quot;the dynamics it wraps, or drop the lifecycle settings.&quot;</span>
             <span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">convergence_criterion</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">_check_sole_migrator</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dynamics</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">convergence_criterion</span><span class="p">)</span>
+        <span class="n">criterion</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">convergence_criterion</span>
+        <span class="k">if</span> <span class="n">criterion</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span>
+        <span class="k">for</span> <span class="n">propagator</span> <span class="ow">in</span> <span class="n">_propagator_tree</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dynamics</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">propagator</span><span class="p">,</span> <span class="n">FusedStage</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">propagator</span><span class="o">.</span><span class="n">sub_stages</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">&quot;A FusedStage with more than one sub-stage cannot carry a &quot;</span>
+                    <span class="s2">&quot;trajectory lifecycle: the criterion would graduate systems &quot;</span>
+                    <span class="s2">&quot;before they reach the later sub-stages; got &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">propagator</span><span class="o">.</span><span class="n">sub_stages</span><span class="p">)</span><span class="si">}</span><span class="s2"> sub-stages with &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;fmax=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">fmax</span><span class="si">!r}</span><span class="s2"> and &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;convergence_hook=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">convergence_hook</span><span class="si">!r}</span><span class="s2">. Pass a single &quot;</span>
+                    <span class="s2">&quot;sub-stage, or drop fmax and convergence_hook.&quot;</span>
+                <span class="p">)</span>
+        <span class="n">_check_sole_migrator</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dynamics</span><span class="p">,</span> <span class="n">criterion</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span>
 
     <span class="nd">@model_validator</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s2">&quot;after&quot;</span><span class="p">)</span>

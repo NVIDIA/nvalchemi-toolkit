@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.models.mace.MACEWrapper &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.models.mace.MACEWrapper &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.models.mace.MACEWrapper';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.models.aimnet2.AIMNet2Wrapper" href="nvalchemi.models.aimnet2.AIMNet2Wrapper.html" />
@@ -1153,10 +1154,10 @@ MACE cache directory.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>checkpoint_path</strong> (<em>Path</em><em> | </em><em>str</em>) – Local path to a <code class="docutils literal notranslate"><span class="pre">.pt</span></code> file, or a named checkpoint string such as
 <code class="docutils literal notranslate"><span class="pre">&quot;medium-0b2&quot;</span></code>.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em>, </em><em>optional</em>) – Target device.  Defaults to CPU.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em>, </em><em>optional</em>) – Target device.  Defaults to CPU.</p></li>
 <li><p><strong>enable_cueq</strong> (<em>bool</em><em>, </em><em>optional</em>) – Convert to cuEquivariance format for GPU speedup.  Defaults to
 <code class="docutils literal notranslate"><span class="pre">False</span></code>.  Requires the <code class="docutils literal notranslate"><span class="pre">cuequivariance</span></code> package.</p></li>
-<li><p><strong>dtype</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.15)"><em>torch.dtype</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – If set, cast model weights to this dtype before cuEq conversion.</p></li>
+<li><p><strong>dtype</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.16)"><em>torch.dtype</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – If set, cast model weights to this dtype before cuEq conversion.</p></li>
 <li><p><strong>compile_model</strong> (<em>bool</em><em>, </em><em>optional</em>) – Apply <code class="docutils literal notranslate"><span class="pre">torch.compile</span></code>.  Independent of <code class="docutils literal notranslate"><span class="pre">train</span></code>.</p></li>
 <li><p><strong>atomic_energies</strong> (<em>Mapping</em><em>[</em><em>int</em><em> | </em><em>str</em><em>, </em><em>float</em><em>] </em><em>| </em><em>None</em><em>, </em><em>optional</em>) – Per-element E0 overrides keyed by atomic number.</p></li>
 <li><p><strong>atomic_energies_path</strong> (<em>Path</em><em> | </em><em>str</em><em> | </em><em>None</em><em>, </em><em>optional</em>) – JSON file containing per-element E0 overrides keyed by atomic number.</p></li>

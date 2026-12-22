@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.hooks.MixedPrecisionHook &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.hooks.MixedPrecisionHook &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.hooks.MixedPrecisionHook';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.hooks.TrainingUpdateHook" href="nvalchemi.training.hooks.TrainingUpdateHook.html" />
@@ -947,12 +948,12 @@ no exception is raised; the hook still drives <code class="docutils literal notr
 </ul>
 <dl class="py attribute pydantic_field">
 <dt class="sig sig-object py" id="nvalchemi.training.hooks.MixedPrecisionHook.precision">
-<span class="property"><span class="pre">field</span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">precision</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.15)"><span class="pre">dtype</span></a></span><span class="property"> <span class="pre">[Required]</span></span><a class="headerlink" href="#nvalchemi.training.hooks.MixedPrecisionHook.precision" title="Link to this definition">#</a></dt>
-<dd><p>Autocast dtype and scaler policy. Accepts either a <a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.dtype</span></code></a> (e.g. <code class="docutils literal notranslate"><span class="pre">torch.float16</span></code>) or the canonical string name (<code class="docutils literal notranslate"><span class="pre">&quot;float32&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;bfloat16&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;float16&quot;</span></code>), or a shorthand alias (<code class="docutils literal notranslate"><span class="pre">&quot;fp32&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;bf16&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;fp16&quot;</span></code>).</p>
+<span class="property"><span class="pre">field</span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">precision</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.16)"><span class="pre">dtype</span></a></span><span class="property"> <span class="pre">[Required]</span></span><a class="headerlink" href="#nvalchemi.training.hooks.MixedPrecisionHook.precision" title="Link to this definition">#</a></dt>
+<dd><p>Autocast dtype and scaler policy. Accepts either a <a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.dtype</span></code></a> (e.g. <code class="docutils literal notranslate"><span class="pre">torch.float16</span></code>) or the canonical string name (<code class="docutils literal notranslate"><span class="pre">&quot;float32&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;bfloat16&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;float16&quot;</span></code>), or a shorthand alias (<code class="docutils literal notranslate"><span class="pre">&quot;fp32&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;bf16&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;fp16&quot;</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Constraints<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>func</strong> = &lt;function _restrict_precision at 0xfc2090437420&gt;</p></li>
+<li><p><strong>func</strong> = &lt;function _restrict_precision at 0x797dc0a88860&gt;</p></li>
 <li><p><strong>json_schema_input_type</strong> = PydanticUndefined</p></li>
 <li><p><strong>return_type</strong> = PydanticUndefined</p></li>
 <li><p><strong>when_used</strong> = always</p></li>

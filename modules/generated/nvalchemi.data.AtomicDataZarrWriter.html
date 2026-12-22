@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.data.AtomicDataZarrWriter &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.data.AtomicDataZarrWriter &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.data.AtomicDataZarrWriter';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.data.AtomicDataZarrReader" href="nvalchemi.data.AtomicDataZarrReader.html" />
@@ -938,14 +939,14 @@ instance or a dict that will be converted to one. Default is <code class="docuti
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>key</strong> (<em>str</em>) – Name for the custom array.</p></li>
-<li><p><strong>data</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Tensor data. Its leading dimension must match the physical size of
+<li><p><strong>data</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Tensor data. Its leading dimension must match the physical size of
 <code class="docutils literal notranslate"><span class="pre">level</span></code> across the complete store, including deleted samples.</p></li>
 <li><p><strong>level</strong> (<em>str</em>) – A built-in alias or registered custom level name. Built-in fields
 are stored under <code class="docutils literal notranslate"><span class="pre">custom/</span></code>; custom-level fields are stored under
 <code class="docutils literal notranslate"><span class="pre">levels/&lt;level&gt;/</span></code>.</p></li>
 <li><p><strong>attr_map</strong> (<a class="reference internal" href="nvalchemi.data.LevelSchema.html#nvalchemi.data.LevelSchema" title="nvalchemi.data.LevelSchema"><em>LevelSchema</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Schema defining a new custom level and any required custom parents.
 Existing stored definitions can be reused without supplying it.</p></li>
-<li><p><strong>level_ptrs</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>] </em><em>| </em><em>None</em><em>, </em><em>optional</em>) – Complete prefix pointers for newly resolved custom segmented
+<li><p><strong>level_ptrs</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>] </em><em>| </em><em>None</em><em>, </em><em>optional</em>) – Complete prefix pointers for newly resolved custom segmented
 levels. Each pointer must cover every physical sample.</p></li>
 </ul>
 </dd>
@@ -1028,7 +1029,7 @@ operations. When <code class="docutils literal notranslate"><span class="pre">No
 Pointer arrays are NOT modified.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>indices</strong> (<em>list</em><em>[</em><em>int</em><em>] </em><em>| </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Sample indices to delete.</p>
+<dd class="field-odd"><p><strong>indices</strong> (<em>list</em><em>[</em><em>int</em><em>] </em><em>| </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Sample indices to delete.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p>None</p>

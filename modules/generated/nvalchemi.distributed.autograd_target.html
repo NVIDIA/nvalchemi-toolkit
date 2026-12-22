@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.distributed.autograd_target &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.distributed.autograd_target &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.distributed.autograd_target';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.distributed.Scope" href="nvalchemi.distributed.Scope.html" />
@@ -872,18 +873,18 @@ document.write(`
 <dl class="py function">
 <dt class="sig sig-object py" id="nvalchemi.distributed.autograd_target">
 <span class="sig-prename descclassname"><span class="pre">nvalchemi.distributed.</span></span><span class="sig-name descname"><span class="pre">autograd_target</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">t</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/nvalchemi/distributed.html#autograd_target"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.distributed.autograd_target" title="Link to this definition">#</a></dt>
-<dd><p>Return the tensor to pass as <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.autograd.grad.html#torch.autograd.grad" title="(in PyTorch v2.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">torch.autograd.grad()</span></code></a>’s <code class="docutils literal notranslate"><span class="pre">inputs=</span></code>.</p>
+<dd><p>Return the tensor to pass as <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.autograd.grad.html#torch.autograd.grad" title="(in PyTorch v2.16)"><code class="xref py py-func docutils literal notranslate"><span class="pre">torch.autograd.grad()</span></code></a>’s <code class="docutils literal notranslate"><span class="pre">inputs=</span></code>.</p>
 <p>Under domain decomposition the framework wraps <code class="docutils literal notranslate"><span class="pre">data.positions</span></code> (and
 <code class="docutils literal notranslate"><span class="pre">data.charges</span></code>) as a <code class="xref py py-class docutils literal notranslate"><span class="pre">ShardTensor</span></code> view of a halo-padded leaf via
 <code class="xref py py-meth docutils literal notranslate"><span class="pre">Tensor.as_subclass()</span></code>. The view is <em>not</em> itself in the autograd graph –
 only the underlying tensor is – so passing the view directly to
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.autograd.grad.html#torch.autograd.grad" title="(in PyTorch v2.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">torch.autograd.grad()</span></code></a> raises “differentiated Tensors appears to not
+<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.autograd.grad.html#torch.autograd.grad" title="(in PyTorch v2.16)"><code class="xref py py-func docutils literal notranslate"><span class="pre">torch.autograd.grad()</span></code></a> raises “differentiated Tensors appears to not
 have been used in the graph”. This helper returns the in-graph leaf instead.</p>
 <p>Call this once where the autograd target is set up (e.g. in <code class="docutils literal notranslate"><span class="pre">adapt_input</span></code>);
 the wrapper stays distribution-unaware otherwise.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>t</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – The tensor to differentiate against – a plain tensor, or a ShardTensor
+<dd class="field-odd"><p><strong>t</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – The tensor to differentiate against – a plain tensor, or a ShardTensor
 view of a halo-padded leaf.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -892,7 +893,7 @@ captured autograd source (the halo-padded positions case); <code class="docutils
 otherwise (single-process, where <code class="docutils literal notranslate"><span class="pre">t</span></code> is already the right target).</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a></p>
 </dd>
 </dl>
 </dd></dl>

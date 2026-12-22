@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.losses.reductions.graph_balanced_mean &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.losses.reductions.graph_balanced_mean &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -57,7 +57,8 @@
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.losses.reductions.graph_balanced_mean';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.losses.reductions.masked_mean" href="nvalchemi.training.losses.reductions.masked_mean.html" />
@@ -895,8 +896,8 @@ width (see <a class="reference internal" href="nvalchemi.training.losses.reducti
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>residual</strong> (<em>Float</em><em>[</em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>, </em><em>&quot;V </em><em>...</em><em>&quot;</em><em>]</em>) – Per-node residual, already zeroed where <code class="docutils literal notranslate"><span class="pre">valid</span></code> is false.</p></li>
-<li><p><strong>valid</strong> (<em>Num</em><em>[</em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>, </em><em>&quot;V </em><em>...</em><em>&quot;</em><em>]</em>) – Per-node validity mask or weights, same shape as <code class="docutils literal notranslate"><span class="pre">residual</span></code>.</p></li>
+<li><p><strong>residual</strong> (<em>Float</em><em>[</em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>, </em><em>&quot;V </em><em>...</em><em>&quot;</em><em>]</em>) – Per-node residual, already zeroed where <code class="docutils literal notranslate"><span class="pre">valid</span></code> is false.</p></li>
+<li><p><strong>valid</strong> (<em>Num</em><em>[</em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>, </em><em>&quot;V </em><em>...</em><em>&quot;</em><em>]</em>) – Per-node validity mask or weights, same shape as <code class="docutils literal notranslate"><span class="pre">residual</span></code>.</p></li>
 <li><p><strong>batch_idx</strong> (<em>BatchIndices</em><em> | </em><em>None</em>) – Node-to-graph assignment; <code class="docutils literal notranslate"><span class="pre">None</span></code> is refused.</p></li>
 <li><p><strong>num_graphs</strong> (<em>int</em><em> | </em><em>None</em>) – Number of graphs in the batch; <code class="docutils literal notranslate"><span class="pre">None</span></code> is refused.</p></li>
 <li><p><strong>loss_name</strong> (<em>str</em>) – Name of the calling loss, used in the metadata error.</p></li>
@@ -907,7 +908,7 @@ width (see <a class="reference internal" href="nvalchemi.training.losses.reducti
 suitable for a loss term’s <code class="docutils literal notranslate"><span class="pre">per_sample_loss</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>tuple[Float[<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a>, “”], Float[<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a>, “B”]]</p>
+<dd class="field-odd"><p>tuple[Float[<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a>, “”], Float[<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a>, “B”]]</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">batch_idx</span></code> or <code class="docutils literal notranslate"><span class="pre">num_graphs</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>, or if the leading dim

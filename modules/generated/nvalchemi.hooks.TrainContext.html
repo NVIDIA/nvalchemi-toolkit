@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.hooks.TrainContext &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.hooks.TrainContext &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.hooks.TrainContext';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.hooks.HookRegistryMixin" href="nvalchemi.hooks.HookRegistryMixin.html" />
@@ -885,12 +886,12 @@ document.write(`
 <li><p><strong>batch_count</strong> (<em>int</em>)</p></li>
 <li><p><strong>epoch_step_count</strong> (<em>int</em>)</p></li>
 <li><p><strong>epoch</strong> (<em>int</em>)</p></li>
-<li><p><strong>loss</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em> | </em><em>None</em>)</p></li>
-<li><p><strong>losses</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>loss</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>losses</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
 <li><p><strong>models</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="nvalchemi.models.base.BaseModelMixin.html#nvalchemi.models.base.BaseModelMixin" title="nvalchemi.models.base.BaseModelMixin"><em>BaseModelMixin</em></a><em>] </em><em>| </em><em>ModuleDict</em><em> | </em><em>None</em>)</p></li>
-<li><p><strong>optimizers</strong> (<em>list</em><em>[</em><a class="reference external" href="https://docs.pytorch.org/docs/stable/optim.html#torch.optim.Optimizer" title="(in PyTorch v2.15)"><em>torch.optim.Optimizer</em></a><em>]</em>)</p></li>
+<li><p><strong>optimizers</strong> (<em>list</em><em>[</em><a class="reference external" href="https://pytorch.org/docs/stable/optim.html#torch.optim.Optimizer" title="(in PyTorch v2.16)"><em>torch.optim.Optimizer</em></a><em>]</em>)</p></li>
 <li><p><strong>lr_schedulers</strong> (<em>list</em><em>[</em><em>LRScheduler</em><em> | </em><em>None</em><em>]</em>)</p></li>
-<li><p><strong>gradients</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>gradients</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
 <li><p><strong>grad_scaler</strong> (<em>torch.amp.GradScaler</em><em> | </em><em>None</em>)</p></li>
 <li><p><strong>validation</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>Any</em><em>] </em><em>| </em><em>None</em>)</p></li>
 </ul>
@@ -958,7 +959,7 @@ optimizer step was skipped by update hooks.</p>
 <dd><p>Aggregate loss for the current step.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a> | None</p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a> | None</p>
 </dd>
 </dl>
 </dd></dl>
@@ -969,7 +970,7 @@ optimizer step was skipped by update hooks.</p>
 <dd><p>Named loss components for the current step.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>dict[str, <a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a>] | None</p>
+<dd class="field-odd"><p>dict[str, <a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a>] | None</p>
 </dd>
 </dl>
 </dd></dl>
@@ -999,7 +1000,7 @@ contexts); <code class="docutils literal notranslate"><span class="pre">Training
 treat an empty list as a no-op.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>list[<a class="reference external" href="https://docs.pytorch.org/docs/stable/optim.html#torch.optim.Optimizer" title="(in PyTorch v2.15)">torch.optim.Optimizer</a>]</p>
+<dd class="field-odd"><p>list[<a class="reference external" href="https://pytorch.org/docs/stable/optim.html#torch.optim.Optimizer" title="(in PyTorch v2.16)">torch.optim.Optimizer</a>]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1013,7 +1014,7 @@ may be <code class="docutils literal notranslate"><span class="pre">None</span><
 scheduler is attached.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>list[<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.LRScheduler.html#torch.optim.lr_scheduler.LRScheduler" title="(in PyTorch v2.15)">torch.optim.lr_scheduler.LRScheduler</a> | None]</p>
+<dd class="field-odd"><p>list[<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.LRScheduler.html#torch.optim.lr_scheduler.LRScheduler" title="(in PyTorch v2.16)">torch.optim.lr_scheduler.LRScheduler</a> | None]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1024,7 +1025,7 @@ scheduler is attached.</p>
 <dd><p>Parameter gradients for the current step.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>dict[str, <a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a>] | None</p>
+<dd class="field-odd"><p>dict[str, <a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a>] | None</p>
 </dd>
 </dl>
 </dd></dl>

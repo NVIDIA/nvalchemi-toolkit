@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.csp.packer.OverlapReliefPacker &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.csp.packer.OverlapReliefPacker &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.csp.packer.OverlapReliefPacker';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.csp.packer.OverlapReliefProgress" href="nvalchemi.csp.packer.OverlapReliefProgress.html" />
@@ -886,7 +887,7 @@ the original input object.</p>
 <li><p><strong>config</strong> (<a class="reference internal" href="nvalchemi.csp.packer.OverlapReliefConfig.html#nvalchemi.csp.packer.OverlapReliefConfig" title="nvalchemi.csp.packer.OverlapReliefConfig"><em>OverlapReliefConfig</em></a>) – Immutable base configuration containing <code class="docutils literal notranslate"><span class="pre">z</span></code>, <code class="docutils literal notranslate"><span class="pre">z_prime</span></code>, sampling
 controls, candidate capacity, and the optional finite candidate
 budget. The requested accepted count belongs to each call.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> or </em><em>str</em>) – Explicit execution device, either <code class="docutils literal notranslate"><span class="pre">&quot;cpu&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;cuda:N&quot;</span></code>.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> or </em><em>str</em>) – Explicit execution device, either <code class="docutils literal notranslate"><span class="pre">&quot;cpu&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;cuda:N&quot;</span></code>.</p></li>
 </ul>
 </dd>
 </dl>
@@ -905,7 +906,7 @@ zero requests a typed shortfall without sampling or trial setup.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>inputs</strong> (<a class="reference internal" href="nvalchemi.csp.MolecularPackingInput.html#nvalchemi.csp.MolecularPackingInput" title="nvalchemi.csp.MolecularPackingInput"><em>MolecularPackingInput</em></a>) – One validated formula-unit tensor input.</p></li>
 <li><p><strong>num_samples</strong> (<em>int</em><em>, </em><em>default=1</em>) – Nonnegative requested number of accepted outputs.</p></li>
-<li><p><strong>rng</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.Generator.html#torch.Generator" title="(in PyTorch v2.15)"><em>torch.Generator</em></a><em>, </em><em>optional</em>) – Generator used for one int64 seed draw when candidates are sampled.
+<li><p><strong>rng</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.Generator.html#torch.Generator" title="(in PyTorch v2.16)"><em>torch.Generator</em></a><em>, </em><em>optional</em>) – Generator used for one int64 seed draw when candidates are sampled.
 Zero target or zero candidate budget does not consume it.</p></li>
 <li><p><strong>context</strong> (<a class="reference internal" href="nvalchemi.csp.packer.PackingContext.html#nvalchemi.csp.packer.PackingContext" title="nvalchemi.csp.packer.PackingContext"><em>PackingContext</em></a><em>, </em><em>optional</em>) – Call identity and rank used to assign rank-strided structure IDs.</p></li>
 <li><p><strong>run_id</strong> (<em>int</em><em>, </em><em>optional</em>) – Alternative to <code class="docutils literal notranslate"><span class="pre">context</span></code> for a local rank-zero identity.</p></li>

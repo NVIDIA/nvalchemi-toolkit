@@ -209,7 +209,6 @@ We begin by downloading the raw ``extxyz`` file with ``huggingface_hub``.
  .. code-block:: none
 
     Downloading li/data/LPSC_600.extxyz from Hugging Face.
-    Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
 
 
 
@@ -255,9 +254,6 @@ result, so we copy it into ``atoms.info`` before calling
 
  .. code-block:: none
 
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/ase/atoms.py:427: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
-    As an alternative, you can create a new view using np.reshape (with copy=False if needed).
-      a.shape = (-1,) + shape
     Loaded 500 structures into memory.
 
 
@@ -519,7 +515,14 @@ https://arxiv.org/abs/2606.12704.
 
  .. code-block:: none
 
-    Loaded cached refitted reference energies for 4 elements.
+    torch/jit/_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+      warnings.warn(
+    Using medium MPA-0 model as default MACE-MP model, to use previous (before 3.10) default model please specify 'medium' as model argument
+    mace/modules/models.py:85: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+      "atomic_numbers", torch.tensor(atomic_numbers, dtype=torch.int64)
+    examples/intermediate/08_lora_finetuning.py:381: RuntimeWarning: Reference-energy least-squares matrix is rank deficient: rank=1/4. The returned coefficients are the minimum-norm solution; some values may be underdetermined.
+      fit_results = fit_atomic_reference_energies(
+    Fit residual reference-energy corrections for 4 elements from 450 structures.
 
 
 
@@ -556,19 +559,8 @@ passing them through ``atomic_energies``.
 
  .. code-block:: none
 
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
-      warnings.warn(
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
-      warnings.warn(
-    GPU information: NVIDIA GB10, 12, 1, 128, 48, 140, 1700
     Using medium MPA-0 model as default MACE-MP model, to use previous (before 3.10) default model please specify 'medium' as model argument
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/torch/jit/_serialization.py:176: DeprecationWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
-      warnings.warn(
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/torch/jit/_serialization.py:176: DeprecationWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
-      warnings.warn(
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/torch/jit/_serialization.py:176: DeprecationWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
-      warnings.warn(
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/mace/modules/models.py:85: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+    mace/modules/models.py:85: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
       "atomic_numbers", torch.tensor(atomic_numbers, dtype=torch.int64)
 
     MACEWrapper(
@@ -1102,7 +1094,7 @@ PEFT weights. ``RichReporter`` reports validation metrics during training.
     │                              ││               validation/loss                │
     │   Metric            Latest   ││                   validation/loss            │
     │  ──────────────────────────  ││          ┌───────────────────────────────┐   │
-    │   training/b       1.14406   ││   0.00383┤                               │   │
+    │   training/b       1.91075   ││   0.00383┤                               │   │
     │   atches_per                 ││   0.00298┤               ▝               │   │
     │   _s                         ││   0.00170┤                               │   │
     ╰──────────────────────────────╯│          └┬───────┬──────┬───────┬──────┬┘   │
@@ -1113,15 +1105,15 @@ PEFT weights. ``RichReporter`` reports validation metrics during training.
     │ batch                     35 ││               validation/ForceHuberLoss      │
     │ epoch                      5 ││           ┌──────────────────────────────┐   │
     │ epoch batch                0 ││   0.000383┤                              │   │
-    │ steps/s              1.14406 ││   0.000298┤               ▘              │   │
+    │ steps/s              1.91075 ││   0.000298┤               ▘              │   │
     ╰──────────────────────────────╯╰──────────────────────────────────────────────╯
     ╭────────────────────────────────── Messages ──────────────────────────────────╮
     │ info         No reporter messages.                                           │
     │                                                                              │
     │                                                                              │
-    ╰──────────────────────────────────────────────────────────────────────────────╯/home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/nvalchemi/training/strategy.py:1640: UserWarning: Saving a checkpoint with save_trainable_state_only=True stores only optimizer-selected parameters and buffers. Restoring this checkpoint requires the saved model spec to reconstruct the exact base model weights.
+    ╰──────────────────────────────────────────────────────────────────────────────╯nvalchemi/training/strategy.py:1640: UserWarning: Saving a checkpoint with save_trainable_state_only=True stores only optimizer-selected parameters and buffers. Restoring this checkpoint requires the saved model spec to reconstruct the exact base model weights.
       return save_checkpoint(
-    Saved PEFT checkpoint 8 to outputs/lpsc_lora/peft_checkpoints
+    Saved PEFT checkpoint 0 to outputs/lpsc_lora/peft_checkpoints
     LoRA adapter parameters: 87,984
     Extra trainable base parameters: 163,860
     Total trainable parameters: 251,844
@@ -1221,13 +1213,7 @@ demonstrates the save-and-load workflow instead.
  .. code-block:: none
 
     Using medium MPA-0 model as default MACE-MP model, to use previous (before 3.10) default model please specify 'medium' as model argument
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/torch/jit/_serialization.py:176: DeprecationWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
-      warnings.warn(
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/torch/jit/_serialization.py:176: DeprecationWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
-      warnings.warn(
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/torch/jit/_serialization.py:176: DeprecationWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
-      warnings.warn(
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/mace/modules/models.py:85: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+    mace/modules/models.py:85: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
       "atomic_numbers", torch.tensor(atomic_numbers, dtype=torch.int64)
     Validation MAE for energy per atom: 0.000855
     Validation MAE for forces: 0.030135
@@ -1251,7 +1237,7 @@ As a rough point of comparison, one reference run on an NVIDIA L4 GPU with
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 35.930 seconds)
+   **Total running time of the script:** (0 minutes 30.494 seconds)
 
 
 .. _sphx_glr_download_examples_intermediate_08_lora_finetuning.py:

@@ -298,8 +298,8 @@ the total energy should be negative, with each atom contributing roughly
 
 
     Relaxed system summary:
-      sys0: E=-0.159909 eV  fmax=0.003039 eV/Å
-      sys1: E=-0.159371 eV  fmax=0.001968 eV/Å
+      sys0: E=-0.159885 eV  fmax=0.003000 eV/Å
+      sys1: E=-0.159365 eV  fmax=0.001966 eV/Å
 
 
 
@@ -307,7 +307,7 @@ the total energy should be negative, with each atom contributing roughly
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.928 seconds)
+   **Total running time of the script:** (0 minutes 7.902 seconds)
 
 
 .. _sphx_glr_download_examples_basic_02_geometry_optimization.py:

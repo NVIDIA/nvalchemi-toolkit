@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.distributed.trace_and_validate &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.distributed.trace_and_validate &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.distributed.trace_and_validate';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.distributed.distributed_method" href="nvalchemi.distributed.distributed_method.html" />
@@ -887,13 +888,13 @@ that <code class="docutils literal notranslate"><span class="pre">world_size</sp
 <li><p><strong>world_size</strong> (<em>int</em>) – Virtual ranks to spawn on the same GPU. The default (2) is
 sufficient to flush the dispatch logic; larger values catch
 partition-dependent bugs but cost spawn overhead linearly.</p></li>
-<li><p><strong>device</strong> (<em>str</em><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>device</em></a>) – CUDA device all ranks bind to. Default <code class="docutils literal notranslate"><span class="pre">&quot;cuda:0&quot;</span></code>. CPU
+<li><p><strong>device</strong> (<em>str</em><em> | </em><a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>device</em></a>) – CUDA device all ranks bind to. Default <code class="docutils literal notranslate"><span class="pre">&quot;cuda:0&quot;</span></code>. CPU
 validation is <em>not</em> supported by this entry point — CPU/GPU
 numerical drift makes it unreliable; if you need it, call
 the harness in <code class="docutils literal notranslate"><span class="pre">test_dispatch_trace_gloo.py</span></code> directly.</p></li>
 <li><p><strong>atol</strong> (<em>float</em>) – Per-output absolute tolerance. Pass criterion (per output) is
 <code class="docutils literal notranslate"><span class="pre">abs_diff</span> <span class="pre">&lt;=</span> <span class="pre">atol</span> <span class="pre">OR</span> <span class="pre">rel_diff</span> <span class="pre">&lt;=</span> <span class="pre">rtol</span></code> — same convention
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/testing.html#torch.testing.assert_close" title="(in PyTorch v2.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">torch.testing.assert_close()</span></code></a> uses, so extensive
+<a class="reference external" href="https://pytorch.org/docs/stable/testing.html#torch.testing.assert_close" title="(in PyTorch v2.16)"><code class="xref py py-func docutils literal notranslate"><span class="pre">torch.testing.assert_close()</span></code></a> uses, so extensive
 quantities (energy scales linearly with atom count) compare
 correctly across system sizes.</p></li>
 <li><p><strong>rtol</strong> (<em>float</em>) – Per-output relative tolerance. Default <code class="docutils literal notranslate"><span class="pre">1e-4</span></code> covers fp32

@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.hooks.neighbor_list &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.hooks.neighbor_list &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/hooks/neighbor_list';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -450,7 +451,7 @@ document.write(`
 <span class="sd">methods. The selected paths normally allocate auxiliary tensors on demand with</span>
 <span class="sd">CPU-GPU syncs (e.g. ``.item()`` calls), so</span>
 <span class="sd">:meth:`NeighborListHook._alloc_nl_kwargs` computes these **once** when the batch</span>
-<span class="sd">shape is first seen (or changes) and caches them in</span>
+<span class="sd">shape is first seen (or changes, or new systems are admitted) and caches them in</span>
 <span class="sd">``NeighborListHook._buf_nl_kwargs``:</span>
 
 <span class="sd">* *Naive, no PBC*: no extra kwargs needed.</span>
@@ -460,10 +461,11 @@ document.write(`
 <span class="sd">* *Cluster tile*: batch cluster-tile sort/group/tile scratch tensors.</span>
 
 <span class="sd">**NPT note**: geometry-dependent kwargs (shift ranges, cell-list sizes) are</span>
-<span class="sd">fixed when the staging buffers are first allocated for a given ``(N, B)``</span>
-<span class="sd">shape.  For NPT (variable-cell) simulations the pre-computed values may</span>
-<span class="sd">become stale as the cell changes; accuracy is maintained by keeping the</span>
-<span class="sd">cutoff + skin well below the shortest cell dimension throughout the run.</span>
+<span class="sd">fixed when the staging buffers are allocated, on the first build for a given</span>
+<span class="sd">``(N, B)`` shape or after new systems are admitted.  For NPT (variable-cell)</span>
+<span class="sd">simulations the pre-computed values may become stale as the cell changes;</span>
+<span class="sd">accuracy is maintained by keeping the cutoff + skin well below the shortest</span>
+<span class="sd">cell dimension throughout the run.</span>
 <span class="sd">&quot;&quot;&quot;</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
@@ -471,7 +473,11 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemiops.neighbors.base_dispatch</span><span class="w"> </span><span class="kn">import</span> <span class="n">neighbor_list_strategy_run_args</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemiops.neighbors.base_dispatch</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DEFAULT_BATCH_MAX_NBINS</span><span class="p">,</span>
+    <span class="n">DEFAULT_SINGLE_MAX_NBINS</span><span class="p">,</span>
+    <span class="n">neighbor_list_strategy_run_args</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemiops.neighbors.neighbor_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">estimate_max_neighbors</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemiops.torch.neighbors</span><span class="w"> </span><span class="kn">import</span> <span class="n">neighbor_list</span><span class="p">,</span> <span class="n">suggest_neighbor_list_method</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemiops.torch.neighbors.rebuild_detection</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -488,10 +494,12 @@ document.write(`
 <span class="k">try</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemiops.torch.neighbors.batch_cluster_tile</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
         <span class="n">allocate_batch_cluster_tile_list</span><span class="p">,</span>
+        <span class="n">estimate_batch_cluster_tile_segments</span><span class="p">,</span>
         <span class="n">estimate_batch_max_tiles_per_group</span><span class="p">,</span>
     <span class="p">)</span>
 <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
     <span class="n">allocate_batch_cluster_tile_list</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">estimate_batch_cluster_tile_segments</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">estimate_batch_max_tiles_per_group</span> <span class="o">=</span> <span class="kc">None</span>
 
 <span class="k">try</span><span class="p">:</span>
@@ -509,6 +517,17 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.neighbors</span><span class="w"> </span><span class="kn">import</span> <span class="n">_write_neighbor_data_to_batch</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_admission_stage</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Enum</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return ``DynamicsStage.ON_ADMISSION``.</span>
+
+<span class="sd">    Imported on first use because :mod:`nvalchemi.dynamics` imports this</span>
+<span class="sd">    package.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicsStage</span>
+
+    <span class="k">return</span> <span class="n">DynamicsStage</span><span class="o">.</span><span class="n">ON_ADMISSION</span>
+
+
 <div class="viewcode-block" id="NeighborListHook">
 <a class="viewcode-back" href="../../../modules/generated/nvalchemi.hooks.NeighborListHook.html#nvalchemi.hooks.NeighborListHook">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NeighborListHook</span><span class="p">:</span>
@@ -518,8 +537,12 @@ document.write(`
 <span class="sd">    neighbor data into the batch so that the model&#39;s ``adapt_input`` can</span>
 <span class="sd">    read it.  An optional Verlet skin buffer avoids rebuilding the list</span>
 <span class="sd">    every step: the list is only recomputed when the maximum raw Cartesian</span>
-<span class="sd">    displacement since the last build exceeds ``config.skin / 2``, or when</span>
-<span class="sd">    the set of active systems changes (detected via ``system_id``).</span>
+<span class="sd">    displacement since the last build exceeds ``config.skin / 2``.</span>
+
+<span class="sd">    The hook also runs at :attr:`~DynamicsStage.ON_ADMISSION`, which dynamics</span>
+<span class="sd">    engines dispatch whenever the systems in the batch change.  There it</span>
+<span class="sd">    drops the neighbor width, buffers, and skin reference sized for the</span>
+<span class="sd">    previous systems, so the next build derives them for the new ones.</span>
 
 <span class="sd">    For ``MATRIX`` format the following tensors are written to the atoms</span>
 <span class="sd">    group of the batch (and thus accessible as ``batch.neighbor_matrix``</span>
@@ -563,6 +586,10 @@ document.write(`
 <span class="sd">        (default), the hook selects an appropriate method from the batch shape</span>
 <span class="sd">        and periodic-cell metadata.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="c1"># ``_runs_on_stage`` adds ON_ADMISSION to ``stage``; the hook registry</span>
+    <span class="c1"># still validates ``stage`` as for a single-stage hook.</span>
+    <span class="n">_extends_stage</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -614,7 +641,6 @@ document.write(`
     <span class="c1"># ------------------------------------------------------------------</span>
     <span class="c1"># Main hook entry point</span>
     <span class="c1"># ------------------------------------------------------------------</span>
-    <span class="nd">@torch</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">fullgraph</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;max-autotune-no-cudagraphs&quot;</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">HookContext</span><span class="p">,</span> <span class="n">stage</span><span class="p">:</span> <span class="n">Enum</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Recompute the neighbor list if needed and write it to the batch.</span>
 
@@ -623,12 +649,53 @@ document.write(`
 <span class="sd">        the list is only rebuilt when at least one atom&#39;s raw Cartesian position</span>
 <span class="sd">        has moved more than ``skin / 2`` since the previous build.  The reference</span>
 <span class="sd">        positions are updated in-place on the GPU whenever a rebuild occurs.</span>
+
+<span class="sd">        At ``DynamicsStage.ON_ADMISSION`` the hook drops the caches sized for</span>
+<span class="sd">        the previous systems, and builds only if it is registered at that</span>
+<span class="sd">        stage.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">stage</span> <span class="ow">is</span> <span class="n">_admission_stage</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_reset_for_new_membership</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">stage</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">:</span>
+                <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_build</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+
+    <span class="nd">@torch</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">fullgraph</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;max-autotune-no-cudagraphs&quot;</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_build</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">HookContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Rebuild the neighbor list and write it to the batch.&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_rebuild</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">batch</span><span class="p">)</span>
 
         <span class="c1"># First build: initialise the skin-buffer reference (one-time clone).</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">skin</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ref_positions</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_init_ref_positions</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">batch</span><span class="o">.</span><span class="n">positions</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_runs_on_stage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stage</span><span class="p">:</span> <span class="n">Enum</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return whether the hook runs at *stage*.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        stage : Enum</span>
+<span class="sd">            The stage being dispatched.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        bool</span>
+<span class="sd">            ``True`` at :attr:`stage`, where the hook builds, and at</span>
+<span class="sd">            ``DynamicsStage.ON_ADMISSION``, where it resets.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">stage</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">stage</span> <span class="ow">or</span> <span class="n">stage</span> <span class="ow">is</span> <span class="n">_admission_stage</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reset_for_new_membership</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Make the next build re-derive everything sized for the old systems.</span>
+
+<span class="sd">        The neighbor width K, the output and staging buffers, the skin</span>
+<span class="sd">        reference, and the algorithm kwargs depend on which systems the batch</span>
+<span class="sd">        holds, not only on its ``(N, B)`` shape.  Forgetting the allocated</span>
+<span class="sd">        shape sends the next build down the shape-change path, which</span>
+<span class="sd">        re-allocates all of them and syncs once on the actual max K.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_alloc_N</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_alloc_B</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="nd">@torch</span><span class="o">.</span><span class="n">compiler</span><span class="o">.</span><span class="n">disable</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_init_ref_positions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">positions</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -656,20 +723,14 @@ document.write(`
         <span class="n">cell</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="s2">&quot;cell&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># (B, 3, 3) float or None</span>
 
         <span class="c1"># ------------------------------------------------------------------</span>
-        <span class="c1"># Allocate (or reallocate) the output tensors when shape changes.</span>
-        <span class="c1"># Reallocation also resets the skin-buffer state so that the first</span>
-        <span class="c1"># subsequent step forces a full rebuild and re-initialises</span>
-        <span class="c1"># _ref_positions for the new atom count.</span>
-        <span class="c1"># ------------------------------------------------------------------</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_neighbor_matrix</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_neighbor_matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">N</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_alloc_output_tensors</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">batch</span><span class="p">,</span> <span class="n">pbc</span><span class="p">)</span>
-
-        <span class="c1"># ------------------------------------------------------------------</span>
-        <span class="c1"># (Re)allocate staging buffers and algorithm kwargs on shape change.</span>
+        <span class="c1"># (Re)allocate the output tensors, staging buffers and algorithm</span>
+        <span class="c1"># kwargs when the shape changes or new systems were admitted (see</span>
+        <span class="c1"># _reset_for_new_membership).  Reallocation re-estimates K and resets</span>
+        <span class="c1"># the skin-buffer state, so the first subsequent build is a full</span>
+        <span class="c1"># rebuild that re-derives K for the systems now in the batch.</span>
         <span class="c1"># ------------------------------------------------------------------</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_alloc_N</span> <span class="o">!=</span> <span class="n">N</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_alloc_B</span> <span class="o">!=</span> <span class="n">B</span><span class="p">:</span>
-            <span class="c1"># Composition changed — check K before staging realloc.</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_check_and_resize_k</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">batch</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">pbc</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_alloc_output_tensors</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">batch</span><span class="p">,</span> <span class="n">pbc</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_alloc_staging_buffers</span><span class="p">(</span>
                 <span class="n">N</span><span class="p">,</span>
                 <span class="n">B</span><span class="p">,</span>
@@ -725,10 +786,10 @@ document.write(`
         <span class="p">)</span>
 
         <span class="c1"># ------------------------------------------------------------------</span>
-        <span class="c1"># Adaptive K: first-build check (runs once, then never again).</span>
+        <span class="c1"># Adaptive K: first-build check (runs once per reallocation).</span>
         <span class="c1"># This is the only per-step adaptive K code.  After the first</span>
-        <span class="c1"># build, all checks are gated on structural events (N/B change)</span>
-        <span class="c1"># inside _alloc_output_tensors / _alloc_staging_buffers.</span>
+        <span class="c1"># build, all checks are gated on structural events (N/B change or</span>
+        <span class="c1"># admission) that reallocate in _alloc_output_tensors.</span>
         <span class="c1"># ------------------------------------------------------------------</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_first_build</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_first_build</span> <span class="o">=</span> <span class="kc">False</span>
@@ -791,7 +852,7 @@ document.write(`
 <span class="sd">        Marked ``@torch.compiler.disable`` because it calls</span>
 <span class="sd">        ``estimate_max_neighbors`` (CPU work), allocates tensors with</span>
 <span class="sd">        dynamic shapes, and mutates Python attributes — all graph breaks.</span>
-<span class="sd">        Called only when the atom count changes.</span>
+<span class="sd">        Called only when the batch shape changes or new systems are admitted.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">device</span> <span class="o">=</span> <span class="n">batch</span><span class="o">.</span><span class="n">device</span>
         <span class="n">max_nbrs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_max_neighbors_override</span>
@@ -817,7 +878,9 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">_neighbor_matrix_shifts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
                 <span class="n">N</span><span class="p">,</span> <span class="n">max_nbrs</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span>
             <span class="p">)</span>
-        <span class="c1"># Reset skin-buffer state so __call__ re-initialises _ref_positions.</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_neighbor_matrix_shifts</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># Reset skin-buffer state so _build re-initialises _ref_positions.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_ref_positions</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_rebuild_flags</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="c1"># Reset adaptive K state so first build triggers a sync check.</span>
@@ -833,9 +896,10 @@ document.write(`
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Sync on actual max K and grow/shrink the neighbor matrix if needed.</span>
 
-<span class="sd">        Called on structural events (first build, N/B change, cell volume</span>
-<span class="sd">        change).  The sync cost is acceptable because these events are</span>
-<span class="sd">        infrequent and the calling code path is already off the compile graph.</span>
+<span class="sd">        Called after the first build following a structural event (N/B</span>
+<span class="sd">        change or admission).  The sync cost is acceptable because these</span>
+<span class="sd">        events are infrequent and the calling code path is already off the</span>
+<span class="sd">        compile graph.</span>
 
 <span class="sd">        Returns ``True`` if K was grown (caller must re-run the kernel).</span>
 <span class="sd">        Shrinking trims the existing buffers in-place — no re-run needed.</span>
@@ -987,6 +1051,7 @@ document.write(`
         <span class="k">if</span> <span class="n">base_method</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&quot;cluster_tile&quot;</span><span class="p">):</span>
             <span class="k">if</span> <span class="p">(</span>
                 <span class="n">allocate_batch_cluster_tile_list</span> <span class="ow">is</span> <span class="kc">None</span>
+                <span class="ow">or</span> <span class="n">estimate_batch_cluster_tile_segments</span> <span class="ow">is</span> <span class="kc">None</span>
                 <span class="ow">or</span> <span class="n">estimate_batch_max_tiles_per_group</span> <span class="ow">is</span> <span class="kc">None</span>
                 <span class="ow">or</span> <span class="n">cell</span> <span class="ow">is</span> <span class="kc">None</span>
             <span class="p">):</span>
@@ -1021,8 +1086,14 @@ document.write(`
                 <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span>
                 <span class="n">max_tiles_per_group</span><span class="o">=</span><span class="n">max_tiles_per_group</span><span class="p">,</span>
             <span class="p">)</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">tile_offsets</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">estimate_batch_cluster_tile_segments</span><span class="p">(</span>
+                <span class="n">batch_ptr</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">max_tiles_per_group</span><span class="o">=</span><span class="n">max_tiles_per_group</span>
+            <span class="p">)</span>
+            <span class="n">tile_counts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_buf_nl_kwargs</span> <span class="o">=</span> <span class="p">{</span>
                 <span class="s2">&quot;max_tiles_per_group&quot;</span><span class="p">:</span> <span class="n">max_tiles_per_group</span><span class="p">,</span>
+                <span class="s2">&quot;tile_offsets&quot;</span><span class="p">:</span> <span class="n">tile_offsets</span><span class="p">,</span>
+                <span class="s2">&quot;tile_counts&quot;</span><span class="p">:</span> <span class="n">tile_counts</span><span class="p">,</span>
                 <span class="s2">&quot;sorted_atom_index&quot;</span><span class="p">:</span> <span class="n">sorted_atom_index</span><span class="p">,</span>
                 <span class="s2">&quot;sort_inv&quot;</span><span class="p">:</span> <span class="n">sort_inv</span><span class="p">,</span>
                 <span class="s2">&quot;sorted_pos_x&quot;</span><span class="p">:</span> <span class="n">sorted_pos_x</span><span class="p">,</span>
@@ -1063,8 +1134,14 @@ document.write(`
                 <span class="n">alloc_cell</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">diag_embed</span><span class="p">(</span><span class="n">cell_lengths</span><span class="p">)</span>
                 <span class="n">alloc_pbc</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
 
+            <span class="c1"># Use the same per-system cell cap as the method selector, which</span>
+            <span class="c1"># assumes the single-system cap for B == 1.</span>
+            <span class="n">max_nbins</span> <span class="o">=</span> <span class="n">DEFAULT_SINGLE_MAX_NBINS</span> <span class="k">if</span> <span class="n">B</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">DEFAULT_BATCH_MAX_NBINS</span>
             <span class="n">max_total_cells</span><span class="p">,</span> <span class="n">neighbor_search_radius</span> <span class="o">=</span> <span class="n">estimate_batch_cell_list_sizes</span><span class="p">(</span>
-                <span class="n">alloc_cell</span><span class="p">,</span> <span class="n">alloc_pbc</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cutoff</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">skin</span>
+                <span class="n">alloc_cell</span><span class="p">,</span>
+                <span class="n">alloc_pbc</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cutoff</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">skin</span><span class="p">,</span>
+                <span class="n">max_nbins</span><span class="o">=</span><span class="n">max_nbins</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="p">(</span>
                 <span class="n">cells_per_dimension</span><span class="p">,</span>

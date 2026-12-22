@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.distributed.SpatialPartitioner &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.distributed.SpatialPartitioner &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.distributed.SpatialPartitioner';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.distributed.config.StrategyKind" href="nvalchemi.distributed.config.StrategyKind.html" />
@@ -879,10 +880,10 @@ and maps each atom to the rank that owns its block.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>config</strong> (<a class="reference internal" href="nvalchemi.distributed.DomainConfig.html#nvalchemi.distributed.DomainConfig" title="nvalchemi.distributed.DomainConfig"><em>DomainConfig</em></a>) – Domain decomposition configuration.</p></li>
-<li><p><strong>cell_matrix</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Cell / box matrix describing the simulation domain.  Accepts
+<li><p><strong>cell_matrix</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Cell / box matrix describing the simulation domain.  Accepts
 either the Batch convention <code class="docutils literal notranslate"><span class="pre">(1,</span> <span class="pre">3,</span> <span class="pre">3)</span></code> or the raw <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">3)</span></code>
 shape; leading batch dimensions are squeezed internally.</p></li>
-<li><p><strong>pbc</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Periodic boundary conditions per axis.  Accepts either
+<li><p><strong>pbc</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Periodic boundary conditions per axis.  Accepts either
 <code class="docutils literal notranslate"><span class="pre">(1,</span> <span class="pre">3)</span></code> (Batch convention) or <code class="docutils literal notranslate"><span class="pre">(3,)</span></code>; leading batch
 dimensions are squeezed internally.</p></li>
 </ul>
@@ -894,13 +895,13 @@ dimensions are squeezed internally.</p></li>
 <dd><p>Assign each atom to a rank based on its position.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>positions</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">3)</span></code> atom positions in Cartesian coordinates.</p>
+<dd class="field-odd"><p><strong>positions</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">3)</span></code> atom positions in Cartesian coordinates.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">(N,)</span></code> integer tensor of rank assignments.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -935,18 +936,18 @@ cell at least as wide as the cutoff-derived size, so cells stay
 <dt class="sig sig-object py" id="nvalchemi.distributed.SpatialPartitioner.cell_to_rank">
 <span class="sig-name descname"><span class="pre">cell_to_rank</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ix</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iy</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iz</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/nvalchemi/distributed/partitioner.html#SpatialPartitioner.cell_to_rank"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.distributed.SpatialPartitioner.cell_to_rank" title="Link to this definition">#</a></dt>
 <dd><p>Map cell indices <code class="docutils literal notranslate"><span class="pre">(ix,</span> <span class="pre">iy,</span> <span class="pre">iz)</span></code> to the owning rank.</p>
-<p>Works with both scalar ints and batched <a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></a> inputs.
+<p>Works with both scalar ints and batched <a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></a> inputs.
 Uses ceiling-division block assignment.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>ix</strong> (<em>int</em><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>)</p></li>
-<li><p><strong>iy</strong> (<em>int</em><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>)</p></li>
-<li><p><strong>iz</strong> (<em>int</em><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>)</p></li>
+<li><p><strong>ix</strong> (<em>int</em><em> | </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>)</p></li>
+<li><p><strong>iy</strong> (<em>int</em><em> | </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>)</p></li>
+<li><p><strong>iz</strong> (<em>int</em><em> | </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p>int | <a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a></p>
+<dd class="field-even"><p>int | <a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1013,7 +1014,7 @@ thrashing of atoms that merely vibrate across a domain plane.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>positions</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – <code class="docutils literal notranslate"><span class="pre">[N,</span> <span class="pre">3]</span></code> atom positions in Cartesian coordinates.</p></li>
+<li><p><strong>positions</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – <code class="docutils literal notranslate"><span class="pre">[N,</span> <span class="pre">3]</span></code> atom positions in Cartesian coordinates.</p></li>
 <li><p><strong>owner_rank</strong> (<em>int</em>) – The rank whose ownership is being tested.</p></li>
 <li><p><strong>hysteresis</strong> (<em>float</em>) – Cartesian margin (Angstrom) an atom must exceed past the boundary
 before it loses its owner.</p></li>
@@ -1024,7 +1025,7 @@ before it loses its owner.</p></li>
 should keep that owner.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a></p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
@@ -1132,7 +1133,7 @@ happens, and <a class="reference internal" href="#nvalchemi.distributed.SpatialP
 past what the halo can express.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>cell_matrix</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – The barostat’s updated cell, <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">3)</span></code> or <code class="docutils literal notranslate"><span class="pre">(1,</span> <span class="pre">3,</span> <span class="pre">3)</span></code>.</p>
+<dd class="field-odd"><p><strong>cell_matrix</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – The barostat’s updated cell, <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">3)</span></code> or <code class="docutils literal notranslate"><span class="pre">(1,</span> <span class="pre">3,</span> <span class="pre">3)</span></code>.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p>None</p>

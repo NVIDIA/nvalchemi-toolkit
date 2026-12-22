@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.dynamics.BaseDynamics &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.BaseDynamics &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/_generated/nvalchemi.dynamics.BaseDynamics';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.DynamicsStrategy" href="nvalchemi.dynamics.DynamicsStrategy.html" />
@@ -1117,7 +1118,7 @@ rows are read.</p></li>
 carries no <code class="docutils literal notranslate"><span class="pre">status</span></code> column.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Bool[<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a>, “ G”] | None</p>
+<dd class="field-odd"><p>Bool[<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a>, “ G”] | None</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1142,7 +1143,7 @@ would get exactly the silent failure this method exists to prevent.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>params</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em>) – Parameter name to its new per-graph value, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.
+<li><p><strong>params</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em>) – Parameter name to its new per-graph value, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.
 <code class="docutils literal notranslate"><span class="pre">&quot;temperature&quot;</span></code> is in Kelvin.</p></li>
 <li><p><strong>batch</strong> (<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – The live batch, so dependent fields — velocities — move with the
 parameters.</p></li>
@@ -1233,7 +1234,7 @@ should call <code class="docutils literal notranslate"><span class="pre">model(b
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>batch</strong> (<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – The current batch of atomic data. Will have forces and energies
 updated in-place.</p></li>
-<li><p><strong>active_graph_mask</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Boolean mask selecting graph rows whose model outputs may be
+<li><p><strong>active_graph_mask</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Boolean mask selecting graph rows whose model outputs may be
 published to the batch. Node-level outputs use the corresponding
 broadcast node mask. Inactive rows retain their existing values.
 When None, publish every output row.</p></li>
@@ -1248,8 +1249,42 @@ from the computation graph.</p>
 <dd class="field-odd"><p>ModelOutputs</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>RuntimeError</strong> – If the model outputs do not satisfy the dynamics requirements
-    specified by <code class="docutils literal notranslate"><span class="pre">__needs_keys__</span></code>.</p>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>RuntimeError</strong> – If the model outputs do not satisfy the dynamics requirements
+    specified by <code class="docutils literal notranslate"><span class="pre">__needs_keys__</span></code>.</p></li>
+<li><p><strong>ValueError</strong> – If the batch holds a forces or stress buffer wider than
+    <code class="docutils literal notranslate"><span class="pre">positions.dtype</span></code>. Nothing is written in that case.</p></li>
+</ul>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>Forces and stress are validated before any output is written. A
+buffer wider than <code class="docutils literal notranslate"><span class="pre">positions.dtype</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> and leaves
+the batch unchanged. A narrower buffer is promoted to
+<code class="docutils literal notranslate"><span class="pre">positions.dtype</span></code>. The promoted tensor replaces the batch attribute,
+so the attribute becomes a new tensor object.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="nvalchemi.dynamics.BaseDynamics.fill_available">
+<span class="sig-name descname"><span class="pre">fill_available</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">batch</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/base.html#BaseDynamics.fill_available"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.BaseDynamics.fill_available" title="Link to this definition">#</a></dt>
+<dd><p>Fill sampler capacity while retaining every current graph.</p>
+<p>Used after a pipeline send so graduates still waiting to be sent stay
+in the batch. At the atom or sample limit, returns without querying
+the sampler.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>batch</strong> (<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – Current batch, including any unsent graduates.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The current batch if no samples fit, otherwise a batch with
+replacements appended. <code class="docutils literal notranslate"><span class="pre">None</span></code> if both batch and sampler are empty.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a> | None</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>RuntimeError</strong> – If no sampler is configured.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1354,7 +1389,7 @@ ordered differently from the one it was written from.  Batch position
 is not an identity, so the caller supplies the permutation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>walker_ids</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Row permutation, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>: entry <em>i</em> is the index in the
+<dd class="field-odd"><p><strong>walker_ids</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Row permutation, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>: entry <em>i</em> is the index in the
 current state that should become row <em>i</em>.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
@@ -1379,6 +1414,9 @@ After initial force priming, engines supporting per-graph priming let
 existing graphs continue updating normally. Newly added graphs skip
 integrator updates for one iteration while the model computes their
 initial forces.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">by_group=True</span></code>, removal and replacement operate on complete
+groups, the sampler’s <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code> counts groups, and optimizer
+state is indexed by group.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1396,7 +1434,11 @@ and all graduated) — in which case <code class="docutils literal notranslate">
 <dd class="field-odd"><p><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a> | None</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>RuntimeError</strong> – If <code class="docutils literal notranslate"><span class="pre">self.sampler</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>RuntimeError</strong> – If <code class="docutils literal notranslate"><span class="pre">self.sampler</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p><strong>ValueError</strong> – If graduation splits a group, or pending samples cannot fit an
+    empty active batch under the sampler’s limits.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
@@ -1409,7 +1451,7 @@ and all graduated) — in which case <code class="docutils literal notranslate">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>key</strong> (<em>str</em>) – Field name on Batch.</p></li>
-<li><p><strong>init_fn</strong> (<em>Callable</em><em>[</em><em>[</em><em>int</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em>]</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em>) – Factory that creates a zero-initialized tensor of shape (n, 1)
+<li><p><strong>init_fn</strong> (<em>Callable</em><em>[</em><em>[</em><em>int</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em>]</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em>) – Factory that creates a zero-initialized tensor of shape (n, 1)
 for n systems on the given device.</p></li>
 </ul>
 </dd>
@@ -1492,7 +1534,7 @@ and still reports the stages that could not be offset.</p>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>Class names of the stages that hold randomness this call could not
 offset: a stage whose <code class="docutils literal notranslate"><span class="pre">random_seed</span></code> has no setter, or one that
-holds a <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.Generator.html#torch.Generator" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Generator</span></code></a> and exposes no integer
+holds a <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.Generator.html#torch.Generator" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Generator</span></code></a> and exposes no integer
 <code class="docutils literal notranslate"><span class="pre">random_seed</span></code>. A stage exposing neither is taken as deterministic
 and is not reported.</p>
 </dd>
@@ -1524,9 +1566,10 @@ pickle payload.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">step_count</span></code>, <code class="docutils literal notranslate"><span class="pre">random_seed</span></code> (when the integrator has one),
-and a <code class="docutils literal notranslate"><span class="pre">state</span></code> submapping of per-system tensors.  <code class="docutils literal notranslate"><span class="pre">state</span></code> is
-empty for an integrator that keeps none, and for one whose lazy
-initialisation has not run yet.</p>
+<code class="docutils literal notranslate"><span class="pre">rng_step_offset</span></code> (<code class="docutils literal notranslate"><span class="pre">NVTLangevin</span></code>), and a <code class="docutils literal notranslate"><span class="pre">state</span></code>
+submapping of per-system tensors.  <code class="docutils literal notranslate"><span class="pre">state</span></code> is empty for an
+integrator that keeps none, and for one whose lazy initialisation
+has not run yet.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p>dict[str, Any]</p>
@@ -1535,9 +1578,16 @@ initialisation has not run yet.</p>
 <p class="rubric">Notes</p>
 <dl class="simple">
 <dt>Reproducibility of stochastic integrators</dt><dd><p><code class="docutils literal notranslate"><span class="pre">NVTLangevin</span></code> derives its noise from <code class="docutils literal notranslate"><span class="pre">random_seed</span> <span class="pre">+</span>
-<span class="pre">step_count</span></code> rather than advancing a stateful generator, so
-restoring those two integers reproduces the identical noise
-sequence.  There is no generator object to serialise.</p>
+<span class="pre">step_offset</span></code> rather than advancing a stateful generator, where
+<code class="docutils literal notranslate"><span class="pre">step_offset</span></code> is a device counter that equals <code class="docutils literal notranslate"><span class="pre">step_count</span></code>
+for eager steps but runs ahead of it when a CUDA graph replays
+the step (a replay advances the counter on the device, not the
+Python <code class="docutils literal notranslate"><span class="pre">step_count</span></code>).  The counter is saved as
+<code class="docutils literal notranslate"><span class="pre">rng_step_offset</span></code>: restoring <code class="docutils literal notranslate"><span class="pre">random_seed</span></code> and
+<code class="docutils literal notranslate"><span class="pre">rng_step_offset</span></code> reproduces the identical noise sequence, and
+it is the offset, not <code class="docutils literal notranslate"><span class="pre">step_count</span></code>, that decides where the
+noise resumes.  A checkpoint without <code class="docutils literal notranslate"><span class="pre">rng_step_offset</span></code> resumes at
+<code class="docutils literal notranslate"><span class="pre">step_count</span></code>.  There is no generator object to serialise.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1565,17 +1615,21 @@ Consequently, both compute-hook dispatches receive <code class="docutils literal
 integrator (pre_update/post_update). Their positions and velocities
 are preserved through the step. This enables back-pressure handling
 in pipeline mode where converged samples may remain in the active
-batch when the send buffer is full.</p>
+batch when the send buffer is full. A stage with a downstream rank
+initializes missing <code class="docutils literal notranslate"><span class="pre">status</span></code> from its registered bookkeeping default.
+Standalone execution does not add this field.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>batch</strong> (<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – The current batch of atomic data.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>The updated batch after the step, and a 1-D integer tensor
-of converged sample indices (or <code class="docutils literal notranslate"><span class="pre">None</span></code> if nothing converged).</p>
+of converged sample indices (or <code class="docutils literal notranslate"><span class="pre">None</span></code> if nothing converged).
+Plain pipeline stages retain hook graduates as a device mask for
+buffer synchronization without changing these convergence results.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>tuple[<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a>, <a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a> | None]</p>
+<dd class="field-odd"><p>tuple[<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a>, <a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a> | None]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1648,6 +1702,7 @@ of converged sample indices (or <code class="docutils literal notranslate"><span
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.BaseDynamics.bookkeeping_keys"><code class="docutils literal notranslate"><span class="pre">BaseDynamics.bookkeeping_keys()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.BaseDynamics.check_initial_batch"><code class="docutils literal notranslate"><span class="pre">BaseDynamics.check_initial_batch()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.BaseDynamics.compute"><code class="docutils literal notranslate"><span class="pre">BaseDynamics.compute()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.BaseDynamics.fill_available"><code class="docutils literal notranslate"><span class="pre">BaseDynamics.fill_available()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.BaseDynamics.load_state_dict"><code class="docutils literal notranslate"><span class="pre">BaseDynamics.load_state_dict()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.BaseDynamics.masked_update"><code class="docutils literal notranslate"><span class="pre">BaseDynamics.masked_update()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id0"><code class="docutils literal notranslate"><span class="pre">BaseDynamics.model_is_conservative</span></code></a></li>

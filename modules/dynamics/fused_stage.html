@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>FusedStage — Single-GPU Orchestration &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>FusedStage — Single-GPU Orchestration &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/fused_stage';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="DistributedPipeline — Multi-GPU Workflows" href="distributed_pipeline.html" />
@@ -909,7 +910,8 @@ one dynamics process to run on a single rank.</p>
 from 0 when using <code class="docutils literal notranslate"><span class="pre">+</span></code>). Every sample in the batch carries a
 <code class="docutils literal notranslate"><span class="pre">batch.status</span></code> tensor that determines which sub-stage processes it:</p>
 <figure class="align-default" id="id1">
-digraph fused_step {
+<div class="graphviz"><object data="../../_images/graphviz-2686c833ef59f4de6cf91bd86de61da8d2eae4c2.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph fused_step {
     rankdir=TB
     node [fontsize=11 shape=box style=&quot;rounded,filled&quot; fillcolor=&quot;#1a1a1a&quot;]
     edge [fontsize=10]
@@ -934,7 +936,8 @@ digraph fused_step {
         pre0 -&gt; pre1 -&gt; compute -&gt; post0 -&gt; post1 -&gt; conv [style=bold]
         conv -&gt; migrate [style=dashed color=&quot;#999999&quot;]
     }
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">A single fused step with status-based masked updates.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Buffers &amp; Data Flow &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Buffers &amp; Data Flow &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/buffers_and_data_flow';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.base.BufferConfig" href="generated/nvalchemi.dynamics.base.BufferConfig.html" />
@@ -892,14 +893,14 @@ debugging data routing issues.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Communication</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">send_buffer</span></code> / <code class="docutils literal notranslate"><span class="pre">recv_buffer</span></code> on <code class="xref py py-class docutils literal notranslate"><span class="pre">_CommunicationMixin</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">send_buffer</span></code> on <code class="xref py py-class docutils literal notranslate"><span class="pre">_CommunicationMixin</span></code></p></td>
 <td><p>Pre-allocated <a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.empty" title="nvalchemi.data.Batch.empty"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Batch.empty()</span></code></a></p></td>
 <td><p>Zero-copy inter-rank transfer via <code class="docutils literal notranslate"><span class="pre">isend</span></code> / <code class="docutils literal notranslate"><span class="pre">irecv</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Overflow sinks</p></td>
-<td><p><a class="reference internal" href="_generated/nvalchemi.dynamics.DataSink.html#nvalchemi.dynamics.DataSink" title="nvalchemi.dynamics.DataSink"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataSink</span></code></a> (<code class="docutils literal notranslate"><span class="pre">GPUBuffer</span></code>, <code class="docutils literal notranslate"><span class="pre">HostMemory</span></code>, <code class="docutils literal notranslate"><span class="pre">ZarrData</span></code>)</p></td>
-<td><p>Varies</p></td>
-<td><p>Staging when active batch is full</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">overflow_sinks</span></code>: <a class="reference internal" href="_generated/nvalchemi.dynamics.DataSink.html#nvalchemi.dynamics.DataSink" title="nvalchemi.dynamics.DataSink"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataSink</span></code></a> (<code class="docutils literal notranslate"><span class="pre">GPUBuffer</span></code>, <code class="docutils literal notranslate"><span class="pre">HostMemory</span></code>, <code class="docutils literal notranslate"><span class="pre">ZarrData</span></code>)</p></td>
+<td><p>Private <code class="docutils literal notranslate"><span class="pre">HostMemory</span></code> by default</p></td>
+<td><p>Received samples waiting for room in the active batch</p></td>
 </tr>
 <tr class="row-even"><td><p>Active batch</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">active_batch</span></code> on <code class="xref py py-class docutils literal notranslate"><span class="pre">_CommunicationMixin</span></code></p></td>
@@ -909,7 +910,8 @@ debugging data routing issues.</p>
 </tbody>
 </table>
 <figure class="align-default" id="id2">
-digraph buffer_layers {
+<div class="graphviz"><object data="../../_images/graphviz-711d4a54d6c3d50ae54a6d831ae406a43babe66f.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph buffer_layers {
     rankdir=TB
     compound=true
     node [fontsize=11 shape=box style=&quot;rounded,filled&quot; fillcolor=&quot;#1a1a1a&quot;]
@@ -938,18 +940,21 @@ digraph buffer_layers {
         color=&quot;#999999&quot;
 
         irecv [label=&quot;Batch.irecv&quot; shape=ellipse fillcolor=&quot;#1a1a1a&quot;]
-        recv  [label=&quot;Recv Buffer&quot; fillcolor=&quot;#4a3315&quot;]
     }
 
     conv -&gt; send [label=&quot;_poststep_sync_buffers&quot; style=bold]
     send -&gt; isend [style=bold]
     isend -&gt; irecv [label=&quot;prior rank ← → next rank&quot; style=bold color=&quot;#ee9040&quot; fontcolor=&quot;#ee9040&quot; penwidth=2]
-    irecv -&gt; recv [style=bold]
-    recv -&gt; batch [label=&quot;_recv_to_batch&quot; style=bold]
+    irecv -&gt; batch [label=&quot;_recv_to_batch&quot; style=bold]
 
-    sinks [label=&quot;Overflow Sinks&quot; style=&quot;rounded,dashed&quot; fillcolor=none]
-    send -&gt; sinks [label=&quot;final rank:\nwrite to sinks&quot; style=dashed color=&quot;#999999&quot;]
-}<figcaption>
+    overflow [label=&quot;Overflow Sinks&quot; style=&quot;rounded,dashed&quot; fillcolor=none]
+    irecv -&gt; overflow [label=&quot;excess&quot; style=dashed color=&quot;#999999&quot;]
+    overflow -&gt; batch [label=&quot;_drain_sinks_to_batch&quot; style=dashed color=&quot;#999999&quot;]
+
+    sinks [label=&quot;Result Sinks&quot; style=&quot;rounded,dashed&quot; fillcolor=none]
+    conv -&gt; sinks [label=&quot;final rank:\nwrite results&quot; style=dashed color=&quot;#999999&quot;]
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">Data flow through the three buffer layers.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
@@ -961,7 +966,7 @@ through the dynamics step, and out to downstream ranks or sinks.</p>
 <table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/nvalchemi.dynamics.base.BufferConfig.html#nvalchemi.dynamics.base.BufferConfig" title="nvalchemi.dynamics.base.BufferConfig"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BufferConfig</span></code></a></p></td>
-<td><p>Pre-allocated send/receive buffer capacities for pipeline communication.</p></td>
+<td><p>Send-buffer capacities for pipeline communication.</p></td>
 </tr>
 </tbody>
 </table>
@@ -984,14 +989,14 @@ through the dynamics step, and out to downstream ranks or sinks.</p>
 <span class="p">)</span>
 </pre></div>
 </div>
-<p><strong>Lazy initialization.</strong> Buffers are created on the first step via
+<p><strong>Lazy initialization.</strong> Send buffers are created on the first step via
 <code class="docutils literal notranslate"><span class="pre">_ensure_buffers()</span></code>. The first concrete batch serves as a template
 for attribute keys, dtypes, and trailing shapes (e.g., hidden
 dimensions). This lazy approach is necessary because the attribute
 schema is not known until a real batch appears.</p>
-<p><strong>The buffer lifecycle.</strong>  Communication buffers (<code class="docutils literal notranslate"><span class="pre">send_buffer</span></code> and
-<code class="docutils literal notranslate"><span class="pre">recv_buffer</span></code>) follow a <code class="docutils literal notranslate"><span class="pre">Batch.empty()</span></code> → <code class="docutils literal notranslate"><span class="pre">put()</span></code> → <code class="docutils literal notranslate"><span class="pre">zero()</span></code>
-cycle:</p>
+<p><strong>The buffer lifecycle.</strong>  The <code class="docutils literal notranslate"><span class="pre">send_buffer</span></code> follows a
+<code class="docutils literal notranslate"><span class="pre">Batch.empty()</span></code> → <code class="docutils literal notranslate"><span class="pre">put()</span></code> → <code class="docutils literal notranslate"><span class="pre">zero()</span></code> cycle. Received batches are
+routed into the active batch directly, without a separate staging buffer:</p>
 <ol class="arabic simple">
 <li><p><a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.empty" title="nvalchemi.data.Batch.empty"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Batch.empty()</span></code></a> allocates storage
 with zero graphs but full capacity.</p></li>
@@ -1037,7 +1042,7 @@ to coordinate data flow between ranks:</p>
 correct buffer shapes).  In sync mode the receive completes inline;
 in async modes the handle is stored for later completion.</p></li>
 <li><p><strong>_complete_pending_recv()</strong>: Waits on the deferred receive, routes
-data through the recv buffer into the active batch, and drains
+the received data into the active batch, and drains
 overflow sinks to backfill any available capacity.</p></li>
 <li><p><strong>step()</strong>: The dynamics integration step (forward pass, pre_update,
 post_update, convergence check).</p></li>
@@ -1098,12 +1103,16 @@ pipeline does not stall waiting for data that will never arrive.</p>
 <h2>Back-pressure<a class="headerlink" href="#back-pressure" title="Link to this heading">#</a></h2>
 <p>When the <code class="docutils literal notranslate"><span class="pre">send_buffer</span></code> capacity is limited:</p>
 <ul class="simple">
-<li><p>Only <code class="docutils literal notranslate"><span class="pre">min(converged_count,</span> <span class="pre">remaining_capacity)</span></code> samples are
-extracted via <code class="docutils literal notranslate"><span class="pre">_populate_send_buffer</span></code>.</p></li>
+<li><p>Transfers copy only selected graphs that fit all transported levels,
+including graph, atom, and edge capacities. Grouped batches send a prefix
+of complete selected groups in batch order.</p></li>
+<li><p>A mask selecting only part of a group raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. A nonempty
+selection also raises if an empty send buffer cannot fit any selected
+graph or group. In either case, the active batch is unchanged.</p></li>
 <li><p>The active batch is replaced by a tight copy (via <code class="docutils literal notranslate"><span class="pre">trim()</span></code>) that
-excludes the graduated samples.</p></li>
-<li><p>Excess converged samples that did not fit in the send buffer remain
-in the active batch.</p></li>
+excludes only the copied samples.</p></li>
+<li><p>Selected graphs or groups that are not copied remain in the active batch
+for a later step.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">step()</span></code> treats them as no-ops: their positions and velocities are
 saved before the integrator and restored after (the <code class="docutils literal notranslate"><span class="pre">active_mask</span></code>
 logic in <a class="reference internal" href="_generated/nvalchemi.dynamics.BaseDynamics.html#nvalchemi.dynamics.BaseDynamics.step" title="nvalchemi.dynamics.BaseDynamics.step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BaseDynamics.step()</span></code></a>).</p></li>
@@ -1115,37 +1124,53 @@ prevention, even when empty.</p></li>
 <h2>Data routing helpers<a class="headerlink" href="#data-routing-helpers" title="Link to this heading">#</a></h2>
 <p>The <code class="xref py py-class docutils literal notranslate"><span class="pre">_CommunicationMixin</span></code> provides
 several helper methods for routing data between buffers:</p>
-<ul class="simple">
-<li><p><strong>_recv_to_batch(incoming)</strong>: Stages data through the recv buffer
-into the active batch via <code class="docutils literal notranslate"><span class="pre">_buffer_to_batch</span></code>, then zeros the
-recv buffer.</p></li>
+<ul>
+<li><p><strong>_recv_to_batch(incoming)</strong>: Routes received data into the active
+batch via <code class="docutils literal notranslate"><span class="pre">_buffer_to_batch</span></code>. It bypasses the recv buffer so that
+output checks see only the fields the prior stage sent.</p></li>
 <li><p><strong>_buffer_to_batch(incoming)</strong>: Routes incoming data into the active
-batch.  Admitted graphs are copied out of the buffer with
+batch.  Admitted graphs are copied out of <em>incoming</em> with
 <a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.index_select" title="nvalchemi.data.Batch.index_select"><code class="xref py py-meth docutils literal notranslate"><span class="pre">index_select()</span></code></a>, which
 drops buffer padding, and added with <a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.append" title="nvalchemi.data.Batch.append"><code class="xref py py-meth docutils literal notranslate"><span class="pre">append()</span></code></a>.  Three cases:</p>
 <ol class="arabic simple">
 <li><p>No active batch exists: adopt the incoming data directly.</p></li>
 <li><p>Room available: append to the existing active batch.</p></li>
-<li><p>No room: overflow to sinks.</p></li>
+<li><p>No room: write to <code class="docutils literal notranslate"><span class="pre">overflow_sinks</span></code>.</p></li>
 </ol>
+<p>Grouped data is admitted as complete groups, and <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code>
+counts groups. Groups that do not fit the free room go to
+<code class="docutils literal notranslate"><span class="pre">overflow_sinks</span></code>.</p>
 </li>
 <li><p><strong>_batch_to_buffer(mask)</strong>: Copies graduated samples from the active
 batch into the send buffer via <a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.put" title="nvalchemi.data.Batch.put"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put()</span></code></a>, then replaces the active batch with a
 tight copy via <a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.trim" title="nvalchemi.data.Batch.trim"><code class="xref py py-meth docutils literal notranslate"><span class="pre">trim()</span></code></a> (or sets
-it to <code class="docutils literal notranslate"><span class="pre">None</span></code> if every graph was graduated).</p></li>
+it to <code class="docutils literal notranslate"><span class="pre">None</span></code> if every graph was copied). Selected samples that do not
+fit stay in the active batch for a later step. Raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> if
+the mask selects only part of a group, or if a nonempty selection cannot
+copy any graph or group into an empty send buffer. These errors leave
+the active batch unchanged.</p></li>
 <li><p><strong>_populate_send_buffer(converged_indices)</strong>: Creates a boolean mask
 from converged indices and delegates to <code class="docutils literal notranslate"><span class="pre">_batch_to_buffer</span></code>.  Does
 not send — the caller issues <code class="docutils literal notranslate"><span class="pre">isend</span></code> separately.</p></li>
 <li><p><strong>_remove_converged_final_stage(converged_indices)</strong>: On the final
 stage, extracts converged graphs via <code class="docutils literal notranslate"><span class="pre">index_select</span></code>, removes them
-from the active batch, and writes them to sinks.</p></li>
+from the active batch, and writes them to result sinks via
+<code class="docutils literal notranslate"><span class="pre">_write_to_sinks</span></code>.</p></li>
 <li><p><strong>_manage_send_handle(handle)</strong>: Stores the send handle for later
 draining (<code class="docutils literal notranslate"><span class="pre">fully_async</span></code>) or waits on it immediately (other modes).</p></li>
-<li><p><strong>_overflow_to_sinks(batch, mask)</strong>: Writes to the first non-full
-sink in priority order.</p></li>
-<li><p><strong>_drain_sinks_to_batch()</strong>: Pulls samples from sinks back into the
-active batch when room is available.</p></li>
+<li><p><strong>_overflow_to_sinks(batch, mask)</strong>: Writes pending samples to the
+first overflow sink with room for all of them.</p></li>
+<li><p><strong>_write_to_sinks(batch, mask)</strong>: Writes finished results to the first
+result sink with room for all of them.</p></li>
+<li><p><strong>_drain_sinks_to_batch()</strong>: Pulls samples from <code class="docutils literal notranslate"><span class="pre">overflow_sinks</span></code>
+back into the active batch when room is available. Each sink gives up
+only as many of its oldest samples as fit, via
+<code class="docutils literal notranslate"><span class="pre">DataSink.drain(max_samples=...)</span></code>, and the rest stay in place. Result
+sinks are never read.</p></li>
 </ul>
+<p>Built-in result and overflow sinks omit neighbor data to avoid shape mismatches
+between refills. When overflow samples return to the active batch,
+<code class="docutils literal notranslate"><span class="pre">NeighborListHook</span></code> rebuilds their neighbor data before the model runs.</p>
 </section>
 <section id="sample-lifecycle">
 <h2>Sample lifecycle<a class="headerlink" href="#sample-lifecycle" title="Link to this heading">#</a></h2>
@@ -1153,7 +1178,8 @@ active batch when room is available.</p></li>
 workflows.</p>
 <p><strong>Standalone BaseDynamics.run()</strong></p>
 <figure class="align-default" id="id3">
-digraph standalone_run {
+<div class="graphviz"><object data="../../_images/graphviz-7dd34cf4f16ea9872f1d08acd028e16e6c37a712.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph standalone_run {
     rankdir=TB
     node [fontsize=11 shape=box style=&quot;rounded,filled&quot; fillcolor=&quot;#1a1a1a&quot;]
     edge [fontsize=10]
@@ -1171,7 +1197,8 @@ digraph standalone_run {
     pre -&gt; comp -&gt; post -&gt; conv [style=bold]
     conv -&gt; loop [label=&quot;next step&quot; style=dashed color=&quot;#999999&quot;]
     loop -&gt; output [label=&quot;done&quot; style=bold]
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">Standalone <code class="docutils literal notranslate"><span class="pre">BaseDynamics.run()</span></code> lifecycle.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
@@ -1179,7 +1206,8 @@ digraph standalone_run {
 iterations, and returned.</p>
 <p><strong>FusedStage with inflight batching</strong></p>
 <figure class="align-default" id="id4">
-digraph fused_lifecycle {
+<div class="graphviz"><object data="../../_images/graphviz-98b4fbd0b8d46a5962ff6e128b4ed721121148cf.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph fused_lifecycle {
     rankdir=TB
     node [fontsize=11 shape=box style=&quot;rounded,filled&quot; fillcolor=&quot;#1a1a1a&quot;]
     edge [fontsize=10]
@@ -1197,7 +1225,8 @@ digraph fused_lifecycle {
     refill -&gt; refill_detail [style=dotted arrowhead=none color=&quot;#999999&quot;]
     refill -&gt; step [label=&quot;next step&quot; style=dashed color=&quot;#999999&quot;]
     refill -&gt; term [label=&quot;done&quot; style=bold]
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">FusedStage inflight batching lifecycle.</span><a class="headerlink" href="#id4" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
@@ -1205,7 +1234,8 @@ digraph fused_lifecycle {
 samples are continuously replaced from the sampler.</p>
 <p><strong>DistributedPipeline</strong></p>
 <figure class="align-default" id="id5">
-digraph distributed_lifecycle {
+<div class="graphviz"><object data="../../_images/graphviz-0a79346178fadee3074cda69c8d5fe38193223a5.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph distributed_lifecycle {
     rankdir=TB
     compound=true
     node [fontsize=11 shape=box style=&quot;rounded,filled&quot; fillcolor=&quot;#1a1a1a&quot;]
@@ -1221,7 +1251,7 @@ digraph distributed_lifecycle {
         r0_build  [label=&quot;build batch\nfrom sampler&quot;]
         r0_step   [label=&quot;run step&quot;]
         r0_send   [label=&quot;_poststep_sync_buffers\nsend converged downstream&quot;]
-        r0_refill [label=&quot;refill from sampler&quot;]
+        r0_refill [label=&quot;refill available capacity\nfrom sampler&quot;]
 
         r0_build -&gt; r0_step -&gt; r0_send -&gt; r0_refill [style=bold]
         r0_refill -&gt; r0_step [label=&quot;loop&quot; style=dashed color=&quot;#999999&quot;]
@@ -1267,7 +1297,8 @@ digraph distributed_lifecycle {
     r0_refill -&gt; allreduce [style=dotted color=&quot;#999999&quot; ltail=cluster_rank0]
     rm_send   -&gt; allreduce [style=dotted color=&quot;#999999&quot; ltail=cluster_mid]
     rn_sink   -&gt; allreduce [style=dotted color=&quot;#999999&quot; ltail=cluster_rankN]
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">DistributedPipeline lifecycle across multiple ranks.</span><a class="headerlink" href="#id5" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
@@ -1280,16 +1311,18 @@ final rank, where they are persisted to sinks.</p>
 available:</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="_generated/nvalchemi.dynamics.GPUBuffer.html#nvalchemi.dynamics.GPUBuffer" title="nvalchemi.dynamics.GPUBuffer"><code class="xref py py-class docutils literal notranslate"><span class="pre">GPUBuffer</span></code></a>: Pre-allocates on first write.
-Uses <a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.put" title="nvalchemi.data.Batch.put"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Batch.put()</span></code></a> internally. Has a
-known performance limitation: <code class="docutils literal notranslate"><span class="pre">read()</span></code> falls back to
-<a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.to_data_list" title="nvalchemi.data.Batch.to_data_list"><code class="xref py py-meth docutils literal notranslate"><span class="pre">to_data_list()</span></code></a> instead
-of <a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.index_select" title="nvalchemi.data.Batch.index_select"><code class="xref py py-meth docutils literal notranslate"><span class="pre">index_select()</span></code></a> due to
-Warp int32/int64 dtype incompatibility.</p></li>
-<li><p><a class="reference internal" href="_generated/nvalchemi.dynamics.HostMemory.html#nvalchemi.dynamics.HostMemory" title="nvalchemi.dynamics.HostMemory"><code class="xref py py-class docutils literal notranslate"><span class="pre">HostMemory</span></code></a>: CPU-resident, decomposes
-batches into <a class="reference internal" href="../generated/nvalchemi.data.AtomicData.html#nvalchemi.data.AtomicData" title="nvalchemi.data.AtomicData"><code class="xref py py-class docutils literal notranslate"><span class="pre">AtomicData</span></code></a> lists.</p></li>
+Writes with <a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.put" title="nvalchemi.data.Batch.put"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Batch.put()</span></code></a> and reads
+with <a class="reference internal" href="../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.index_select" title="nvalchemi.data.Batch.index_select"><code class="xref py py-meth docutils literal notranslate"><span class="pre">index_select()</span></code></a>.</p></li>
+<li><p><a class="reference internal" href="_generated/nvalchemi.dynamics.HostMemory.html#nvalchemi.dynamics.HostMemory" title="nvalchemi.dynamics.HostMemory"><code class="xref py py-class docutils literal notranslate"><span class="pre">HostMemory</span></code></a>: CPU-resident, stores each write
+as a CPU copy of the batch.</p></li>
 <li><p><a class="reference internal" href="_generated/nvalchemi.dynamics.ZarrData.html#nvalchemi.dynamics.ZarrData" title="nvalchemi.dynamics.ZarrData"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZarrData</span></code></a>: Disk-backed, delegates to
 <a class="reference internal" href="../generated/nvalchemi.data.AtomicDataZarrWriter.html#nvalchemi.data.AtomicDataZarrWriter" title="nvalchemi.data.AtomicDataZarrWriter"><code class="xref py py-class docutils literal notranslate"><span class="pre">AtomicDataZarrWriter</span></code></a>.</p></li>
 </ul>
+<p>All three sinks omit temporary neighbor fields, including on direct writes
+and writes from <code class="docutils literal notranslate"><span class="pre">DomainParallel</span></code> snapshot hooks. This prevents changing
+neighbor widths from breaking buffer copies, disk appends, or result reads.
+The source batch retains its neighbor tensors, even if a write fails.
+Other fields, including custom edge fields, are preserved.</p>
 <p>Sinks are tried in priority order; the first non-full sink receives
 the data.</p>
 </section>

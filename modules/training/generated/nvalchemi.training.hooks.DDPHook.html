@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.hooks.DDPHook &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.hooks.DDPHook &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.hooks.DDPHook';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.hooks.MixedPrecisionHook" href="nvalchemi.training.hooks.MixedPrecisionHook.html" />
@@ -891,7 +892,7 @@ communication (typically from <code class="docutils literal notranslate"><span c
 when one is supplied, otherwise from the environment;</p></li>
 <li><p>wraps the selected models (<code class="docutils literal notranslate"><span class="pre">model_keys</span></code>, or all models with optimizer
 configs when <code class="docutils literal notranslate"><span class="pre">model_keys</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>) in
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html#torch.nn.parallel.DistributedDataParallel" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.nn.parallel.DistributedDataParallel</span></code></a>, forwarding
+<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html#torch.nn.parallel.DistributedDataParallel" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.nn.parallel.DistributedDataParallel</span></code></a>, forwarding
 <code class="docutils literal notranslate"><span class="pre">find_unused_parameters</span></code>, <code class="docutils literal notranslate"><span class="pre">broadcast_buffers</span></code>, <code class="docutils literal notranslate"><span class="pre">static_graph</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">process_group</span></code>; and</p></li>
 <li><p>injects a distributed sampler (<code class="docutils literal notranslate"><span class="pre">sampler_cls</span></code> with <code class="docutils literal notranslate"><span class="pre">sampler_kwargs</span></code>,

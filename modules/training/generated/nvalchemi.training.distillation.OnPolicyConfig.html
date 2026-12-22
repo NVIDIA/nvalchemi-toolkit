@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.distillation.OnPolicyConfig &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.distillation.OnPolicyConfig &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.distillation.OnPolicyConfig';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.distillation.OnPolicySettings" href="nvalchemi.training.distillation.OnPolicySettings.html" />
@@ -947,7 +948,7 @@ Default <code class="docutils literal notranslate"><span class="pre">&quot;fifo&
 the replay buffer. Default <code class="docutils literal notranslate"><span class="pre">None</span></code> admits every captured frame.</p></li>
 <li><p><strong>convergence_hook</strong> (<a class="reference internal" href="../../dynamics/_generated/nvalchemi.dynamics.ConvergenceHook.html#nvalchemi.dynamics.ConvergenceHook" title="nvalchemi.dynamics.ConvergenceHook"><em>ConvergenceHook</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Live criterion that decides when a generated trajectory is finished,
 used instead of the <code class="docutils literal notranslate"><span class="pre">fmax</span></code> threshold. Default <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
-<li><p><strong>divergence</strong> (<em>Callable</em><em>[</em><em>[</em><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>]</em><em>, </em><em>Bool</em><em>[</em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>, </em><em>&quot;G&quot;</em><em>]</em><em>] </em><em>| </em><em>None</em><em>, </em><em>optional</em>) – Predicate over the live frame that returns one boolean per graph,
+<li><p><strong>divergence</strong> (<em>Callable</em><em>[</em><em>[</em><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>]</em><em>, </em><em>Bool</em><em>[</em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>, </em><em>&quot;G&quot;</em><em>]</em><em>] </em><em>| </em><em>None</em><em>, </em><em>optional</em>) – Predicate over the live frame that returns one boolean per graph,
 <code class="docutils literal notranslate"><span class="pre">True</span></code> where the trajectory diverged. The lifecycle freezes a flagged
 graph on the step it is flagged and keeps it out of both capture
 routes. At the segment boundary it retires the graph and backfills its
@@ -1074,9 +1075,11 @@ convergence detector. It must be the only hook that migrates status, so a
 propagator that carries a second migrating
 <a class="reference internal" href="../../dynamics/_generated/nvalchemi.dynamics.ConvergenceHook.html#nvalchemi.dynamics.ConvergenceHook" title="nvalchemi.dynamics.base.ConvergenceHook"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConvergenceHook</span></code></a> is refused. A
 <a class="reference internal" href="../../dynamics/_generated/nvalchemi.dynamics.FusedStage.html#nvalchemi.dynamics.FusedStage" title="nvalchemi.dynamics.FusedStage"><code class="xref py py-class docutils literal notranslate"><span class="pre">FusedStage</span></code></a> builds such a hook for every
-sub-stage except the last, and for the last one whenever it declares a
-<code class="docutils literal notranslate"><span class="pre">convergence_hook</span></code>. Only a single-sub-stage fused stage without a
-criterion of its own is therefore accepted. A
+sub-stage that declares a <code class="docutils literal notranslate"><span class="pre">convergence_hook</span></code>. A fused stage with more
+than one sub-stage is refused as well, because the criterion would
+graduate systems before they reach the later sub-stages. Only a
+single-sub-stage fused stage without a criterion of its own is therefore
+accepted. A
 <a class="reference internal" href="../../generated/nvalchemi.distributed.DomainParallel.html#nvalchemi.distributed.DomainParallel" title="nvalchemi.distributed.DomainParallel"><code class="xref py py-class docutils literal notranslate"><span class="pre">DomainParallel</span></code></a> propagator is refused with
 a criterion as well: its step dispatches no <code class="docutils literal notranslate"><span class="pre">ON_GRADUATE</span></code>, the stage
 the converged route captures at, so its minima would never be stored. A

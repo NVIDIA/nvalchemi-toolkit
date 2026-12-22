@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.ComposedLossFunction &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.ComposedLossFunction &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.ComposedLossFunction';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.ComposedLossOutput" href="nvalchemi.training.ComposedLossOutput.html" />
@@ -884,7 +885,7 @@ they are resolved to floats at call time. By default the resolved
 weights are normalized to sum to <code class="docutils literal notranslate"><span class="pre">1.0</span></code> so scheduling controls
 <em>relative</em> contributions while the learning rate controls the
 absolute loss magnitude. Opt out with <code class="docutils literal notranslate"><span class="pre">normalize_weights=False</span></code>.</p>
-<p>Components live in an <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.ModuleList.html#torch.nn.ModuleList" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.nn.ModuleList</span></code></a> for
+<p>Components live in an <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.ModuleList.html#torch.nn.ModuleList" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.nn.ModuleList</span></code></a> for
 <code class="docutils literal notranslate"><span class="pre">.modules()</span></code> / <code class="docutils literal notranslate"><span class="pre">.state_dict()</span></code> / nested-<code class="docutils literal notranslate"><span class="pre">__repr__</span></code> support.
 When a component is itself a <a class="reference internal" href="#nvalchemi.training.ComposedLossFunction" title="nvalchemi.training.ComposedLossFunction"><code class="xref py py-class docutils literal notranslate"><span class="pre">ComposedLossFunction</span></code></a>, its
 components and weights are flattened into the parent element-wise so
@@ -915,7 +916,7 @@ loss to opt into automatic dtype alignment.</p></li>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="nvalchemi.training.ComposedLossFunction.components">
 <span class="sig-name descname"><span class="pre">components</span></span><a class="headerlink" href="#nvalchemi.training.ComposedLossFunction.components" title="Link to this definition">#</a></dt>
-<dd><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.ModuleList.html#torch.nn.ModuleList" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.nn.ModuleList</span></code></a> of the flattened leaf components.</p>
+<dd><p><a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.ModuleList.html#torch.nn.ModuleList" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.nn.ModuleList</span></code></a> of the flattened leaf components.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -994,8 +995,8 @@ observable on single-component normalized compositions; see
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>predictions</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a><em>]</em>)</p></li>
-<li><p><strong>targets</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a><em>]</em>)</p></li>
+<li><p><strong>predictions</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a><em>]</em>)</p></li>
+<li><p><strong>targets</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a><em>]</em>)</p></li>
 <li><p><strong>step</strong> (<em>int</em>)</p></li>
 <li><p><strong>epoch</strong> (<em>int</em><em> | </em><em>None</em>)</p></li>
 <li><p><strong>kwargs</strong> (<em>Any</em>)</p></li>

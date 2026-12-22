@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.rehome_optimizer_state &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.rehome_optimizer_state &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.rehome_optimizer_state';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.freeze_unconfigured_models" href="nvalchemi.training.freeze_unconfigured_models.html" />
@@ -878,7 +879,7 @@ document.write(`
 <dt class="sig sig-object py" id="nvalchemi.training.rehome_optimizer_state">
 <span class="sig-prename descclassname"><span class="pre">nvalchemi.training.</span></span><span class="sig-name descname"><span class="pre">rehome_optimizer_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">optimizer</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/training/runtime.html#rehome_optimizer_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.training.rehome_optimizer_state" title="Link to this definition">#</a></dt>
 <dd><p>Move an optimizer’s per-parameter state onto its parameters’ devices.</p>
-<p><a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.Optimizer.load_state_dict.html#torch.optim.Optimizer.load_state_dict" title="(in PyTorch v2.15)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">torch.optim.Optimizer.load_state_dict()</span></code></a> places state on the parameter
+<p><a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.Optimizer.load_state_dict.html#torch.optim.Optimizer.load_state_dict" title="(in PyTorch v2.16)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">torch.optim.Optimizer.load_state_dict()</span></code></a> places state on the parameter
 devices as they stand at load time and never revisits them, so any move
 afterwards strands the state: resuming a checkpoint and then calling
 <code class="xref py py-meth docutils literal notranslate"><span class="pre">run()</span></code>, or letting a
@@ -892,10 +893,10 @@ capturable nor fused; every other tensor, <code class="docutils literal notransl
 parameter.</p>
 <p>Each state entry is walked recursively, so a custom optimizer that keeps
 its moments inside a dict, list, or tuple is rehomed as thoroughly as
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.Adam.html#torch.optim.Adam" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Adam</span></code></a>, and the containers it chose are preserved.</p>
+<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.Adam.html#torch.optim.Adam" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Adam</span></code></a>, and the containers it chose are preserved.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>optimizer</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/optim.html#torch.optim.Optimizer" title="(in PyTorch v2.15)"><em>torch.optim.Optimizer</em></a>) – Optimizer whose state is rehomed in place. Parameters without state
+<dd class="field-odd"><p><strong>optimizer</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/optim.html#torch.optim.Optimizer" title="(in PyTorch v2.16)"><em>torch.optim.Optimizer</em></a>) – Optimizer whose state is rehomed in place. Parameters without state
 (never stepped) are skipped.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>

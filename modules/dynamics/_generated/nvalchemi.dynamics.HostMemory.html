@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.dynamics.HostMemory &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.HostMemory &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/_generated/nvalchemi.dynamics.HostMemory';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.ZarrData" href="nvalchemi.dynamics.ZarrData.html" />
@@ -880,7 +881,12 @@ document.write(`
 <dd><p>CPU-resident buffer for storing batched atomic data.</p>
 <p>This buffer ensures all data is stored on CPU memory, regardless
 of the input batch’s device. It is useful for staging data before
-disk I/O or for CPU-side processing.</p>
+disk I/O or for CPU-side processing. Temporary neighbor data is omitted
+so batches with different neighbor widths can be read together.</p>
+<p>Grouped batches (with <code class="docutils literal notranslate"><span class="pre">group_idx</span></code>) are stored as whole groups, and
+<a class="reference internal" href="#nvalchemi.dynamics.HostMemory.read" title="nvalchemi.dynamics.HostMemory.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> returns them with group labels that stay distinct across
+writes. A sink holds either grouped or ungrouped data until it is
+cleared.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>capacity</strong> (<em>int</em>) – Maximum number of samples to store.</p>
@@ -918,6 +924,36 @@ disk I/O or for CPU-side processing.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="nvalchemi.dynamics.HostMemory.drain">
+<span class="sig-name descname"><span class="pre">drain</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">max_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/sinks.html#HostMemory.drain"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.HostMemory.drain" title="Link to this definition">#</a></dt>
+<dd><p>Remove and return the oldest stored samples on CPU.</p>
+<p>Writes are taken oldest first. A write that is only partly taken
+keeps its remaining samples in place without copying them, so the
+cost follows the samples removed rather than everything stored.
+Removed samples no longer share storage with the sink.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>max_samples</strong> (<em>int</em><em> | </em><em>None</em><em>, </em><em>optional</em>) – Maximum number of samples to remove: complete groups for grouped
+data, otherwise graphs. <code class="docutils literal notranslate"><span class="pre">None</span></code> removes everything. Default is
+<code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The removed samples on CPU.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>RuntimeError</strong> – If the buffer is empty.</p></li>
+<li><p><strong>ValueError</strong> – If <em>max_samples</em> is less than 1, or a later write lacks a field
+    that the first write stored. The sink is unchanged on error.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="nvalchemi.dynamics.HostMemory.read">
 <span class="sig-name descname"><span class="pre">read</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/sinks.html#HostMemory.read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.HostMemory.read" title="Link to this definition">#</a></dt>
 <dd><p>Retrieve all stored data as a CPU-resident Batch.</p>
@@ -929,7 +965,10 @@ disk I/O or for CPU-side processing.</p>
 <dd class="field-even"><p><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a></p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>RuntimeError</strong> – If the buffer is empty.</p>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>RuntimeError</strong> – If the buffer is empty.</p></li>
+<li><p><strong>ValueError</strong> – If a later write lacks a field that the first write stored.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
@@ -938,21 +977,27 @@ disk I/O or for CPU-side processing.</p>
 <dt class="sig sig-object py" id="nvalchemi.dynamics.HostMemory.write">
 <span class="sig-name descname"><span class="pre">write</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">batch</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/sinks.html#HostMemory.write"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.HostMemory.write" title="Link to this definition">#</a></dt>
 <dd><p>Store a batch of atomic data on CPU.</p>
-<p>Decomposes the batch into individual AtomicData objects,
-moves them to CPU, and appends to internal storage.</p>
+<p>Discards unused buffer capacity and copies the selected graphs to CPU
+as one batch, without splitting them into individual AtomicData objects.
+Temporary neighbor data is omitted. The copy never shares
+storage with the caller’s batch. For a grouped batch, <a class="reference internal" href="#nvalchemi.dynamics.HostMemory.read" title="nvalchemi.dynamics.HostMemory.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a>
+shifts each write’s <code class="docutils literal notranslate"><span class="pre">group_idx</span></code> labels after the groups already
+stored so that groups from different writes stay distinct.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>batch</strong> (<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – The batch of atomic data to store.</p></li>
-<li><p><strong>mask</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Boolean tensor of shape <code class="docutils literal notranslate"><span class="pre">(batch.num_graphs,)</span></code> indicating
+<li><p><strong>mask</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Boolean tensor of shape <code class="docutils literal notranslate"><span class="pre">(batch.num_graphs,)</span></code> indicating
 which samples to write (<code class="docutils literal notranslate"><span class="pre">True</span></code> = write). If <code class="docutils literal notranslate"><span class="pre">None</span></code>, all
-samples are written. Default is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+samples are written. For grouped batches the mask must select
+complete groups. Default is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
 <li><p><strong>RuntimeError</strong> – If adding the selected samples would exceed capacity.</p></li>
-<li><p><strong>ValueError</strong> – If mask length does not match batch.num_graphs.</p></li>
+<li><p><strong>ValueError</strong> – If mask length does not match batch.num_graphs, the mask selects
+    part of a group, or grouped and ungrouped writes are mixed.</p></li>
 </ul>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -1025,6 +1070,7 @@ samples are written. Default is <code class="docutils literal notranslate"><span
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.HostMemory"><code class="docutils literal notranslate"><span class="pre">HostMemory</span></code></a><ul class="visible nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.HostMemory.capacity"><code class="docutils literal notranslate"><span class="pre">HostMemory.capacity</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id0"><code class="docutils literal notranslate"><span class="pre">HostMemory.capacity</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.HostMemory.drain"><code class="docutils literal notranslate"><span class="pre">HostMemory.drain()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.HostMemory.read"><code class="docutils literal notranslate"><span class="pre">HostMemory.read()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.HostMemory.write"><code class="docutils literal notranslate"><span class="pre">HostMemory.write()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.HostMemory.zero"><code class="docutils literal notranslate"><span class="pre">HostMemory.zero()</span></code></a></li>

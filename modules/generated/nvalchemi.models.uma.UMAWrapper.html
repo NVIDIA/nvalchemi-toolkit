@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.models.uma.UMAWrapper &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.models.uma.UMAWrapper &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.models.uma.UMAWrapper';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.models.lj.LennardJonesModelWrapper" href="nvalchemi.models.lj.LennardJonesModelWrapper.html" />
@@ -1107,9 +1108,9 @@ or a local file path.</p></li>
 <li><p><strong>task_name</strong> (<em>str</em>) – One of <code class="docutils literal notranslate"><span class="pre">omol</span></code>, <code class="docutils literal notranslate"><span class="pre">omat</span></code>, <code class="docutils literal notranslate"><span class="pre">oc20</span></code>, <code class="docutils literal notranslate"><span class="pre">odac</span></code>, <code class="docutils literal notranslate"><span class="pre">omc</span></code>.
 Defaults to <code class="docutils literal notranslate"><span class="pre">omol</span></code> (OMol25); override explicitly for OMat
 crystals, catalysis, direct air capture, or molecular crystals.</p></li>
-<li><p><strong>device</strong> (<em>str</em><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a>) – Target device for inference. Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;cpu&quot;</span></code>.</p></li>
-<li><p><strong>inference_settings</strong> (<em>InferenceSettings</em><em> | </em><em>str</em>) – fairchem inference configuration. Either a preset name
-(<code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;batch&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;turbo&quot;</span></code>) or a
+<li><p><strong>device</strong> (<em>str</em><em> | </em><a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a>) – Target device for inference. Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;cpu&quot;</span></code>.</p></li>
+<li><p><strong>inference_settings</strong> (<em>InferenceSettings</em><em> | </em><em>str</em>) – fairchem inference configuration. Either a preset name such as
+<code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;batch&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;turbo&quot;</span></code>, or a
 <code class="docutils literal notranslate"><span class="pre">fairchem.core.units.mlip_unit.api.inference.InferenceSettings</span></code>
 instance. <code class="docutils literal notranslate"><span class="pre">torch.compile</span></code> is reached through this argument
 — see the module docstring’s <em>torch.compile</em> section.

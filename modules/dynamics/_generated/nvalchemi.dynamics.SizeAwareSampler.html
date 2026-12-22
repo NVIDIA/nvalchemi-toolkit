@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.dynamics.SizeAwareSampler &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.SizeAwareSampler &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/_generated/nvalchemi.dynamics.SizeAwareSampler';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.OrderedStructureSampler" href="nvalchemi.dynamics.OrderedStructureSampler.html" />
@@ -876,7 +877,7 @@ document.write(`
 <h1><code class="xref py py-mod docutils literal notranslate"><span class="pre">nvalchemi.dynamics</span></code>.SizeAwareSampler<a class="headerlink" href="#nvalchemi-dynamics-sizeawaresampler" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="nvalchemi.dynamics.SizeAwareSampler">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">nvalchemi.dynamics.</span></span><span class="sig-name descname"><span class="pre">SizeAwareSampler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dataset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_atoms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_edges</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bin_width</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shuffle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_gpu_memory_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/sampler.html#SizeAwareSampler"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.SizeAwareSampler" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">nvalchemi.dynamics.</span></span><span class="sig-name descname"><span class="pre">SizeAwareSampler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dataset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_atoms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_edges</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bin_width</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shuffle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_gpu_memory_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">by_group</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field_defaults</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/sampler.html#SizeAwareSampler"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.SizeAwareSampler" title="Link to this definition">#</a></dt>
 <dd><p>Size-aware sampler for inflight batching.</p>
 <p>Manages dataset access, capacity budgets, and bin-packing logic for
 efficient GPU utilization during dynamics simulations. Ensures every
@@ -887,18 +888,24 @@ maximum number of atoms that fit in GPU memory. This estimate is combined
 with user-specified <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code> — the more restrictive constraint wins.
 The GPU memory heuristic is <strong>best-effort</strong> and <strong>conservative</strong>; users
 who need tighter control should set <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code> explicitly.</p>
+<p>Samples are modified in place when loaded. The sampler stamps
+<code class="docutils literal notranslate"><span class="pre">system_id</span></code> on every sample, <code class="docutils literal notranslate"><span class="pre">group_id</span></code> on grouped samples, and any
+<code class="docutils literal notranslate"><span class="pre">field_defaults</span></code>. Dataset items that are cached therefore keep these
+fields.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>dataset</strong> (<em>Any</em>) – Dataset with <code class="docutils literal notranslate"><span class="pre">__len__</span></code>, <code class="docutils literal notranslate"><span class="pre">__getitem__</span></code>, and <code class="docutils literal notranslate"><span class="pre">get_metadata(idx)</span></code>
-methods. <code class="docutils literal notranslate"><span class="pre">get_metadata</span></code> must return <code class="docutils literal notranslate"><span class="pre">(num_atoms,</span> <span class="pre">num_edges)</span></code>.</p></li>
+methods. <code class="docutils literal notranslate"><span class="pre">get_metadata</span></code> must return <code class="docutils literal notranslate"><span class="pre">(num_atoms,</span> <span class="pre">num_edges)</span></code>.
+In grouped mode, these counts cover the complete group.</p></li>
 <li><p><strong>max_atoms</strong> (<em>int</em><em> | </em><em>None</em>) – Maximum total atoms across all samples in a batch. <code class="docutils literal notranslate"><span class="pre">None</span></code> disables
 the atom count constraint (GPU memory estimate may still apply).
 At least one of <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code> or <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code> must be set.</p></li>
 <li><p><strong>max_edges</strong> (<em>int</em><em> | </em><em>None</em>) – Maximum total edges across all samples in a batch. <code class="docutils literal notranslate"><span class="pre">None</span></code> disables
 the edge count constraint.</p></li>
-<li><p><strong>max_batch_size</strong> (<em>int</em><em> | </em><em>None</em>) – Maximum number of samples (graphs) in a batch. <code class="docutils literal notranslate"><span class="pre">None</span></code> disables the
-graph-count constraint, letting <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code> (and/or <code class="docutils literal notranslate"><span class="pre">max_edges</span></code>)
+<li><p><strong>max_batch_size</strong> (<em>int</em><em> | </em><em>None</em>) – Maximum number of dataset items in a batch: graphs by default, or
+complete groups when <code class="docutils literal notranslate"><span class="pre">by_group</span></code> is True. <code class="docutils literal notranslate"><span class="pre">None</span></code> disables the
+count constraint, letting <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code> (and/or <code class="docutils literal notranslate"><span class="pre">max_edges</span></code>)
 alone control batch capacity. At least one of <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code> or
 <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code> must be set.</p></li>
 <li><p><strong>bin_width</strong> (<em>int</em>) – Atom-count bin width for grouping samples. Default 1.</p></li>
@@ -906,16 +913,55 @@ alone control batch capacity. At least one of <code class="docutils literal notr
 <li><p><strong>max_gpu_memory_fraction</strong> (<em>float</em>) – Fraction of GPU memory to use when estimating atom capacity. Default
 0.8 (80%), leaving 20% headroom for model parameters and CUDA context.
 Only used when CUDA is available.</p></li>
+<li><p><strong>by_group</strong> (<em>bool</em>) – Sample complete single-group batches instead of individual graphs. Each
+item returns <code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">metadata)</span></code> with exactly one group.
+<code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code> counts groups. Default False.</p></li>
+<li><p><strong>field_defaults</strong> (<em>mapping</em><em>, </em><em>optional</em>) – Map missing fields to <code class="docutils literal notranslate"><span class="pre">(level,</span> <span class="pre">scalar_or_callable)</span></code> for node, edge,
+or system levels. A scalar value is expanded to the sample’s size.
+Its Python type determines the dtype unless that sample’s batch schema
+already declares one. Use <code class="docutils literal notranslate"><span class="pre">False</span></code>, not <code class="docutils literal notranslate"><span class="pre">0</span></code>, for Boolean masks.
+Grouped assembly keeps the first sample’s dtype, so defaults should
+match the dtype of supplied fields. For an explicit dtype or another
+shape, pass a callable that takes <code class="docutils literal notranslate"><span class="pre">(num_rows,</span> <span class="pre">device)</span></code> and returns a
+tensor. Defaults are added in place; existing values are preserved.
+Grouped node and edge defaults require existing tensors at that level.</p></li>
 </ul>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><ul class="simple">
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="nvalchemi.dynamics.SizeAwareSampler.field_defaults">
+<span class="sig-name descname"><span class="pre">field_defaults</span></span><a class="headerlink" href="#nvalchemi.dynamics.SizeAwareSampler.field_defaults" title="Link to this definition">#</a></dt>
+<dd><p>Optional-field defaults applied when loading samples. Consumers
+can register defaults before the first sample is loaded.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
 <li><p><strong>RuntimeError</strong> – If any sample in the dataset has <code class="docutils literal notranslate"><span class="pre">num_atoms</span> <span class="pre">&gt;</span> <span class="pre">max_atoms</span></code> or
     <code class="docutils literal notranslate"><span class="pre">num_edges</span> <span class="pre">&gt;</span> <span class="pre">max_edges</span></code> — such samples can never be placed into
     any batch and indicate a configuration error.</p></li>
 <li><p><strong>ValueError</strong> – If both <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code> and <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code> are <code class="docutils literal notranslate"><span class="pre">None</span></code>,
     <code class="docutils literal notranslate"><span class="pre">max_batch_size</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">bin_width</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>, or
     <code class="docutils literal notranslate"><span class="pre">max_gpu_memory_fraction</span></code> is not in <code class="docutils literal notranslate"><span class="pre">(0.0,</span> <span class="pre">1.0]</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Parameters<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>dataset</strong> (<em>Any</em>)</p></li>
+<li><p><strong>max_atoms</strong> (<em>int</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>max_edges</strong> (<em>int</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>max_batch_size</strong> (<em>int</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>bin_width</strong> (<em>int</em>)</p></li>
+<li><p><strong>shuffle</strong> (<em>bool</em>)</p></li>
+<li><p><strong>max_gpu_memory_fraction</strong> (<em>float</em>)</p></li>
+<li><p><strong>by_group</strong> (<em>bool</em>)</p></li>
+<li><p><strong>field_defaults</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><em>FieldDefault</em><em>] </em><em>| </em><em>None</em>)</p></li>
 </ul>
 </dd>
 </dl>
@@ -926,14 +972,36 @@ Only used when CUDA is available.</p></li>
 </pre></div>
 </div>
 <dl class="py method">
+<dt class="sig sig-object py" id="nvalchemi.dynamics.SizeAwareSampler.assemble_samples">
+<span class="sig-name descname"><span class="pre">assemble_samples</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">samples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/sampler.html#SizeAwareSampler.assemble_samples"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.SizeAwareSampler.assemble_samples" title="Link to this definition">#</a></dt>
+<dd><p>Assemble samples using the sampler’s graph or grouped mode.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>samples</strong> (<em>list</em><em>[</em><a class="reference internal" href="../../generated/nvalchemi.data.AtomicData.html#nvalchemi.data.AtomicData" title="nvalchemi.data.AtomicData"><em>AtomicData</em></a><em>] </em><em>| </em><em>list</em><em>[</em><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>]</em>) – Nonempty list of graphs, or single-group batches when
+<code class="docutils literal notranslate"><span class="pre">self.by_group</span></code> is True. Group labels are rebased across samples.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em>) – Device for the assembled batch.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Combined samples on the requested device.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="nvalchemi.dynamics.SizeAwareSampler.build_initial_batch">
 <span class="sig-name descname"><span class="pre">build_initial_batch</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/sampler.html#SizeAwareSampler.build_initial_batch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.SizeAwareSampler.build_initial_batch" title="Link to this definition">#</a></dt>
 <dd><p>Build an initial batch using diverse round-robin bin packing.</p>
-<p>Cycles across size bins in round-robin fashion, taking one sample
-per bin per round, until capacity constraints are reached.  This
-produces a diverse mix of system sizes so that when systems
-converge and graduate, the freed atom budget can accommodate
-replacement systems of any size.</p>
+<p>Cycles across atom-count bins in round-robin fashion, selecting at
+most one fitting dataset item per bin per round, until budgets are
+full or no remaining item fits. Each item is one graph by default,
+or one complete group of graphs when <code class="docutils literal notranslate"><span class="pre">self.by_group</span></code> is True.</p>
+<p>In grouped mode, binning and atom/edge budgets use totals across the
+entire group. <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code> counts selected groups.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A batch with <code class="docutils literal notranslate"><span class="pre">status</span></code> attribute initialized.</p>
@@ -971,7 +1039,7 @@ replacement systems of any size.</p>
 <dl class="py property">
 <dt class="sig sig-object py" id="nvalchemi.dynamics.SizeAwareSampler.max_batch_size">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">max_batch_size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#nvalchemi.dynamics.SizeAwareSampler.max_batch_size" title="Link to this definition">#</a></dt>
-<dd><p>Maximum number of systems per batch (user-specified constraint).</p>
+<dd><p>Maximum graphs, or groups when <code class="docutils literal notranslate"><span class="pre">by_group</span></code>, per batch (user-specified constraint).</p>
 </dd></dl>
 
 <dl class="py property">
@@ -987,6 +1055,9 @@ replacement systems of any size.</p>
 <p>Searches for an unconsumed sample with at most <code class="docutils literal notranslate"><span class="pre">num_atoms</span></code> atoms and
 <code class="docutils literal notranslate"><span class="pre">num_edges</span></code> edges, starting from the target bin and progressively
 searching smaller bins.</p>
+<p>This method supports individual graphs only. When <code class="docutils literal notranslate"><span class="pre">self.by_group</span></code>
+is True, use <a class="reference internal" href="#nvalchemi.dynamics.SizeAwareSampler.request_replacements_budget" title="nvalchemi.dynamics.SizeAwareSampler.request_replacements_budget"><code class="xref py py-meth docutils literal notranslate"><span class="pre">request_replacements_budget()</span></code></a>, which fits complete
+groups within atom, edge, and count budgets.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1011,11 +1082,14 @@ is available.</p>
 <p>Eliminates the <code class="docutils literal notranslate"><span class="pre">.tolist()</span></code> D→H syncs from <code class="docutils literal notranslate"><span class="pre">_refill_check</span></code>. Constraint
 checking is fully vectorized on GPU. M scalar <code class="docutils literal notranslate"><span class="pre">item()</span></code> calls remain
 (unavoidable: Python dataset indexing requires CPU integers).</p>
+<p>This method supports individual graphs only. When <code class="docutils literal notranslate"><span class="pre">self.by_group</span></code>
+is True, use <a class="reference internal" href="#nvalchemi.dynamics.SizeAwareSampler.request_replacements_budget" title="nvalchemi.dynamics.SizeAwareSampler.request_replacements_budget"><code class="xref py py-meth docutils literal notranslate"><span class="pre">request_replacements_budget()</span></code></a>, which fits complete
+groups within atom, edge, and count budgets.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>node_counts</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Shape <code class="docutils literal notranslate"><span class="pre">(M,)</span></code> int64 tensor on GPU. Maximum atoms each replacement can have.</p></li>
-<li><p><strong>edge_counts</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Shape <code class="docutils literal notranslate"><span class="pre">(M,)</span></code> int64 tensor on GPU. Maximum edges each replacement can have.</p></li>
+<li><p><strong>node_counts</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Shape <code class="docutils literal notranslate"><span class="pre">(M,)</span></code> int64 tensor on GPU. Maximum atoms each replacement can have.</p></li>
+<li><p><strong>edge_counts</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Shape <code class="docutils literal notranslate"><span class="pre">(M,)</span></code> int64 tensor on GPU. Maximum edges each replacement can have.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1041,7 +1115,9 @@ large graduated system, or vice versa.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>atom_budget</strong> (<em>int</em><em> | </em><em>None</em>) – Total atoms available for replacements.  <code class="docutils literal notranslate"><span class="pre">None</span></code> = unconstrained.</p></li>
 <li><p><strong>edge_budget</strong> (<em>int</em><em> | </em><em>None</em>) – Total edges available for replacements.  <code class="docutils literal notranslate"><span class="pre">None</span></code> = unconstrained.</p></li>
-<li><p><strong>max_count</strong> (<em>int</em><em> | </em><em>None</em>) – Maximum number of replacement samples.  <code class="docutils literal notranslate"><span class="pre">None</span></code> = unconstrained.</p></li>
+<li><p><strong>max_count</strong> (<em>int</em><em> | </em><em>None</em>) – Maximum number of replacement samples: graphs by default, or
+complete groups when <code class="docutils literal notranslate"><span class="pre">self.by_group</span></code> is True. <code class="docutils literal notranslate"><span class="pre">None</span></code> disables
+the count constraint.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1049,7 +1125,7 @@ large graduated system, or vice versa.</p>
 is exhausted).</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>list[<a class="reference internal" href="../../generated/nvalchemi.data.AtomicData.html#nvalchemi.data.AtomicData" title="nvalchemi.data.AtomicData">AtomicData</a>]</p>
+<dd class="field-odd"><p>list[<a class="reference internal" href="../../generated/nvalchemi.data.AtomicData.html#nvalchemi.data.AtomicData" title="nvalchemi.data.AtomicData">AtomicData</a> | <a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a>]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1105,6 +1181,8 @@ is exhausted).</p>
   <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.SizeAwareSampler"><code class="docutils literal notranslate"><span class="pre">SizeAwareSampler</span></code></a><ul class="visible nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.SizeAwareSampler.field_defaults"><code class="docutils literal notranslate"><span class="pre">SizeAwareSampler.field_defaults</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.SizeAwareSampler.assemble_samples"><code class="docutils literal notranslate"><span class="pre">SizeAwareSampler.assemble_samples()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.SizeAwareSampler.build_initial_batch"><code class="docutils literal notranslate"><span class="pre">SizeAwareSampler.build_initial_batch()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.SizeAwareSampler.exhausted"><code class="docutils literal notranslate"><span class="pre">SizeAwareSampler.exhausted</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.SizeAwareSampler.max_atoms"><code class="docutils literal notranslate"><span class="pre">SizeAwareSampler.max_atoms</span></code></a></li>

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Enhanced Sampling &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Enhanced Sampling &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'userguide/enhanced_sampling';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Generative Models" href="generative.html" />
@@ -1386,9 +1387,13 @@ so subsequent swaps are unaffected.</p>
 </pre></div>
 </div>
 <p>Resuming reproduces the <strong>identical trajectory</strong>. <code class="docutils literal notranslate"><span class="pre">NVTLangevin</span></code> derives its
-noise from <code class="docutils literal notranslate"><span class="pre">random_seed</span> <span class="pre">+</span> <span class="pre">step_count</span></code> rather than a stateful generator, so
-restoring those two integers restores the noise sequence exactly — there is no
-RNG object to serialise.</p>
+noise from <code class="docutils literal notranslate"><span class="pre">random_seed</span> <span class="pre">+</span> <span class="pre">rng_step_offset</span></code> rather than a stateful generator,
+where <code class="docutils literal notranslate"><span class="pre">rng_step_offset</span></code> is a counter on the device. It equals <code class="docutils literal notranslate"><span class="pre">step_count</span></code> for
+eager steps, but a step replayed from a CUDA graph advances the counter without
+advancing the Python <code class="docutils literal notranslate"><span class="pre">step_count</span></code>, so after graph replay the two can differ.
+The checkpoint saves both, and it is the saved <code class="docutils literal notranslate"><span class="pre">rng_step_offset</span></code> that decides
+where the noise resumes. There is no RNG object to serialise. A checkpoint
+written before <code class="docutils literal notranslate"><span class="pre">rng_step_offset</span></code> existed resumes the noise at its <code class="docutils literal notranslate"><span class="pre">step_count</span></code>.</p>
 <section id="only-at-an-epoch-boundary">
 <h3><a class="toc-backref" href="#id32" role="doc-backlink">Only at an epoch boundary</a><a class="headerlink" href="#only-at-an-epoch-boundary" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">checkpoint()</span></code> raises unless <code class="docutils literal notranslate"><span class="pre">step_count</span> <span class="pre">%</span> <span class="pre">steps_per_epoch</span> <span class="pre">==</span> <span class="pre">0</span></code>, and the error

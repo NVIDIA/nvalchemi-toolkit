@@ -70,6 +70,13 @@ split.
 
 
 
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+    torch/jit/_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+      warnings.warn(
+
 
 
 
@@ -567,7 +574,7 @@ MatPES r2SCAN benchmarks reported in
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.033 seconds)
+   **Total running time of the script:** (0 minutes 1.781 seconds)
 
 
 .. _sphx_glr_download_examples_advanced_10_mace_training.py:

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Distillation API &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Distillation API &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/distillation';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.training.distillation.TeacherScorer" href="generated/nvalchemi.training.distillation.TeacherScorer.html" />
@@ -1656,14 +1657,14 @@ their seed, so the stride has to stay above every counter the run reaches. The
 default, the prime <code class="docutils literal notranslate"><span class="pre">1_000_003</span></code>, does so for a run whose counters stay below
 it. Set a different stride when a replicate launch’s seeds would land on another
 rank’s stride. A stage that holds randomness the offset cannot move, such as a
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.Generator.html#torch.Generator" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Generator</span></code></a> with no integer <code class="docutils literal notranslate"><span class="pre">random_seed</span></code>, is named in a warning
+<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.Generator.html#torch.Generator" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Generator</span></code></a> with no integer <code class="docutils literal notranslate"><span class="pre">random_seed</span></code>, is named in a warning
 from every rank, and the caller must give it a rank-distinct seed. This matters
 most when the initial structures are replicas of one geometry, because sharding
 then separates nothing.</p>
 <p>A multi-rank launch whose student nothing wraps is refused. The check is only
 that <em>something</em> owns <code class="docutils literal notranslate"><span class="pre">models[&quot;student&quot;]</span></code> after setup, so a wrapper of your
 own passes it just as <code class="docutils literal notranslate"><span class="pre">DDPHook</span></code> does. A student handed over already wrapped
-passes only as a <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html#torch.nn.parallel.DistributedDataParallel" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DistributedDataParallel</span></code></a> or FSDP
+passes only as a <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html#torch.nn.parallel.DistributedDataParallel" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DistributedDataParallel</span></code></a> or FSDP
 replica, the wrappers known to reduce gradients, since setup replaces nothing
 for the check to compare. A wrapper that works in place, such as FSDP2’s
 <code class="docutils literal notranslate"><span class="pre">fully_shard</span></code> or hook-based gradient synchronization, leaves nothing for the

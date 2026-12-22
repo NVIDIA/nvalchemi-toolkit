@@ -781,7 +781,7 @@ did not carry that key, it is expected to remain absent after the round-trip.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.364 seconds)
+   **Total running time of the script:** (0 minutes 0.549 seconds)
 
 
 .. _sphx_glr_download_examples_basic_01_data_structures.py:

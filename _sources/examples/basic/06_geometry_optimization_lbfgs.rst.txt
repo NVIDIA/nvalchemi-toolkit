@@ -151,7 +151,7 @@ threshold.
 
  .. code-block:: none
 
-    L-BFGS:   92 steps, fmax 6.6e-04 eV/Å
+    L-BFGS:   92 steps, fmax 9.3e-04 eV/Å
 
 
 
@@ -178,7 +178,7 @@ Each system is relaxed to a local minimum.
  .. code-block:: none
 
     sys0: E(L-BFGS) = -0.19735 eV
-    sys1: E(L-BFGS) = -1.09276 eV
+    sys1: E(L-BFGS) = -1.09271 eV
     sys2: E(L-BFGS) = -3.19346 eV
 
 
@@ -187,7 +187,7 @@ Each system is relaxed to a local minimum.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.390 seconds)
+   **Total running time of the script:** (0 minutes 2.377 seconds)
 
 
 .. _sphx_glr_download_examples_basic_06_geometry_optimization_lbfgs.py:

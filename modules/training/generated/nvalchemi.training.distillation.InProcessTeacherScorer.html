@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.distillation.InProcessTeacherScorer &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.distillation.InProcessTeacherScorer &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.distillation.InProcessTeacherScorer';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.distillation.TeacherSignal" href="nvalchemi.training.distillation.TeacherSignal.html" />
@@ -909,7 +910,7 @@ the mode it arrived in restored afterwards; its parameters and their
 <code class="docutils literal notranslate"><span class="pre">requires_grad</span></code> flags are never modified.</p></li>
 <li><p><strong>signals</strong> (<em>Iterable</em><em>[</em><em>str</em><em> | </em><a class="reference internal" href="nvalchemi.training.distillation.TeacherSignal.html#nvalchemi.training.distillation.TeacherSignal" title="nvalchemi.training.distillation.TeacherSignal"><em>TeacherSignal</em></a><em>]</em>) – Signals to produce: built-in names or <a class="reference internal" href="nvalchemi.training.distillation.TeacherSignal.html#nvalchemi.training.distillation.TeacherSignal" title="nvalchemi.training.distillation.TeacherSignal"><code class="xref py py-class docutils literal notranslate"><span class="pre">TeacherSignal</span></code></a> specs,
 each naming an output in the teacher’s declared <code class="docutils literal notranslate"><span class="pre">outputs</span></code>.</p></li>
-<li><p><strong>dtype</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.15)"><em>torch.dtype</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Cast floating-point outputs to this dtype. Any floating-point dtype is
+<li><p><strong>dtype</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.16)"><em>torch.dtype</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Cast floating-point outputs to this dtype. Any floating-point dtype is
 accepted; whether a store can hold it is checked by
 <code class="xref py py-func docutils literal notranslate"><span class="pre">label_dataset()</span></code>, and a
 labeled store reads back at the reading dataset’s <code class="docutils literal notranslate"><span class="pre">positions</span></code> dtype
@@ -922,7 +923,7 @@ the batch has one, must equal the teacher’s; otherwise <a class="reference int
 raises rather than falling back. Whether the list holds each pair once
 or twice is not recorded on the batch, so a reused list must match the
 teacher’s <code class="docutils literal notranslate"><span class="pre">half_list</span></code> by construction. Default <code class="docutils literal notranslate"><span class="pre">&quot;rebuild&quot;</span></code>.</p></li>
-<li><p><strong>autocast</strong> (<em>bool</em><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.15)"><em>torch.dtype</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Autocast mode for the scoring pass. The ambient autocast region is
+<li><p><strong>autocast</strong> (<em>bool</em><em> | </em><a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.16)"><em>torch.dtype</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Autocast mode for the scoring pass. The ambient autocast region is
 whatever autocast state is in force where <a class="reference internal" href="#nvalchemi.training.distillation.InProcessTeacherScorer.label" title="nvalchemi.training.distillation.InProcessTeacherScorer.label"><code class="xref py py-meth docutils literal notranslate"><span class="pre">label()</span></code></a> is called,
 such as a caller’s AMP region. <code class="docutils literal notranslate"><span class="pre">False</span></code> disables autocast for the
 pass, so an ambient region never reaches the teacher. <code class="docutils literal notranslate"><span class="pre">None</span></code> leaves

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.peft.load_peft_checkpoint_into_model &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.peft.load_peft_checkpoint_into_model &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.peft.load_peft_checkpoint_into_model';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.peft.lora.LoRAConfig" href="nvalchemi.training.peft.lora.LoRAConfig.html" />
@@ -885,14 +886,14 @@ checkpointed model state.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>model</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)"><em>Module</em></a>) – Base model instance compatible with the checkpoint metadata. The loader
+<li><p><strong>model</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><em>Module</em></a>) – Base model instance compatible with the checkpoint metadata. The loader
 mutates this model in place by applying saved PEFT structure, module
 patches, and checkpointed weights.</p></li>
 <li><p><strong>checkpoint_dir</strong> (<em>Path</em><em> | </em><em>str</em>) – Root directory containing a checkpoint written by <code class="docutils literal notranslate"><span class="pre">save_checkpoint</span></code> or
 <code class="docutils literal notranslate"><span class="pre">CheckpointHook</span></code>.</p></li>
 <li><p><strong>checkpoint_index</strong> (<em>int</em>) – Checkpoint index to read. <code class="docutils literal notranslate"><span class="pre">-1</span></code> loads the latest manifest index.</p></li>
 <li><p><strong>model_name</strong> (<em>str</em>) – Model entry to load from the checkpoint. Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code>.</p></li>
-<li><p><strong>map_location</strong> (<em>str</em><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>device</em></a><em> | </em><em>None</em>) – Device mapping used when reading checkpoint tensors.</p></li>
+<li><p><strong>map_location</strong> (<em>str</em><em> | </em><a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>device</em></a><em> | </em><em>None</em>) – Device mapping used when reading checkpoint tensors.</p></li>
 <li><p><strong>merge</strong> (<em>bool</em>) – If <code class="docutils literal notranslate"><span class="pre">True</span></code>, merge PEFT weights into the model when the backend supports it.</p></li>
 <li><p><strong>strict</strong> (<em>bool</em>) – If <code class="docutils literal notranslate"><span class="pre">True</span></code>, raise on compatibility mismatches. If <code class="docutils literal notranslate"><span class="pre">False</span></code>, warn and
 continue for supported soft mismatches.</p></li>
@@ -908,7 +909,7 @@ classes. Use only for locally trusted checkpoints. Defaults to <code class="docu
 <dd class="field-even"><p>The input model after PEFT structure and learned weights have been loaded.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)">torch.nn.Module</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)">torch.nn.Module</a></p>
 </dd>
 </dl>
 </dd></dl>

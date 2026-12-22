@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>AtomicData and Batch &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>AtomicData and Batch &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'userguide/data';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Data Loading Pipeline" href="datapipes.html" />
@@ -536,6 +537,7 @@ concatenated with node-index offsets so each graph’s edges refer to the correc
 System-level tensors are stacked so that the first dimension is the number of graphs.</p>
 <ul class="simple">
 <li><p>Build a batch: <code class="xref py py-meth docutils literal notranslate"><span class="pre">nvalchemi.data.batch.Batch.from_data_list()</span></code>\ (data_list).</p></li>
+<li><p>Combine batches: <code class="xref py py-meth docutils literal notranslate"><span class="pre">nvalchemi.data.batch.Batch.concatenate()</span></code>\ (batches).</p></li>
 <li><p>Access batch size: <code class="docutils literal notranslate"><span class="pre">num_graphs</span></code>, <code class="docutils literal notranslate"><span class="pre">num_nodes</span></code>, <code class="docutils literal notranslate"><span class="pre">num_edges</span></code>, <code class="docutils literal notranslate"><span class="pre">num_nodes_list</span></code>, <code class="docutils literal notranslate"><span class="pre">num_edges_list</span></code>.</p></li>
 <li><p>Recover a single graph: <code class="xref py py-meth docutils literal notranslate"><span class="pre">nvalchemi.data.batch.Batch.get_data()</span></code>\ (index).</p></li>
 <li><p>Recover all graphs: <code class="xref py py-meth docutils literal notranslate"><span class="pre">nvalchemi.data.batch.Batch.to_data_list()</span></code>\ ().</p></li>
@@ -585,11 +587,18 @@ mutates (selection, <code class="docutils literal notranslate"><span class="pre"
 taken when <code class="docutils literal notranslate"><span class="pre">group_layout</span></code> is first accessed. In-place changes such as
 <code class="docutils literal notranslate"><span class="pre">batch.group_idx[3]</span> <span class="pre">=</span> <span class="pre">2</span></code> cannot be detected; call
 <code class="docutils literal notranslate"><span class="pre">batch.set_group_layout(batch.group_idx)</span></code> afterward to validate the new grouping
-and rebuild the cached layout. A selection that leaves group numbering
-non-dense must be repaired with <code class="docutils literal notranslate"><span class="pre">batch.set_group_layout(batch.group_idx)</span></code> before
-<code class="docutils literal notranslate"><span class="pre">group_layout</span></code> is accessed again. <code class="docutils literal notranslate"><span class="pre">append()</span></code> requires both batches grouped or
-both ungrouped and rebases labels. <code class="docutils literal notranslate"><span class="pre">put()</span></code> rejects a grouped source or
-destination because graph-level buffer masks can split logical groups, while
+and rebuild the cached layout. On a grouped batch, <code class="docutils literal notranslate"><span class="pre">index_select()</span></code> must select
+complete, contiguous groups without repeated graphs, and it rebuilds the
+result’s labels and layout. Groups may be reordered. <code class="docutils literal notranslate"><span class="pre">append()</span></code> requires both
+batches grouped or both ungrouped and rebases labels. Both inputs must already
+have dense, zero-based group labels with contiguous group membership. Use
+<code class="docutils literal notranslate"><span class="pre">set_group_layout()</span></code> when assigning or changing grouping metadata. To avoid
+repeated validation in dynamics operations such as assembly and refills,
+<code class="docutils literal notranslate"><span class="pre">append()</span></code> assumes valid labels and does not check them.
+<code class="docutils literal notranslate"><span class="pre">put()</span></code> also requires
+matching grouping and copies complete groups, stopping at the first selected
+group that does not fit. Masks passed to <code class="docutils literal notranslate"><span class="pre">put()</span></code> or <code class="docutils literal notranslate"><span class="pre">trim()</span></code> must select
+complete groups. Partial-group masks are rejected.
 <code class="docutils literal notranslate"><span class="pre">append_data()</span></code> is rejected on a grouped batch.</p>
 </section>
 <section id="indexing-and-selection">

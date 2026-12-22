@@ -9,10 +9,7 @@
   const maceInput = matrix.querySelector("#extra-mace");
   const umaInput = matrix.querySelector("#extra-uma");
   const torchBackends = { none: "cpu", cu12: "cu126", cu13: "cu130" };
-  const pipTorchIndexes = {
-    cu12: "https://download.pytorch.org/whl/cu126",
-    cu13: "https://download.pytorch.org/whl/cu130",
-  };
+  const torchIndex = "https://download.pytorch.org/whl";
 
   function selected(name) {
     return matrix.querySelector(`input[name="${name}"]:checked`).value;
@@ -56,15 +53,26 @@
       ? `nvalchemi-toolkit[${allExtras.join(",")}]`
       : "nvalchemi-toolkit";
 
+    updateConstraints(accelerator, extras);
     if (packageManager === "uv") {
       command.textContent = `uv pip install --torch-backend ${torchBackends[accelerator]} '${packageSpec}'`;
-    } else {
-      const torchIndex = pipTorchIndexes[accelerator];
-      command.textContent = torchIndex
-        ? `pip install --extra-index-url ${torchIndex} '${packageSpec}'`
-        : `pip install '${packageSpec}'`;
+      return;
     }
-    updateConstraints(accelerator, extras);
+    if (accelerator === "none") {
+      command.textContent = `pip install '${packageSpec}'`;
+      return;
+    }
+
+    // Pip ranks candidates across all indexes, so Torch and TorchVision are
+    // installed together from the CUDA index first and the Toolkit keeps them.
+    const backend = torchBackends[accelerator];
+    const [torch, vision] = extras.includes("uma")
+      ? ["'torch~=2.13.0'", "'torchvision~=0.28.0'"]
+      : ["torch", "torchvision"];
+    command.textContent = [
+      `pip install ${torch} ${vision} --index-url ${torchIndex}/${backend}`,
+      `pip install '${packageSpec}'`,
+    ].join("\n");
   }
 
   matrix.addEventListener("change", updateCommand);

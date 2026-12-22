@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Dynamics: Optimization and Molecular Dynamics &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Dynamics: Optimization and Molecular Dynamics &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'userguide/dynamics';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Optimization and Integrators" href="dynamics_simulations.html" />
@@ -620,7 +621,7 @@ engine state are excluded, so a restored strategy starts with an empty cache.</p
 <h2>Using dynamics as a context manager<a class="headerlink" href="#using-dynamics-as-a-context-manager" title="Link to this heading">#</a></h2>
 <p>All dynamics objects (optimizers, integrators, fused stages) support Python’s
 context manager protocol. The <code class="docutils literal notranslate"><span class="pre">with</span></code> block manages a dedicated
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.Stream_class.html#torch.cuda.Stream" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Stream</span></code></a> for the simulation and ensures hooks are
+<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.cuda.Stream_class.html#torch.cuda.Stream" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Stream</span></code></a> for the simulation and ensures hooks are
 properly opened and closed:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics</span><span class="w"> </span><span class="kn">import</span> <span class="n">FIRE2</span><span class="p">,</span> <span class="n">ConvergenceHook</span>
 
@@ -692,10 +693,26 @@ construction.</p>
 <code class="docutils literal notranslate"><span class="pre">NeighborListHook</span></code> separately calls compiler-disabled helpers. Consequently, these
 hooks are not compatible with <code class="docutils literal notranslate"><span class="pre">fullgraph=True</span></code>. Use only torch-compatible per-step
 hooks when an unbroken graph is required.</p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">DynamicsStage.ON_ADMISSION</span></code> for one-time validation, shape-dependent tensor
-allocation, and Python-side setup. <code class="docutils literal notranslate"><span class="pre">FusedStage</span></code> dispatches admission before force
-priming and outside compiled <code class="docutils literal notranslate"><span class="pre">_step_impl</span></code>, so this setup does not enter the
-steady-state graph.</p>
+<p>Set a custom hook’s <code class="docutils literal notranslate"><span class="pre">stage</span></code> to <code class="docutils literal notranslate"><span class="pre">DynamicsStage.ON_ADMISSION</span></code> for one-time validation,
+shape-dependent tensor allocation, and Python-side setup. In its <code class="docutils literal notranslate"><span class="pre">__call__</span></code> method,
+use <code class="docutils literal notranslate"><span class="pre">ctx.previous_graph_indices</span></code> to preserve per-graph state when batch membership
+changes. <code class="docutils literal notranslate"><span class="pre">FusedStage</span></code> dispatches admission before force priming and outside compiled
+<code class="docutils literal notranslate"><span class="pre">_step_impl</span></code>, so this setup does not enter the steady-state graph.</p>
+</div>
+<p>For <code class="docutils literal notranslate"><span class="pre">BaseDynamics</span></code> and <code class="docutils literal notranslate"><span class="pre">FusedStage</span></code>, <code class="docutils literal notranslate"><span class="pre">ctx.previous_graph_indices[i]</span></code> at
+<code class="docutils literal notranslate"><span class="pre">ON_ADMISSION</span></code> gives current graph <code class="docutils literal notranslate"><span class="pre">i</span></code>’s index at the last admission dispatch,
+or <code class="docutils literal notranslate"><span class="pre">-1</span></code> for an arrival. Intersect <code class="docutils literal notranslate"><span class="pre">ctx.previous_graph_indices</span> <span class="pre">&lt;</span> <span class="pre">0</span></code> with
+<code class="docutils literal notranslate"><span class="pre">ctx.active_graph_mask</span></code> to find one stage’s arrivals. Several membership changes
+before a dispatch compose back to the last admission. The first admission, each
+new <code class="docutils literal notranslate"><span class="pre">run()</span></code>, and a rebuild after complete removal map every graph to <code class="docutils literal notranslate"><span class="pre">-1</span></code>. Treat
+the tensor as read-only. It is <code class="docutils literal notranslate"><span class="pre">None</span></code> at other hook stages, and fused and
+sub-stage admission hooks share the same tensor.</p>
+<p>A hook can carry its own per-graph state across the change:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">indices</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">previous_graph_indices</span>
+<span class="n">retained</span> <span class="o">=</span> <span class="n">indices</span> <span class="o">&gt;=</span> <span class="mi">0</span>
+<span class="n">new_state</span> <span class="o">=</span> <span class="n">old_state</span><span class="o">.</span><span class="n">new_zeros</span><span class="p">((</span><span class="n">ctx</span><span class="o">.</span><span class="n">batch</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">,</span> <span class="o">*</span><span class="n">old_state</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span>
+<span class="n">new_state</span><span class="p">[</span><span class="n">retained</span><span class="p">]</span> <span class="o">=</span> <span class="n">old_state</span><span class="p">[</span><span class="n">indices</span><span class="p">[</span><span class="n">retained</span><span class="p">]]</span>
+</pre></div>
 </div>
 </section>
 </section>
@@ -744,6 +761,10 @@ before updating, opt in explicitly on the receiving stage’s dynamics:</p>
 model evaluation gives them forces. Residents keep their forces and keep updating,
 so graphs arriving at different steps add no extra model evaluations. Sending,
 final-stage removal, and sampler refill do not refresh residents’ forces.</p>
+<p>After sending, the first stage calls <code class="docutils literal notranslate"><span class="pre">fill_available(batch)</span></code> to fill sampler
+capacity without removing graduates still waiting to be sent. A batch at its
+atom or sample limit returns without querying the sampler. Normal graduation
+and replacement continue to use <code class="docutils literal notranslate"><span class="pre">refill_check(batch,</span> <span class="pre">exit_status)</span></code>.</p>
 <p>With either setting, initial sampler batches are primed locally. When received
 graphs need local forces, an empty or unprimed receiving stage primes the whole
 batch instead of skipping their update.</p>
@@ -780,8 +801,8 @@ patterns are planned for a future release.</p>
 </section>
 <section id="sizing-the-buffer">
 <h3>Sizing the buffer<a class="headerlink" href="#sizing-the-buffer" title="Link to this heading">#</a></h3>
-<p>NCCL point-to-point transfers require fixed-size tensors, so each communicating stage
-pre-allocates a send buffer and a receive buffer whose dimensions are set by
+<p>NCCL point-to-point transfers require fixed-size tensors, so each stage with a
+downstream rank pre-allocates a send buffer whose dimensions are set by
 <a class="reference internal" href="../modules/dynamics/generated/nvalchemi.dynamics.base.BufferConfig.html#nvalchemi.dynamics.base.BufferConfig" title="nvalchemi.dynamics.base.BufferConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">BufferConfig</span></code></a>. The three fields control how much
 data a single transfer can carry:</p>
 <table class="table">
@@ -795,7 +816,7 @@ data a single transfer can carry:</p>
 <td><p>Maximum number of graphs (structures) per transfer. Determines throughput per step — higher values move more data but consume more GPU memory.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">num_nodes</span></code></p></td>
-<td><p>Total atom capacity across all graphs in the buffer. Must be large enough for the worst-case combination of systems. For example, transferring up to 4 structures of at most 50 atoms each requires <code class="docutils literal notranslate"><span class="pre">num_nodes=200</span></code>.</p></td>
+<td><p>Total atom capacity across all graphs in the buffer. Must hold at least the largest individual graph, or complete group in grouped dynamics. To transfer up to 4 structures of at most 50 atoms each together, use <code class="docutils literal notranslate"><span class="pre">num_nodes=200</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">num_edges</span></code></p></td>
 <td><p>Total edge capacity. Set to <strong>0</strong> when the downstream model recomputes edges via its neighbor list (the common case). Edges are omitted from transport, and arriving graphs have no edges until the neighbor-list hook rebuilds them. Only set a non-zero value if pre-computed edge attributes must be transferred.</p></td>
@@ -811,6 +832,19 @@ data a single transfer can carry:</p>
 <p>When the upstream stage has more converged samples than <code class="docutils literal notranslate"><span class="pre">num_systems</span></code> allows in a
 single transfer, the excess stays in the active batch as a no-op until the next
 step — this is the back-pressure mechanism described below.</p>
+<p>Converged samples that do not fit the remaining atom or edge capacity stay in the
+active batch the same way. A graph larger than the empty buffer can never be sent,
+so the pipeline raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before removing graphs from the active batch or
+sending the buffer. The message gives the largest atom and edge counts among the
+selected graphs and the <code class="docutils literal notranslate"><span class="pre">BufferConfig</span></code> capacities to increase.</p>
+<p>Grouped dynamics, including NEB, send a prefix of complete converged groups in
+batch order. A path is never split across messages, and later groups do not skip
+ahead of a group that does not fit in the remaining space. Each complete group
+must fit in an empty buffer across all transported dimensions. If the first
+waiting group cannot fit, the error reports its total graph, atom, and edge
+counts and the buffer capacities. Size the buffer for the largest expected path,
+rather than every path that might converge together. With <code class="docutils literal notranslate"><span class="pre">num_edges=0</span></code>, edges
+are omitted and do not limit transfers.</p>
 <div class="admonition important">
 <p class="admonition-title">Important</p>
 <p>Every pair of communicating stages <strong>must</strong> share an identical
@@ -820,11 +854,12 @@ step — this is the back-pressure mechanism described below.</p>
 </section>
 <section id="buffer-synchronization">
 <h3>Buffer synchronization<a class="headerlink" href="#buffer-synchronization" title="Link to this heading">#</a></h3>
-<p>The diagram below shows how two adjacent ranks exchange data through pre-allocated
-send and receive buffers during a single step. The upstream rank pushes converged
+<p>The diagram below shows how two adjacent ranks exchange data through a pre-allocated
+send buffer during a single step. The upstream rank pushes converged
 samples; the downstream rank pulls them into its active batch.</p>
 <figure class="align-default" id="id1">
-digraph buffer_sync {
+<div class="graphviz"><object data="../_images/graphviz-54bcf43774ed24d1dbee475a1d2d4a2568e026f1.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph buffer_sync {
     rankdir=LR
     compound=true
 
@@ -836,10 +871,8 @@ digraph buffer_sync {
 
         u_batch [label=&quot;active_batch&quot;]
         u_send  [label=&quot;send_buffer&quot; fillcolor=&quot;#4a3315&quot;]
-        u_sinks [label=&quot;sinks\n(overflow)&quot; style=dashed]
 
         u_batch -&gt; u_send [label=&quot;converged\nsamples&quot; style=bold]
-        u_batch -&gt; u_sinks [label=&quot;excess\n(back-pressure)&quot; style=dotted]
     }
 
     subgraph cluster_downstream {
@@ -848,47 +881,77 @@ digraph buffer_sync {
         color=&quot;#76b900&quot;
         fontcolor=&quot;#eeeeee&quot;
 
-        d_recv  [label=&quot;recv_buffer&quot; fillcolor=&quot;#4a3315&quot;]
         d_batch [label=&quot;active_batch&quot;]
+        d_overflow [label=&quot;overflow_sinks\n(pending)&quot; style=dashed]
         d_sinks [label=&quot;sinks\n(results)&quot; style=dashed]
 
-        d_recv -&gt; d_batch [label=&quot;incoming\nsamples&quot; style=bold]
+        d_batch -&gt; d_overflow [label=&quot;excess&quot; style=dotted]
+        d_overflow -&gt; d_batch [label=&quot;drain when\ncapacity available&quot; style=dotted]
         d_batch -&gt; d_sinks [label=&quot;converged\nresults&quot; style=bold]
-        d_sinks -&gt; d_batch [label=&quot;drain when\ncapacity available&quot; style=dotted]
     }
 
-    u_send -&gt; d_recv [
+    u_send -&gt; d_batch [
         label=&quot;isend / irecv\n(NCCL)&quot;;
         style=bold;
         color=&quot;#ee9040&quot;;
         fontcolor=&quot;#eeeeee&quot;;
         penwidth=2;
     ]
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">Buffer synchronization between two adjacent ranks in a DistributedPipeline.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>A step proceeds as follows:</p>
 <ol class="arabic simple">
-<li><p><strong>Pre-step</strong> — The downstream rank zeros its receive buffer and posts an
+<li><p><strong>Pre-step</strong> — The downstream rank posts an
 asynchronous <code class="docutils literal notranslate"><span class="pre">irecv</span></code> from its <code class="docutils literal notranslate"><span class="pre">prior_rank</span></code>. In <code class="docutils literal notranslate"><span class="pre">async_recv</span></code> mode (the default),
 the wait is deferred until later in the step; in <code class="docutils literal notranslate"><span class="pre">sync</span></code> mode it blocks
 immediately.</p></li>
 <li><p><strong>Complete receive</strong> — The downstream rank waits on the pending receive,
-then routes incoming samples into its active batch (or overflow sinks if the
-batch is full).</p></li>
+then routes incoming samples into its active batch. Samples that do not fit
+wait in <code class="docutils literal notranslate"><span class="pre">overflow_sinks</span></code> and are drained into the batch as room frees up.
+By default, each receiving stage keeps them in a private host-memory buffer.</p></li>
 <li><p><strong>Step</strong> — Both ranks execute their respective integrator or optimizer on their
 active batches.</p></li>
 <li><p><strong>Post-step</strong> — The upstream rank identifies converged samples, copies them into
 its send buffer (up to <code class="docutils literal notranslate"><span class="pre">BufferConfig</span></code> capacity), and issues an <code class="docutils literal notranslate"><span class="pre">isend</span></code>. An empty
 buffer is always sent to prevent deadlocks. The final stage routes converged
-samples to its sinks instead.</p></li>
+samples to its <code class="docutils literal notranslate"><span class="pre">sinks</span></code> instead. Results are never drained back into the
+active batch, and stored results do not keep a stage running.</p></li>
 </ol>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p><strong>Back-pressure</strong>: when the send buffer is full, excess converged samples remain in
-the upstream active batch as no-ops until buffer capacity opens up. This naturally
-throttles fast producers without dropping data.</p>
+the upstream active batch as no-ops and are retried on later steps. This limit
+applies to the sender’s buffer. It does not check free space in downstream storage.</p>
+</div>
+</section>
+<section id="result-sinks-and-overflow-storage">
+<h3>Result sinks and overflow storage<a class="headerlink" href="#result-sinks-and-overflow-storage" title="Link to this heading">#</a></h3>
+<p>Both <code class="docutils literal notranslate"><span class="pre">sinks</span></code> and <code class="docutils literal notranslate"><span class="pre">overflow_sinks</span></code> belong to the stage on which they are configured
+and live on that stage’s rank. In a two-stage pipeline, stage 2 uses
+<code class="docutils literal notranslate"><span class="pre">overflow_sinks</span></code> for arrivals that cannot yet enter its active batch and <code class="docutils literal notranslate"><span class="pre">sinks</span></code>
+for finished results. Pending samples return to computation; finished results do
+not. A stage with a downstream rank forwards graduates instead of writing them
+to <code class="docutils literal notranslate"><span class="pre">sinks</span></code>. Pipeline setup warns if such a stage has nonempty <code class="docutils literal notranslate"><span class="pre">sinks</span></code>.</p>
+<p>Receiving stages default to a private, effectively unbounded <code class="docutils literal notranslate"><span class="pre">HostMemory</span></code> overflow
+sink. Set <code class="docutils literal notranslate"><span class="pre">overflow_sinks=[HostMemory(capacity=128)]</span></code> on the <strong>receiving stage</strong> to
+limit the queue to 128 samples. This limits sample count, not bytes. To keep
+pending samples on the receiving GPU and avoid host transfers, use
+<code class="docutils literal notranslate"><span class="pre">overflow_sinks=[GPUBuffer(capacity=128,</span> <span class="pre">max_atoms=50,</span> <span class="pre">max_edges=0,</span> <span class="pre">device=&quot;cuda:1&quot;)]</span></code>
+on a stage running on <code class="docutils literal notranslate"><span class="pre">cuda:1</span></code>. Import these classes from <code class="docutils literal notranslate"><span class="pre">nvalchemi.dynamics.sinks</span></code>.
+Choose <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code> and <code class="docutils literal notranslate"><span class="pre">max_edges</span></code> to cover each sample. GPU storage is allocated
+on the first write according to those capacities. A host sink uses less device
+memory but copies overflow to the host and admitted samples back to the device.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Bounded overflow storage does not make upstream stages wait. Each overflow write
+goes to the first sink with room for the entire write; it is not split across
+sinks. If none has room, the pipeline raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. A <code class="docutils literal notranslate"><span class="pre">GPUBuffer</span></code> also
+raises if a sample exceeds its atom or edge capacity. Size overflow storage for
+the expected backlog and incoming transfer size. A full queue stops the run
+instead of retaining the already-sent samples upstream.</p>
 </div>
 </section>
 <section id="communication-modes">
@@ -972,6 +1035,65 @@ earlier run, whose exit statuses a propagator would otherwise read as finished,
 can therefore be propagated again without a manual cleanup pass. Any object
 satisfying the <a class="reference internal" href="../modules/dynamics/_generated/nvalchemi.dynamics.StructureSource.html#nvalchemi.dynamics.StructureSource" title="nvalchemi.dynamics.StructureSource"><code class="xref py py-class docutils literal notranslate"><span class="pre">StructureSource</span></code></a> protocol can
 stand in for the sampler; <a class="reference internal" href="../modules/dynamics/api.html"><span class="doc">API Reference</span></a> lists its members.</p>
+<section id="size-aware-complete-path-sampling">
+<h3>Size-aware complete-path sampling<a class="headerlink" href="#size-aware-complete-path-sampling" title="Link to this heading">#</a></h3>
+<p><a class="reference internal" href="../modules/dynamics/_generated/nvalchemi.dynamics.SizeAwareSampler.html#nvalchemi.dynamics.SizeAwareSampler" title="nvalchemi.dynamics.SizeAwareSampler"><code class="xref py py-class docutils literal notranslate"><span class="pre">SizeAwareSampler</span></code></a> supports sampling whole paths
+with <code class="docutils literal notranslate"><span class="pre">by_group=True</span></code>. Each dataset item returns <code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">metadata)</span></code>, where
+<code class="docutils literal notranslate"><span class="pre">batch</span></code> contains exactly one group. Its <code class="docutils literal notranslate"><span class="pre">get_metadata(index)</span></code> returns total
+atom and edge counts for that path. The sampler’s metadata prescan does not
+load paths, and <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code> counts paths, so packing never loads a path it
+then rejects.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics.sampler</span><span class="w"> </span><span class="kn">import</span> <span class="n">SizeAwareSampler</span>
+
+<span class="n">sampler</span> <span class="o">=</span> <span class="n">SizeAwareSampler</span><span class="p">(</span>
+    <span class="n">prepared_paths</span><span class="p">,</span>
+    <span class="n">by_group</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">max_atoms</span><span class="o">=</span><span class="mi">20_000</span><span class="p">,</span>
+    <span class="n">max_edges</span><span class="o">=</span><span class="mi">100_000</span><span class="p">,</span>
+    <span class="n">max_batch_size</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>  <span class="c1"># complete paths</span>
+<span class="p">)</span>
+<span class="n">batch</span> <span class="o">=</span> <span class="n">sampler</span><span class="o">.</span><span class="n">build_initial_batch</span><span class="p">()</span>
+<span class="n">replacements</span> <span class="o">=</span> <span class="n">sampler</span><span class="o">.</span><span class="n">request_replacements_budget</span><span class="p">(</span>
+    <span class="n">atom_budget</span><span class="o">=</span><span class="mi">5_000</span><span class="p">,</span>
+    <span class="n">edge_budget</span><span class="o">=</span><span class="mi">25_000</span><span class="p">,</span>
+    <span class="n">max_count</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>  <span class="c1"># replacement paths</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Paths stay complete. A candidate that exceeds the remaining atom or edge budget
+stays unconsumed, and the sampler considers other candidates. With
+<code class="docutils literal notranslate"><span class="pre">max_batch_size=None</span></code>, atom and edge budgets alone limit packing.</p>
+<p><code class="docutils literal notranslate"><span class="pre">group_idx</span></code> gives dense local group labels in the assembled batch. <code class="docutils literal notranslate"><span class="pre">group_id</span></code>
+identifies the original dataset item, and <code class="docutils literal notranslate"><span class="pre">system_id</span></code> identifies each image
+uniquely within the sampler. Loading adds these IDs to the dataset item in
+place. Assembly copies its data before simulation updates.
+The default <code class="docutils literal notranslate"><span class="pre">by_group=False</span></code> samples individual <code class="docutils literal notranslate"><span class="pre">AtomicData</span></code> graphs.</p>
+<p>For optional fields on graph or grouped inputs, <code class="docutils literal notranslate"><span class="pre">field_defaults</span></code> maps each
+field name to <code class="docutils literal notranslate"><span class="pre">(level,</span> <span class="pre">value)</span></code>, for example <code class="docutils literal notranslate"><span class="pre">{&quot;fixed_mask&quot;:</span> <span class="pre">(&quot;node&quot;,</span> <span class="pre">False)}</span></code>.
+A scalar value is expanded to the sample’s size. Its Python type determines
+its dtype unless that sample’s batch schema already declares one. Use <code class="docutils literal notranslate"><span class="pre">False</span></code>,
+not <code class="docutils literal notranslate"><span class="pre">0</span></code>, for Boolean masks. Grouped assembly keeps the first sample’s dtype,
+so defaults should match the dtype of supplied fields. For an explicit dtype
+or another shape, use a callable accepting <code class="docutils literal notranslate"><span class="pre">(num_rows,</span> <span class="pre">device)</span></code> and returning
+a tensor, such as <code class="docutils literal notranslate"><span class="pre">lambda</span> <span class="pre">n,</span> <span class="pre">dev:</span> <span class="pre">torch.zeros(n,</span> <span class="pre">dtype=torch.bool,</span> <span class="pre">device=dev)</span></code>.
+Defaults support only built-in node, edge, and system levels. Grouped node
+and edge defaults require existing tensors at that level. Missing fields are
+added in place while loading, and supplied fields stay unchanged. Register
+defaults before loading any samples.</p>
+<p>For grouped replacement, use <code class="docutils literal notranslate"><span class="pre">request_replacements_budget()</span></code>. The singular
+<code class="docutils literal notranslate"><span class="pre">request_replacement()</span></code> and vectorized <code class="docutils literal notranslate"><span class="pre">request_replacements()</span></code> methods support
+individual graphs only.</p>
+<p>Single-device grouped dynamics supports whole-group refill with a matching
+<code class="docutils literal notranslate"><span class="pre">by_group=True</span></code> sampler. It works like ungrouped refill, with complete groups in
+place of graphs. Refill follows only the sampler’s limits, not the engine’s own
+<code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code>. Partial-group graduation is rejected.
+<code class="docutils literal notranslate"><span class="pre">DistributedPipeline</span></code> supports complete-group transfers when every stage uses
+<code class="docutils literal notranslate"><span class="pre">by_group=True</span></code>. MD integrators reject grouped mode, so grouped relaxation
+followed by MD is unsupported. Combining grouped stages with <code class="docutils literal notranslate"><span class="pre">mesh</span></code> raises
+<code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>. For prepared NEB paths, use
+<code class="docutils literal notranslate"><span class="pre">NEB.run(sampler=...,</span> <span class="pre">sinks=...)</span></code> as shown in
+<a class="reference internal" href="dynamics_mep.html#streaming-prepared-paths"><span class="std std-ref">Reaction Paths and NEB</span></a>.</p>
+</section>
 </section>
 <section id="what-s-next">
 <h2>What’s next<a class="headerlink" href="#what-s-next" title="Link to this heading">#</a></h2>
@@ -1063,11 +1185,15 @@ structures consumed by dynamics.</p></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#configuring-a-pipeline">Configuring a pipeline</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sizing-the-buffer">Sizing the buffer</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#buffer-synchronization">Buffer synchronization</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#result-sinks-and-overflow-storage">Result sinks and overflow storage</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#communication-modes">Communication modes</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#launching">Launching</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#structure-sources">Structure sources</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#structure-sources">Structure sources</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#size-aware-complete-path-sampling">Size-aware complete-path sampling</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-s-next">What’s next</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See also</a></li>
 </ul>

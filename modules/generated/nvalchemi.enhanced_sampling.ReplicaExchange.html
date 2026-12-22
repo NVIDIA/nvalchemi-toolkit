@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.enhanced_sampling.ReplicaExchange &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.enhanced_sampling.ReplicaExchange &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -57,7 +57,8 @@
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.enhanced_sampling.ReplicaExchange';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.enhanced_sampling.ConservativeBias" href="nvalchemi.enhanced_sampling.ConservativeBias.html" />
@@ -879,7 +880,7 @@ document.write(`
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>states</strong> (<em>Sequence</em><em>[</em><a class="reference internal" href="nvalchemi.enhanced_sampling.ThermodynamicState.html#nvalchemi.enhanced_sampling.ThermodynamicState" title="nvalchemi.enhanced_sampling.ThermodynamicState"><em>ThermodynamicState</em></a><em>]</em>) – The ladder.  <code class="docutils literal notranslate"><span class="pre">state_id</span></code> values must be exactly <code class="docutils literal notranslate"><span class="pre">0..S-1</span></code>.</p></li>
-<li><p><strong>initial_state_ids</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Assignment of states to walkers, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.  Must be a
+<li><p><strong>initial_state_ids</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Assignment of states to walkers, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.  Must be a
 permutation of <code class="docutils literal notranslate"><span class="pre">0..S-1</span></code>: replica exchange presumes a bijection
 between walkers and states, and a duplicate would let two walkers
 claim the same rung.</p></li>
@@ -972,12 +973,12 @@ acceptance rule testable against hand-computed numbers.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>segment</strong> (<em>int</em>) – Exchange segment index, which selects the even/odd pairing.</p></li>
-<li><p><strong>state_ids</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>) – Current assignment, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p></li>
-<li><p><strong>energies</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>) – Per-walker potential energy <code class="docutils literal notranslate"><span class="pre">U</span></code> in eV, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.  Used by
+<li><p><strong>state_ids</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>) – Current assignment, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p></li>
+<li><p><strong>energies</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>) – Per-walker potential energy <code class="docutils literal notranslate"><span class="pre">U</span></code> in eV, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.  Used by
 temperature acceptance.</p></li>
-<li><p><strong>bias_current</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a><em> | </em><em>None</em>) – Reduced bias potential per walker under its current state, shape
+<li><p><strong>bias_current</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a><em> | </em><em>None</em>) – Reduced bias potential per walker under its current state, shape
 <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.  Required for umbrella acceptance.</p></li>
-<li><p><strong>bias_swapped</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a><em> | </em><em>None</em>) – Reduced bias potential per walker under its proposed state, shape
+<li><p><strong>bias_swapped</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a><em> | </em><em>None</em>) – Reduced bias potential per walker under its proposed state, shape
 <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.  Required for umbrella acceptance.</p></li>
 </ul>
 </dd>
@@ -986,7 +987,7 @@ temperature acceptance.</p></li>
 boolean accept mask over those pairs.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>tuple[<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a>, list[tuple[int, int]], <a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a>]</p>
+<dd class="field-odd"><p>tuple[<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a>, list[tuple[int, int]], <a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a>]</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>ValueError</strong> – If <em>state_ids</em> is not a permutation of the ladder, or if umbrella
@@ -1077,13 +1078,13 @@ pairs be decided simultaneously.</p>
 ladder, and what the integrator needs is the temperature it points at.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>state_ids</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>) – Assignment, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p>
+<dd class="field-odd"><p><strong>state_ids</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>) – Assignment, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">{&quot;temperature&quot;:</span> <span class="pre">T}</span></code> in Kelvin per graph, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>dict[str, <a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a>]</p>
+<dd class="field-odd"><p>dict[str, <a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a>]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1099,14 +1100,14 @@ proposal separately from the outcome.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>segment</strong> (<em>int</em>) – Exchange segment index.</p></li>
-<li><p><strong>state_ids</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>) – Current assignment, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p></li>
+<li><p><strong>state_ids</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>) – Current assignment, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>The all-swaps-accepted assignment, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>ValueError</strong> – If <em>state_ids</em> is not a permutation of the ladder.</p>
@@ -1143,7 +1144,7 @@ tallies and the draw counter advance through the hook’s
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>bias_energy_fn</strong> (<em>Callable</em><em>[</em><em>[</em><a class="reference internal" href="nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>] </em><em>| </em><em>None</em>) – <code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">state_ids)</span> <span class="pre">-&gt;</span> <span class="pre">Tensor[B]</span></code> giving the reduced bias
+<li><p><strong>bias_energy_fn</strong> (<em>Callable</em><em>[</em><em>[</em><a class="reference internal" href="nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>] </em><em>| </em><em>None</em>) – <code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">state_ids)</span> <span class="pre">-&gt;</span> <span class="pre">Tensor[B]</span></code> giving the reduced bias
 potential under an assignment.  Required for umbrella acceptance,
 which evaluates the bias under both the current and the proposed
 labels; unused by temperature acceptance.</p></li>
@@ -1163,7 +1164,7 @@ under the previous labels are what this is for.</p></li>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="nvalchemi.enhanced_sampling.ReplicaExchange.temperatures">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">temperatures</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.enhanced_sampling.ReplicaExchange.temperatures" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">temperatures</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.enhanced_sampling.ReplicaExchange.temperatures" title="Link to this definition">#</a></dt>
 <dd><p>Return the ladder temperatures in Kelvin, shape <code class="docutils literal notranslate"><span class="pre">[S]</span></code>.</p>
 </dd></dl>
 
@@ -1183,7 +1184,7 @@ batch actually carries, so the rule lives in one place.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>state_ids</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Candidate assignment, any shape reshapeable to <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p></li>
+<li><p><strong>state_ids</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Candidate assignment, any shape reshapeable to <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p></li>
 <li><p><strong>num_graphs</strong> (<em>int</em><em> | </em><em>None</em>) – Walker count to check the ladder against, when known.</p></li>
 <li><p><strong>source</strong> (<em>str</em>) – Name of the thing being validated, used in the error.</p></li>
 </ul>
@@ -1192,7 +1193,7 @@ batch actually carries, so the rule lives in one place.</p>
 <dd class="field-even"><p>The assignment as a 1-D long tensor.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>ValueError</strong> – If the walker count disagrees with the ladder, or the assignment

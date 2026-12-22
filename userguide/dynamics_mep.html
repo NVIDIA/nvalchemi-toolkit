@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Reaction Paths and NEB &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Reaction Paths and NEB &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -57,7 +57,8 @@
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'userguide/dynamics_mep';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Data Sinks" href="dynamics_sinks.html" />
@@ -684,12 +685,23 @@ separate optimizer instances and history.</p>
 <code class="docutils literal notranslate"><span class="pre">optimizer_kwargs</span></code> during validation, with explicit values taking precedence.
 Other optimizer classes use their own defaults.
 Inspect <code class="docutils literal notranslate"><span class="pre">neb.optimizer_kwargs</span></code> to see the arguments forwarded to the optimizer.</p>
-<p><code class="docutils literal notranslate"><span class="pre">NEBForceHook</span></code> always publishes <code class="docutils literal notranslate"><span class="pre">neb_fixed_node_mask</span></code>, a Boolean node mask
-marking fixed endpoints and any <code class="docutils literal notranslate"><span class="pre">fixed_atom_indices</span></code>. It zeroes the physical
-and effective forces at those nodes. When <code class="docutils literal notranslate"><span class="pre">endpoint_mode=&quot;fixed&quot;</span></code> or a nonempty
-<code class="docutils literal notranslate"><span class="pre">fixed_atom_indices</span></code> mapping is provided, <code class="docutils literal notranslate"><span class="pre">NEB</span></code> also appends a
+<p><code class="docutils literal notranslate"><span class="pre">NEBForceHook</span></code> uses <code class="docutils literal notranslate"><span class="pre">neb_fixed_node_mask</span></code>, a Boolean node mask, creating it if
+absent. It marks fixed endpoints and any <code class="docutils literal notranslate"><span class="pre">fixed_atom_indices</span></code> in that mask and
+zeroes the physical and effective forces at those nodes. <code class="docutils literal notranslate"><span class="pre">NEB</span></code> also appends a
 <a class="reference internal" href="../modules/dynamics/generated/nvalchemi.dynamics.hooks.FreezeAtomsHook.html#nvalchemi.dynamics.hooks.FreezeAtomsHook" title="nvalchemi.dynamics.hooks.FreezeAtomsHook"><code class="xref py py-class docutils literal notranslate"><span class="pre">FreezeAtomsHook</span></code></a> to clear velocities and
-restore positions across optimizer stages.</p>
+restore masked positions across optimizer stages, including with relaxed
+endpoints.</p>
+<p>To fix atoms directly, add the mask before running:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fixed</span> <span class="o">=</span> <span class="n">neb_band</span><span class="o">.</span><span class="n">atomic_numbers</span> <span class="o">&gt;</span> <span class="mi">1</span>  <span class="c1"># one Boolean per node</span>
+<span class="n">per_graph</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">fixed</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">neb_band</span><span class="o">.</span><span class="n">num_nodes_list</span><span class="p">))</span>
+<span class="n">neb_band</span><span class="o">.</span><span class="n">add_key</span><span class="p">(</span><span class="s2">&quot;neb_fixed_node_mask&quot;</span><span class="p">,</span> <span class="n">per_graph</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">&quot;node&quot;</span><span class="p">)</span>
+<span class="n">neb_band</span> <span class="o">=</span> <span class="n">NEB</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">neb_band</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The mask must be a Boolean <code class="docutils literal notranslate"><span class="pre">(num_nodes,)</span></code> tensor on the batch’s device. The hook
+updates it in place, and retained paths carry it through membership changes.
+With a sampler or pipeline neighbors, path-indexed constraints such as
+<code class="docutils literal notranslate"><span class="pre">fixed_atom_indices</span></code> are rejected. Use a mask carried by each incoming path.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ClimbingImageConfig.mode=&quot;after_regular&quot;</span></code> runs regular NEB to
 <code class="docutils literal notranslate"><span class="pre">regular_fmax</span></code> (or <code class="docutils literal notranslate"><span class="pre">fmax</span></code> if unset) before promoting the highest-energy
 interior image to a climbing image and continuing to <code class="docutils literal notranslate"><span class="pre">fmax</span></code>;
@@ -708,6 +720,55 @@ training and fine-tuning specs.</p>
 <p>NEB appends <code class="docutils literal notranslate"><span class="pre">build_hooks()</span></code> after its neighbor and path hooks. Subclasses can override
 <code class="docutils literal notranslate"><span class="pre">build_hooks()</span></code> to customize these additional hooks without replacing NEB’s
 engine construction.</p>
+<section id="streaming-prepared-paths">
+<h3>Streaming prepared paths<a class="headerlink" href="#streaming-prepared-paths" title="Link to this heading">#</a></h3>
+<p>Pass a sampler to <code class="docutils literal notranslate"><span class="pre">run()</span></code> to optimize a dataset of complete paths on one device.
+Each dataset item returns <code class="docutils literal notranslate"><span class="pre">(path_batch,</span> <span class="pre">metadata)</span></code> with one group, at least
+three ordered images, and the optimizer’s required inputs. Prepare
+interpolation, optional IDPP refinement, and any constraint mask before
+sampling. The dataset also supplies
+<code class="docutils literal notranslate"><span class="pre">get_metadata(index)</span> <span class="pre">-&gt;</span> <span class="pre">(total_atoms,</span> <span class="pre">total_edges)</span></code> per path.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics</span><span class="w"> </span><span class="kn">import</span> <span class="n">HostMemory</span><span class="p">,</span> <span class="n">SizeAwareSampler</span>
+
+<span class="n">sampler</span> <span class="o">=</span> <span class="n">SizeAwareSampler</span><span class="p">(</span>
+    <span class="n">prepared_dataset</span><span class="p">,</span>
+    <span class="n">by_group</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">max_atoms</span><span class="o">=</span><span class="mi">10_000</span><span class="p">,</span>
+    <span class="n">max_batch_size</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>  <span class="c1"># complete paths per batch</span>
+<span class="p">)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">HostMemory</span><span class="p">(</span><span class="n">capacity</span><span class="o">=</span><span class="mi">10_000</span><span class="p">)</span>  <span class="c1"># counts images, not paths</span>
+<span class="n">neb</span> <span class="o">=</span> <span class="n">NEB</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">fmax</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">n_steps</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="n">remaining</span> <span class="o">=</span> <span class="n">neb</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">sampler</span><span class="o">=</span><span class="n">sampler</span><span class="p">,</span> <span class="n">sinks</span><span class="o">=</span><span class="p">[</span><span class="n">results</span><span class="p">])</span>
+<span class="n">relaxed_paths</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>As paths graduate, the engine writes complete paths to the sinks and fills the
+freed path, atom, and edge budgets with new paths. Retained paths keep optimizer
+history, constraints, and fixed climbing-image choices. Arriving paths start
+with fresh optimizer state. As with ungrouped sampling, bookkeeping such as
+<code class="docutils literal notranslate"><span class="pre">status</span></code> or stage counters carried by a dataset path is kept, so paths reused
+from an earlier run should carry only positions and model inputs (see the IDPP
+example above). <code class="docutils literal notranslate"><span class="pre">group_id</span></code> identifies each dataset path and <code class="docutils literal notranslate"><span class="pre">system_id</span></code>
+identifies each image. Local group labels are rebased as the working batch and
+result sinks change.</p>
+<p><code class="docutils literal notranslate"><span class="pre">run()</span></code> takes either a batch or a sampler, and <code class="docutils literal notranslate"><span class="pre">sinks</span></code> only with a sampler.
+<code class="docutils literal notranslate"><span class="pre">refill_frequency</span></code> (default 10) sets the steps between refill checks and is
+serialized with the strategy. Each check waits on the GPU, and each refill
+rebuilds the batch, optimizer state, and path hooks. Larger values amortize this
+cost, while a converged path keeps its slot, and its model evaluations, until
+the next check. A streaming run builds a fresh engine even when
+<code class="docutils literal notranslate"><span class="pre">cache_engine=True</span></code>. It returns <code class="docutils literal notranslate"><span class="pre">None</span></code> after every path has graduated. The
+strategy’s <code class="docutils literal notranslate"><span class="pre">n_steps</span></code> remains a global step limit. If that limit stops the run,
+the remaining batch is returned and the sampler may still contain unconsumed
+paths. Use climbing stage budgets for per-path limits. A path that cannot fit an
+empty active batch raises an error.</p>
+<p>Initial packing and refill both follow the sampler’s limits.
+<code class="docutils literal notranslate"><span class="pre">neb.run(sampler=sampler,</span> <span class="pre">sinks=[results])</span></code> automatically registers the
+<code class="docutils literal notranslate"><span class="pre">neb_fixed_node_mask</span></code> default before packing. If you call
+<code class="docutils literal notranslate"><span class="pre">sampler.build_initial_batch()</span></code> separately, first configure the sampler with
+<code class="docutils literal notranslate"><span class="pre">field_defaults={&quot;neb_fixed_node_mask&quot;:</span> <span class="pre">(&quot;node&quot;,</span> <span class="pre">False)}</span></code> so mixed paths keep
+their fixed-atom constraints.</p>
+</section>
 <section id="neb-methods">
 <h3>NEB methods<a class="headerlink" href="#neb-methods" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">method=&quot;improved_tangent&quot;</span></code> (the default and only named method)
@@ -929,10 +990,9 @@ read its results via <code class="docutils literal notranslate"><span class="pre
 <li><p><strong><a class="reference internal" href="../modules/dynamics/_generated/nvalchemi.dynamics.mep.hooks.NEBForceHook.html#nvalchemi.dynamics.mep.hooks.NEBForceHook" title="nvalchemi.dynamics.mep.hooks.NEBForceHook"><code class="xref py py-class docutils literal notranslate"><span class="pre">NEBForceHook</span></code></a></strong>: the
 core hook. It computes the local tangent and replaces <code class="docutils literal notranslate"><span class="pre">batch.forces</span></code> with the
 spring + perpendicular-physical-force NEB update, saving the raw model
-force to <code class="docutils literal notranslate"><span class="pre">batch.physical_forces</span></code>. When <code class="docutils literal notranslate"><span class="pre">endpoint_mode=&quot;fixed&quot;</span></code> or
-<code class="docutils literal notranslate"><span class="pre">fixed_atom_indices</span></code> is set, it populates <code class="docutils literal notranslate"><span class="pre">neb_fixed_node_mask</span></code> (present
-on every batch) with the constrained atoms and zeroes their forces. The mask
-alone does not keep their positions fixed during optimizer updates.</p></li>
+force to <code class="docutils literal notranslate"><span class="pre">batch.physical_forces</span></code>. It uses <code class="docutils literal notranslate"><span class="pre">neb_fixed_node_mask</span></code> directly,
+creating it if absent, and marks fixed endpoints in place. The mask alone
+does not keep positions fixed during optimizer updates.</p></li>
 <li><p><strong><a class="reference internal" href="../modules/dynamics/generated/nvalchemi.dynamics.hooks.FreezeAtomsHook.html#nvalchemi.dynamics.hooks.FreezeAtomsHook" title="nvalchemi.dynamics.hooks.FreezeAtomsHook"><code class="xref py py-class docutils literal notranslate"><span class="pre">FreezeAtomsHook</span></code></a></strong> (optional, needed
 whenever step 3 produces a fixed-atom mask): a general-purpose,
 non-NEB-specific hook (<code class="docutils literal notranslate"><span class="pre">nvalchemi.dynamics.hooks</span></code>) that zeroes forces and
@@ -950,6 +1010,14 @@ callbacks and writes per-path rows to CSV. This is how <code class="docutils lit
 share the same <code class="docutils literal notranslate"><span class="pre">frequency</span></code>/<code class="docutils literal notranslate"><span class="pre">diagnostics_frequency</span></code> so the CSV rows line up
 with the diagnostics they log.</p></li>
 </ol>
+<p>At <code class="docutils literal notranslate"><span class="pre">ON_ADMISSION</span></code>, these hooks use <code class="docutils literal notranslate"><span class="pre">ctx.previous_graph_indices</span></code> to keep
+retained paths’ fixed climbing images, admission-time spring constants, and
+constraints. Arriving paths start fresh, and without a mapping the whole batch
+starts fresh. Dynamic climbing selection and springs set to refresh at
+<code class="docutils literal notranslate"><span class="pre">AFTER_COMPUTE</span></code> still update at each evaluation. Diagnostics reset at every
+admission. <code class="docutils literal notranslate"><span class="pre">PathDiagnosticsHook.get_diagnostics()</span></code> returns values cached at
+<code class="docutils literal notranslate"><span class="pre">AFTER_COMPUTE</span></code>, so a path shows NaN or -1 until its first evaluation after
+admission.</p>
 <p>The manual single-stage example logs at <code class="docutils literal notranslate"><span class="pre">AFTER_STEP</span></code>. The <code class="docutils literal notranslate"><span class="pre">NEB</span></code> strategy
 logs at <code class="docutils literal notranslate"><span class="pre">ON_GRADUATE</span></code> so scheduled rows see status after stage-budget
 transitions. Both retain the configured frequency. Finishing between logging
@@ -1059,6 +1127,7 @@ execution loop and <code class="docutils literal notranslate"><span class="pre">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#building-the-initial-path">Building the initial path</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-high-level-neb-strategy">The high-level <code class="docutils literal notranslate"><span class="pre">NEB</span></code> strategy</a><ul class="visible nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#streaming-prepared-paths">Streaming prepared paths</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#neb-methods">NEB methods</a></li>
 </ul>
 </li>

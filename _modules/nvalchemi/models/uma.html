@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.models.uma &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.models.uma &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/models/uma';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -474,12 +475,16 @@ document.write(`
 <span class="sd">(``compile: bool``), not a ``torch.compile(model)`` call. Reach it</span>
 <span class="sd">through :meth:`from_checkpoint`&#39;s ``inference_settings`` argument:</span>
 
-<span class="sd">* ``inference_settings=&quot;default&quot;`` — fairchem 2.22&#39;s compiled, merged-MoLE</span>
-<span class="sd">  FP32 preset for fixed-composition inference.</span>
+<span class="sd">* ``inference_settings=&quot;default&quot;`` requests compiled FP32 inference with</span>
+<span class="sd">  merged MoLE weights. The wrapper uses FairChem&#39;s ``&quot;high-precision&quot;``</span>
+<span class="sd">  preset when available. FairChem may fall back to unmerged, uncompiled</span>
+<span class="sd">  execution if composition, task, charge, or spin varies within a batch</span>
+<span class="sd">  or across evaluations.</span>
 <span class="sd">* ``inference_settings=&quot;batch&quot;`` — eager, unmerged inference for changing</span>
 <span class="sd">  batch composition.</span>
 <span class="sd">* ``inference_settings=&quot;turbo&quot;`` — the compiled, merged preset with TF32</span>
-<span class="sd">  enabled for more speed at slightly lower precision.</span>
+<span class="sd">  enabled for more speed at slightly lower precision. The wrapper uses</span>
+<span class="sd">  fairchem&#39;s ``&quot;multigpu&quot;`` preset when ``&quot;turbo&quot;`` is unavailable.</span>
 <span class="sd">* For reproducible controls, pass an ``InferenceSettings`` instance::</span>
 
 <span class="sd">      from fairchem.core.units.mlip_unit.api.inference import (</span>
@@ -1421,8 +1426,8 @@ document.write(`
 <span class="sd">        device : str | torch.device</span>
 <span class="sd">            Target device for inference. Defaults to ``&quot;cpu&quot;``.</span>
 <span class="sd">        inference_settings : InferenceSettings | str</span>
-<span class="sd">            fairchem inference configuration. Either a preset name</span>
-<span class="sd">            (``&quot;default&quot;``, ``&quot;batch&quot;``, or ``&quot;turbo&quot;``) or a</span>
+<span class="sd">            fairchem inference configuration. Either a preset name such as</span>
+<span class="sd">            ``&quot;default&quot;``, ``&quot;batch&quot;``, or ``&quot;turbo&quot;``, or a</span>
 <span class="sd">            ``fairchem.core.units.mlip_unit.api.inference.InferenceSettings``</span>
 <span class="sd">            instance. ``torch.compile`` is reached through this argument</span>
 <span class="sd">            — see the module docstring&#39;s *torch.compile* section.</span>
@@ -1456,14 +1461,24 @@ document.write(`
 
         <span class="kn">from</span><span class="w"> </span><span class="nn">fairchem.core.calculate</span><span class="w"> </span><span class="kn">import</span> <span class="n">pretrained_mlip</span>  <span class="c1"># noqa: PLC0415</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">fairchem.core.units.mlip_unit</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_predict_unit</span>  <span class="c1"># noqa: PLC0415</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">fairchem.core.units.mlip_unit.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">inference</span>  <span class="c1"># noqa: PLC0415</span>
+
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">inference_settings</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">presets</span> <span class="o">=</span> <span class="n">inference</span><span class="o">.</span><span class="n">NAME_TO_INFERENCE_SETTING</span>
+            <span class="c1"># Preserve Toolkit&#39;s preset behavior after FairChem moved its</span>
+            <span class="c1"># FP32 fast path to high-precision and its TF32 path to multigpu.</span>
+            <span class="k">if</span> <span class="n">inference_settings</span> <span class="o">==</span> <span class="s2">&quot;default&quot;</span> <span class="ow">and</span> <span class="s2">&quot;high-precision&quot;</span> <span class="ow">in</span> <span class="n">presets</span><span class="p">:</span>
+                <span class="n">inference_settings</span> <span class="o">=</span> <span class="s2">&quot;high-precision&quot;</span>
+            <span class="k">elif</span> <span class="p">(</span>
+                <span class="n">inference_settings</span> <span class="o">==</span> <span class="s2">&quot;turbo&quot;</span>
+                <span class="ow">and</span> <span class="s2">&quot;turbo&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">presets</span>
+                <span class="ow">and</span> <span class="s2">&quot;multigpu&quot;</span> <span class="ow">in</span> <span class="n">presets</span>
+            <span class="p">):</span>
+                <span class="n">inference_settings</span> <span class="o">=</span> <span class="s2">&quot;multigpu&quot;</span>
 
         <span class="k">if</span> <span class="n">task_name</span> <span class="o">==</span> <span class="s2">&quot;omol&quot;</span><span class="p">:</span>
-            <span class="kn">from</span><span class="w"> </span><span class="nn">fairchem.core.units.mlip_unit.api.inference</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>  <span class="c1"># noqa: PLC0415</span>
-                <span class="n">guess_inference_settings</span><span class="p">,</span>
-            <span class="p">)</span>
-
             <span class="n">settings</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">guess_inference_settings</span><span class="p">(</span><span class="n">inference_settings</span><span class="p">)</span>
+                <span class="n">inference</span><span class="o">.</span><span class="n">guess_inference_settings</span><span class="p">(</span><span class="n">inference_settings</span><span class="p">)</span>
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">inference_settings</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
                 <span class="k">else</span> <span class="n">inference_settings</span>
             <span class="p">)</span>

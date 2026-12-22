@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.dynamics.sampler &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.sampler &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/dynamics/sampler';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -434,14 +435,19 @@ document.write(`
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">deque</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterator</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">TypeAlias</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">torch.utils.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sampler</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data.atomic_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">AtomicData</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data.batch</span><span class="w"> </span><span class="kn">import</span> <span class="n">Batch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data.batch</span><span class="w"> </span><span class="kn">import</span> <span class="n">_KEYS_LEVELS</span><span class="p">,</span> <span class="n">_LEVEL_ALIASES</span><span class="p">,</span> <span class="n">Batch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data.level_storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">effective_dtype</span>
+
+<span class="n">FieldDefault</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">[</span>
+    <span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">],</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]</span>
+<span class="p">]</span>
 
 
 <div class="viewcode-block" id="SizeAwareSampler">
@@ -460,11 +466,17 @@ document.write(`
 <span class="sd">    The GPU memory heuristic is **best-effort** and **conservative**; users</span>
 <span class="sd">    who need tighter control should set ``max_atoms`` explicitly.</span>
 
+<span class="sd">    Samples are modified in place when loaded. The sampler stamps</span>
+<span class="sd">    ``system_id`` on every sample, ``group_id`` on grouped samples, and any</span>
+<span class="sd">    ``field_defaults``. Dataset items that are cached therefore keep these</span>
+<span class="sd">    fields.</span>
+
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    dataset : Any</span>
 <span class="sd">        Dataset with ``__len__``, ``__getitem__``, and ``get_metadata(idx)``</span>
 <span class="sd">        methods. ``get_metadata`` must return ``(num_atoms, num_edges)``.</span>
+<span class="sd">        In grouped mode, these counts cover the complete group.</span>
 <span class="sd">    max_atoms : int | None</span>
 <span class="sd">        Maximum total atoms across all samples in a batch. ``None`` disables</span>
 <span class="sd">        the atom count constraint (GPU memory estimate may still apply).</span>
@@ -473,8 +485,9 @@ document.write(`
 <span class="sd">        Maximum total edges across all samples in a batch. ``None`` disables</span>
 <span class="sd">        the edge count constraint.</span>
 <span class="sd">    max_batch_size : int | None</span>
-<span class="sd">        Maximum number of samples (graphs) in a batch. ``None`` disables the</span>
-<span class="sd">        graph-count constraint, letting ``max_atoms`` (and/or ``max_edges``)</span>
+<span class="sd">        Maximum number of dataset items in a batch: graphs by default, or</span>
+<span class="sd">        complete groups when ``by_group`` is True. ``None`` disables the</span>
+<span class="sd">        count constraint, letting ``max_atoms`` (and/or ``max_edges``)</span>
 <span class="sd">        alone control batch capacity. At least one of ``max_atoms`` or</span>
 <span class="sd">        ``max_batch_size`` must be set.</span>
 <span class="sd">    bin_width : int</span>
@@ -485,6 +498,26 @@ document.write(`
 <span class="sd">        Fraction of GPU memory to use when estimating atom capacity. Default</span>
 <span class="sd">        0.8 (80%), leaving 20% headroom for model parameters and CUDA context.</span>
 <span class="sd">        Only used when CUDA is available.</span>
+<span class="sd">    by_group : bool</span>
+<span class="sd">        Sample complete single-group batches instead of individual graphs. Each</span>
+<span class="sd">        item returns ``(batch, metadata)`` with exactly one group.</span>
+<span class="sd">        ``max_batch_size`` counts groups. Default False.</span>
+<span class="sd">    field_defaults : mapping, optional</span>
+<span class="sd">        Map missing fields to ``(level, scalar_or_callable)`` for node, edge,</span>
+<span class="sd">        or system levels. A scalar value is expanded to the sample&#39;s size.</span>
+<span class="sd">        Its Python type determines the dtype unless that sample&#39;s batch schema</span>
+<span class="sd">        already declares one. Use ``False``, not ``0``, for Boolean masks.</span>
+<span class="sd">        Grouped assembly keeps the first sample&#39;s dtype, so defaults should</span>
+<span class="sd">        match the dtype of supplied fields. For an explicit dtype or another</span>
+<span class="sd">        shape, pass a callable that takes ``(num_rows, device)`` and returns a</span>
+<span class="sd">        tensor. Defaults are added in place; existing values are preserved.</span>
+<span class="sd">        Grouped node and edge defaults require existing tensors at that level.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    field_defaults : dict</span>
+<span class="sd">        Optional-field defaults applied when loading samples. Consumers</span>
+<span class="sd">        can register defaults before the first sample is loaded.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
@@ -513,6 +546,9 @@ document.write(`
         <span class="n">bin_width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
         <span class="n">shuffle</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">max_gpu_memory_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">by_group</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">field_defaults</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">FieldDefault</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize the size-aware sampler.</span>
 
@@ -529,8 +565,9 @@ document.write(`
 <span class="sd">            Maximum total edges across all samples in a batch. ``None`` disables</span>
 <span class="sd">            the edge count constraint.</span>
 <span class="sd">        max_batch_size : int | None</span>
-<span class="sd">            Maximum number of samples (graphs) in a batch. ``None`` disables</span>
-<span class="sd">            the graph-count constraint. At least one of ``max_atoms`` or</span>
+<span class="sd">            Maximum number of dataset items in a batch: graphs by default, or</span>
+<span class="sd">            complete groups when ``by_group`` is True. ``None`` disables the</span>
+<span class="sd">            count constraint. At least one of ``max_atoms`` or</span>
 <span class="sd">            ``max_batch_size`` must be set.</span>
 <span class="sd">        bin_width : int</span>
 <span class="sd">            Atom-count bin width for grouping samples. Default 1.</span>
@@ -540,6 +577,21 @@ document.write(`
 <span class="sd">            Fraction of GPU memory to use when estimating atom capacity. Default</span>
 <span class="sd">            0.8 (80%), leaving 20% headroom for model parameters and CUDA context.</span>
 <span class="sd">            Only used when CUDA is available.</span>
+<span class="sd">        by_group : bool, optional</span>
+<span class="sd">            Sample complete single-group batches instead of AtomicData graphs.</span>
+<span class="sd">            Metadata contains total atom and edge counts across each group.</span>
+<span class="sd">            ``max_batch_size`` counts groups. Default False.</span>
+<span class="sd">        field_defaults : mapping, optional</span>
+<span class="sd">            Sample defaults mapping field names to ``(level, value)``.</span>
+<span class="sd">            Scalars are expanded on the sample device. Their Python type</span>
+<span class="sd">            determines the dtype unless that sample&#39;s batch schema declares</span>
+<span class="sd">            one. Use ``False`` for Boolean masks. Grouped assembly keeps the</span>
+<span class="sd">            first sample&#39;s dtype, so defaults should match supplied fields.</span>
+<span class="sd">            Callables accept ``(num_rows, device)`` and return a tensor with</span>
+<span class="sd">            an explicit dtype and shape. Only missing node, edge, and system</span>
+<span class="sd">            fields are added.</span>
+<span class="sd">            Grouped node and edge defaults require existing tensors at that</span>
+<span class="sd">            level. Default is no defaults.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
@@ -578,6 +630,9 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">_max_atoms</span> <span class="o">=</span> <span class="n">max_atoms</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_max_edges</span> <span class="o">=</span> <span class="n">max_edges</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_max_batch_size</span> <span class="o">=</span> <span class="n">max_batch_size</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">by_group</span> <span class="o">=</span> <span class="n">by_group</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">field_defaults</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">FieldDefault</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">field_defaults</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_load_sample</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_group</span> <span class="k">if</span> <span class="n">by_group</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_graph</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_bin_width</span> <span class="o">=</span> <span class="n">bin_width</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_shuffle</span> <span class="o">=</span> <span class="n">shuffle</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_max_gpu_memory_fraction</span> <span class="o">=</span> <span class="n">max_gpu_memory_fraction</span>
@@ -671,16 +726,142 @@ document.write(`
 
         <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">available_for_data</span> <span class="o">//</span> <span class="n">bytes_per_atom</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_graph</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AtomicData</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Load and identify one ordinary graph.&quot;&quot;&quot;</span>
+        <span class="n">data</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dataset</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_apply_field_defaults</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">add_system_property</span><span class="p">(</span>
+            <span class="s2">&quot;system_id&quot;</span><span class="p">,</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span>
+                <span class="p">[[</span><span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">device</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">return</span> <span class="n">data</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_group</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Batch</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Load and identify one complete group.&quot;&quot;&quot;</span>
+        <span class="n">data</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dataset</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Batch</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Grouped dataset items must be Batch objects&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">data</span> <span class="ow">or</span> <span class="n">data</span><span class="o">.</span><span class="n">group_layout</span><span class="o">.</span><span class="n">num_groups</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Grouped dataset items must contain exactly one group&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_apply_field_defaults</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">add_key</span><span class="p">(</span>
+            <span class="s2">&quot;group_id&quot;</span><span class="p">,</span>
+            <span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="n">index</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">device</span><span class="p">)]</span>
+            <span class="o">*</span> <span class="n">data</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">,</span>
+            <span class="n">level</span><span class="o">=</span><span class="s2">&quot;system&quot;</span><span class="p">,</span>
+            <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">add_key</span><span class="p">(</span>
+            <span class="s2">&quot;system_id&quot;</span><span class="p">,</span>
+            <span class="p">[</span>
+                <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="n">i</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span> <span class="o">+</span> <span class="n">data</span><span class="o">.</span><span class="n">num_graphs</span>
+                <span class="p">)</span>
+            <span class="p">],</span>
+            <span class="n">level</span><span class="o">=</span><span class="s2">&quot;system&quot;</span><span class="p">,</span>
+            <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span> <span class="o">+=</span> <span class="n">data</span><span class="o">.</span><span class="n">num_graphs</span>
+        <span class="k">return</span> <span class="n">data</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_apply_field_defaults</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">AtomicData</span> <span class="o">|</span> <span class="n">Batch</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Add missing optional built-in fields to a sample before packing.&quot;&quot;&quot;</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="p">(</span><span class="n">level</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">field_defaults</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">level_name</span> <span class="o">=</span> <span class="n">_LEVEL_ALIASES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">level</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">level_name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;Unknown field default level &#39;</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">&#39;; &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;expected one of </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">_LEVEL_ALIASES</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+                <span class="p">)</span>
+            <span class="c1"># Active counts exclude any spare buffer capacity.</span>
+            <span class="n">counts</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">&quot;atoms&quot;</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">num_nodes</span><span class="p">,</span>
+                <span class="s2">&quot;edges&quot;</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">num_edges</span><span class="p">,</span>
+                <span class="s2">&quot;system&quot;</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">num_graphs</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Batch</span><span class="p">)</span> <span class="k">else</span> <span class="mi">1</span><span class="p">,</span>
+            <span class="p">}</span>
+            <span class="n">num_rows</span> <span class="o">=</span> <span class="n">counts</span><span class="p">[</span><span class="n">level_name</span><span class="p">]</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Batch</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">data</span><span class="o">.</span><span class="n">level_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">level_name</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;Field defaults require existing tensors at level &#39;</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">&#39;&quot;</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">default</span><span class="p">):</span>
+                <span class="n">values</span> <span class="o">=</span> <span class="n">default</span><span class="p">(</span><span class="n">num_rows</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># System fields are stored as (num_graphs, 1) payloads.</span>
+                <span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">num_rows</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">level_name</span> <span class="o">==</span> <span class="s2">&quot;system&quot;</span> <span class="k">else</span> <span class="p">(</span><span class="n">num_rows</span><span class="p">,)</span>
+                <span class="c1"># A field already declared on a batch keeps its declared dtype.</span>
+                <span class="n">dtype</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Batch</span><span class="p">):</span>
+                    <span class="n">declared</span> <span class="o">=</span> <span class="n">effective_dtype</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get_level_schema</span><span class="p">()</span><span class="o">.</span><span class="n">dtypes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+                    <span class="n">dtype</span> <span class="o">=</span> <span class="n">declared</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+                <span class="n">values</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">default</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Batch</span><span class="p">):</span>
+                <span class="n">schema</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get_level_schema</span><span class="p">()</span>
+                <span class="n">schema</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">level_name</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">values</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+                <span class="n">data</span><span class="o">.</span><span class="n">extend_level_schema</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+                <span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
+                <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">keys</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">data</span><span class="o">.</span><span class="n">keys</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">_KEYS_LEVELS</span><span class="p">[</span><span class="n">level_name</span><span class="p">],</span> <span class="nb">set</span><span class="p">())</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">add_property</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="s2">&quot;atoms&quot;</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">add_node_property</span><span class="p">,</span>
+                    <span class="s2">&quot;edges&quot;</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">add_edge_property</span><span class="p">,</span>
+                    <span class="s2">&quot;system&quot;</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">add_system_property</span><span class="p">,</span>
+                <span class="p">}[</span><span class="n">level_name</span><span class="p">]</span>
+                <span class="n">add_property</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+
+<div class="viewcode-block" id="SizeAwareSampler.assemble_samples">
+<a class="viewcode-back" href="../../../modules/dynamics/_generated/nvalchemi.dynamics.SizeAwareSampler.html#nvalchemi.dynamics.SizeAwareSampler.assemble_samples">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">assemble_samples</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AtomicData</span><span class="p">]</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">Batch</span><span class="p">],</span>
+        <span class="n">device</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Batch</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Assemble samples using the sampler&#39;s graph or grouped mode.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        samples : list[AtomicData] | list[Batch]</span>
+<span class="sd">            Nonempty list of graphs, or single-group batches when</span>
+<span class="sd">            ``self.by_group`` is True. Group labels are rebased across samples.</span>
+<span class="sd">        device : torch.device | str</span>
+<span class="sd">            Device for the assembled batch.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Batch</span>
+<span class="sd">            Combined samples on the requested device.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_group</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_assemble_groups</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Batch</span><span class="o">.</span><span class="n">from_data_list</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span></div>
+
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_assemble_groups</span><span class="p">(</span><span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Batch</span><span class="p">],</span> <span class="n">device</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Batch</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Concatenate complete grouped batches and build their final layout once.&quot;&quot;&quot;</span>
+        <span class="n">batch</span> <span class="o">=</span> <span class="n">Batch</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+        <span class="n">batch</span><span class="o">.</span><span class="n">group_layout</span>
+        <span class="k">return</span> <span class="n">batch</span>
+
 <div class="viewcode-block" id="SizeAwareSampler.build_initial_batch">
 <a class="viewcode-back" href="../../../modules/dynamics/_generated/nvalchemi.dynamics.SizeAwareSampler.html#nvalchemi.dynamics.SizeAwareSampler.build_initial_batch">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">build_initial_batch</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Batch</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Build an initial batch using diverse round-robin bin packing.</span>
 
-<span class="sd">        Cycles across size bins in round-robin fashion, taking one sample</span>
-<span class="sd">        per bin per round, until capacity constraints are reached.  This</span>
-<span class="sd">        produces a diverse mix of system sizes so that when systems</span>
-<span class="sd">        converge and graduate, the freed atom budget can accommodate</span>
-<span class="sd">        replacement systems of any size.</span>
+<span class="sd">        Cycles across atom-count bins in round-robin fashion, selecting at</span>
+<span class="sd">        most one fitting dataset item per bin per round, until budgets are</span>
+<span class="sd">        full or no remaining item fits. Each item is one graph by default,</span>
+<span class="sd">        or one complete group of graphs when ``self.by_group`` is True.</span>
+
+<span class="sd">        In grouped mode, binning and atom/edge budgets use totals across the</span>
+<span class="sd">        entire group. ``max_batch_size`` counts selected groups.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -706,7 +887,7 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">_max_batch_size</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_max_batch_size</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="s2">&quot;inf&quot;</span><span class="p">)</span>
         <span class="p">)</span>
 
-        <span class="n">data_list</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AtomicData</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">data_list</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AtomicData</span> <span class="o">|</span> <span class="n">Batch</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">total_atoms</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="n">total_edges</span> <span class="o">=</span> <span class="mi">0</span>
 
@@ -744,15 +925,8 @@ document.write(`
                         <span class="ow">and</span> <span class="n">total_edges</span> <span class="o">+</span> <span class="n">num_edges</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_max_edges</span>
                     <span class="p">):</span>
                         <span class="k">continue</span>
-
                     <span class="c1"># Sample fits — load it.</span>
-                    <span class="n">data</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dataset</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
-                    <span class="n">data</span><span class="o">.</span><span class="n">add_system_property</span><span class="p">(</span>
-                        <span class="s2">&quot;system_id&quot;</span><span class="p">,</span>
-                        <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">),</span>
-                    <span class="p">)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span> <span class="o">+=</span> <span class="mi">1</span>
-                    <span class="n">data_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+                    <span class="n">data_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_load_sample</span><span class="p">(</span><span class="n">idx</span><span class="p">))</span>
                     <span class="n">total_atoms</span> <span class="o">+=</span> <span class="n">num_atoms</span>
                     <span class="n">total_edges</span> <span class="o">+=</span> <span class="n">num_edges</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_consumed</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
@@ -774,7 +948,7 @@ document.write(`
             <span class="p">)</span>
 
         <span class="c1"># Create batch</span>
-        <span class="n">batch</span> <span class="o">=</span> <span class="n">Batch</span><span class="o">.</span><span class="n">from_data_list</span><span class="p">(</span><span class="n">data_list</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">data_list</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+        <span class="n">batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">assemble_samples</span><span class="p">(</span><span class="n">data_list</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">data_list</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
 
         <span class="c1"># Initialize status attribute</span>
         <span class="n">batch</span><span class="p">[</span><span class="s2">&quot;status&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
@@ -792,6 +966,10 @@ document.write(`
 <span class="sd">        Searches for an unconsumed sample with at most ``num_atoms`` atoms and</span>
 <span class="sd">        ``num_edges`` edges, starting from the target bin and progressively</span>
 <span class="sd">        searching smaller bins.</span>
+
+<span class="sd">        This method supports individual graphs only. When ``self.by_group``</span>
+<span class="sd">        is True, use :meth:`request_replacements_budget`, which fits complete</span>
+<span class="sd">        groups within atom, edge, and count budgets.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -827,12 +1005,7 @@ document.write(`
                 <span class="c1"># Check if candidate fits in the slot</span>
                 <span class="k">if</span> <span class="n">cand_atoms</span> <span class="o">&lt;=</span> <span class="n">num_atoms</span> <span class="ow">and</span> <span class="n">cand_edges</span> <span class="o">&lt;=</span> <span class="n">num_edges</span><span class="p">:</span>
                     <span class="c1"># Found a match, load and mark consumed</span>
-                    <span class="n">data</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dataset</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
-                    <span class="n">data</span><span class="o">.</span><span class="n">add_system_property</span><span class="p">(</span>
-                        <span class="s2">&quot;system_id&quot;</span><span class="p">,</span>
-                        <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">),</span>
-                    <span class="p">)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span> <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_graph</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_consumed</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
                     <span class="k">return</span> <span class="n">data</span>
 
@@ -846,7 +1019,7 @@ document.write(`
         <span class="n">atom_budget</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">edge_budget</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">max_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">AtomicData</span><span class="p">]:</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">AtomicData</span> <span class="o">|</span> <span class="n">Batch</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Request replacement samples that fit within a total atom/edge budget.</span>
 
 <span class="sd">        Searches bins from **largest to smallest** to maximize diversity —</span>
@@ -861,15 +1034,17 @@ document.write(`
 <span class="sd">        edge_budget : int | None</span>
 <span class="sd">            Total edges available for replacements.  ``None`` = unconstrained.</span>
 <span class="sd">        max_count : int | None</span>
-<span class="sd">            Maximum number of replacement samples.  ``None`` = unconstrained.</span>
+<span class="sd">            Maximum number of replacement samples: graphs by default, or</span>
+<span class="sd">            complete groups when ``self.by_group`` is True. ``None`` disables</span>
+<span class="sd">            the count constraint.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        list[AtomicData]</span>
+<span class="sd">        list[AtomicData | Batch]</span>
 <span class="sd">            Replacement samples (may be empty if nothing fits or sampler</span>
 <span class="sd">            is exhausted).</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">results</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AtomicData</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">results</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AtomicData</span> <span class="o">|</span> <span class="n">Batch</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">remaining_atoms</span> <span class="o">=</span> <span class="n">atom_budget</span>
         <span class="n">remaining_edges</span> <span class="o">=</span> <span class="n">edge_budget</span>
 
@@ -897,14 +1072,8 @@ document.write(`
                     <span class="k">continue</span>
 
                 <span class="c1"># Fits — load and consume.</span>
-                <span class="n">data</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dataset</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
-                <span class="n">data</span><span class="o">.</span><span class="n">add_system_property</span><span class="p">(</span>
-                    <span class="s2">&quot;system_id&quot;</span><span class="p">,</span>
-                    <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">),</span>
-                <span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_load_sample</span><span class="p">(</span><span class="n">idx</span><span class="p">))</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_consumed</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
-                <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 
                 <span class="k">if</span> <span class="n">remaining_atoms</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">remaining_atoms</span> <span class="o">-=</span> <span class="n">cand_atoms</span>
@@ -926,7 +1095,7 @@ document.write(`
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">max_batch_size</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Maximum number of systems per batch (user-specified constraint).&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Maximum graphs, or groups when ``by_group``, per batch (user-specified constraint).&quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_max_batch_size</span>
 
     <span class="nd">@property</span>
@@ -981,6 +1150,10 @@ document.write(`
 <span class="sd">        checking is fully vectorized on GPU. M scalar ``item()`` calls remain</span>
 <span class="sd">        (unavoidable: Python dataset indexing requires CPU integers).</span>
 
+<span class="sd">        This method supports individual graphs only. When ``self.by_group``</span>
+<span class="sd">        is True, use :meth:`request_replacements_budget`, which fits complete</span>
+<span class="sd">        groups within atom, edge, and count budgets.</span>
+
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        node_counts : torch.Tensor</span>
@@ -1027,16 +1200,12 @@ document.write(`
 
             <span class="c1"># ONE item() per slot — unavoidable to index into the Python dataset</span>
             <span class="n">chosen_idx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">())</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_graph</span><span class="p">(</span><span class="n">chosen_idx</span><span class="p">)</span>
             <span class="n">available</span><span class="p">[</span><span class="n">chosen_idx</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_consumed_mask</span><span class="p">[</span><span class="n">chosen_idx</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="c1"># Sync CPU _consumed set for exhausted() and __len__ correctness</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_consumed</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">chosen_idx</span><span class="p">)</span>
 
-            <span class="n">data</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dataset</span><span class="p">[</span><span class="n">chosen_idx</span><span class="p">]</span>
-            <span class="n">data</span><span class="o">.</span><span class="n">add_system_property</span><span class="p">(</span>
-                <span class="s2">&quot;system_id&quot;</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_next_system_id</span> <span class="o">+=</span> <span class="mi">1</span>
             <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 
         <span class="k">return</span> <span class="n">results</span></div>

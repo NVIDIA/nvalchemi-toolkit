@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Training strategy API &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Training strategy API &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/strategy';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.training.TrainingStrategy" href="generated/nvalchemi.training.TrainingStrategy.html" />
@@ -914,7 +915,7 @@ document.write(`
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">models</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dict[str,</span> <span class="pre">BaseModelMixin]</span></code></p></td>
-<td><p>Named models visible to <code class="docutils literal notranslate"><span class="pre">training_fn</span></code> and hooks. Single-model inputs are stored under <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code>; <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.ModuleDict.html#torch.nn.ModuleDict" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.nn.ModuleDict</span></code></a> inputs are accepted and normalized to a plain <code class="docutils literal notranslate"><span class="pre">dict</span></code>.</p></td>
+<td><p>Named models visible to <code class="docutils literal notranslate"><span class="pre">training_fn</span></code> and hooks. Single-model inputs are stored under <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code>; <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.ModuleDict.html#torch.nn.ModuleDict" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.nn.ModuleDict</span></code></a> inputs are accepted and normalized to a plain <code class="docutils literal notranslate"><span class="pre">dict</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">optimizer_configs</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dict[str,</span> <span class="pre">list[OptimizerConfig]]</span></code></p></td>
@@ -1094,7 +1095,7 @@ keyword arguments are runtime overrides forwarded to the strategy class’s
 <table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/nvalchemi.training.configure_dataloader.html#nvalchemi.training.configure_dataloader" title="nvalchemi.training.configure_dataloader"><code class="xref py py-obj docutils literal notranslate"><span class="pre">configure_dataloader</span></code></a></p></td>
-<td><p>Thin wrapper around <a class="reference external" href="https://docs.pytorch.org/docs/stable/data.html#torch.utils.data.DataLoader" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataLoader</span></code></a>.</p></td>
+<td><p>Thin wrapper around <a class="reference external" href="https://pytorch.org/docs/stable/utils/data.html#torch.utils.data.DataLoader" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataLoader</span></code></a>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/nvalchemi.training.configure_parallelism.html#nvalchemi.training.configure_parallelism" title="nvalchemi.training.configure_parallelism"><code class="xref py py-obj docutils literal notranslate"><span class="pre">configure_parallelism</span></code></a></p></td>
 <td><p>Configure model parallelism, preserving input shape.</p></td>
@@ -1126,7 +1127,7 @@ needs the model’s own surface, such as its <code class="docutils literal notra
 returns the module behind the wrapper, or the model itself when nothing wraps
 it. It recognizes a wrapper by the <code class="docutils literal notranslate"><span class="pre">module</span></code> attribute the wrapper publishes,
 not by its class, so a hand-rolled wrapper unwraps exactly as
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html#torch.nn.parallel.DistributedDataParallel" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DistributedDataParallel</span></code></a> does.</p>
+<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html#torch.nn.parallel.DistributedDataParallel" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DistributedDataParallel</span></code></a> does.</p>
 <table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/nvalchemi.training.unwrap_model.html#nvalchemi.training.unwrap_model" title="nvalchemi.training.unwrap_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unwrap_model</span></code></a></p></td>

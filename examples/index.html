@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Examples &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Examples &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'examples/index';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Basic Examples" href="basic/index.html" />
@@ -693,7 +694,8 @@ build.  To run them, use <code class="docutils literal notranslate"><span class=
 <p>A <a class="reference internal" href="../modules/dynamics/_generated/nvalchemi.dynamics.DistributedPipeline.html#nvalchemi.dynamics.DistributedPipeline" title="nvalchemi.dynamics.DistributedPipeline"><code class="xref py py-class docutils literal notranslate"><span class="pre">DistributedPipeline</span></code></a> maps GPU ranks to
 dynamics stages.  Systems flow between stages via fixed-size NCCL
 communication buffers:</p>
-digraph distributed_pipeline {
+<div class="graphviz"><object data="../_images/graphviz-fc85c0764ee524b37860ee7f9af1bfbc17d36a07.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph distributed_pipeline {
     rankdir=LR;
     node [shape=box, style=&quot;rounded,filled&quot;, fillcolor=&quot;#e8f4fd&quot; fontcolor=&quot;#111111&quot;,
           fontname=&quot;Helvetica&quot;, fontsize=11];
@@ -703,7 +705,8 @@ digraph distributed_pipeline {
     rank1 [label=&quot;Rank 1: Langevin\n(downstream + sink)&quot;];
 
     rank0 -&gt; rank1 [label=&quot;NCCL&quot;];
-}<p>Key concepts:</p>
+}</p></object></div>
+<p>Key concepts:</p>
 <ul class="simple">
 <li><p><strong>Upstream ranks</strong> (<code class="docutils literal notranslate"><span class="pre">prior_rank=None</span></code>): hold a
 <a class="reference internal" href="../modules/dynamics/_generated/nvalchemi.dynamics.SizeAwareSampler.html#nvalchemi.dynamics.SizeAwareSampler" title="nvalchemi.dynamics.SizeAwareSampler"><code class="xref py py-class docutils literal notranslate"><span class="pre">SizeAwareSampler</span></code></a> and push graduated
@@ -795,7 +798,7 @@ user change from example 03 is requesting <code class="docutils literal notransl
 <dt><strong>07 — 2-D-parallel dynamics: FIRE → NVT, each stage domain-decomposed</strong></dt><dd><p>The 2-D generalization of example 01: a FIRE relaxation →
 <a class="reference internal" href="../modules/dynamics/_generated/nvalchemi.dynamics.NVTLangevin.html#nvalchemi.dynamics.NVTLangevin" title="nvalchemi.dynamics.NVTLangevin"><code class="xref py py-class docutils literal notranslate"><span class="pre">NVTLangevin</span></code></a> MD pipeline where <em>each stage
 is itself domain-decomposed</em>.  A <code class="docutils literal notranslate"><span class="pre">(pipeline,</span> <span class="pre">domain)</span></code>
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/distributed.html#torch.distributed.device_mesh.DeviceMesh" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DeviceMesh</span></code></a> gives each stage a
+<a class="reference external" href="https://pytorch.org/docs/stable/distributed.html#torch.distributed.device_mesh.DeviceMesh" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DeviceMesh</span></code></a> gives each stage a
 whole domain sub-mesh row; a stage is just <code class="docutils literal notranslate"><span class="pre">DomainParallel(dynamics)</span></code>
 handed to <code class="docutils literal notranslate"><span class="pre">DistributedPipeline(stages,</span> <span class="pre">mesh=mesh)</span></code>.  <code class="docutils literal notranslate"><span class="pre">DomainParallel</span></code>
 overrides the pipeline’s communication seam so the group <em>lead</em> performs

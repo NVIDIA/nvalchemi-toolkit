@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.load_checkpoint &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.load_checkpoint &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.load_checkpoint';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.hooks.CheckpointHook" href="nvalchemi.training.hooks.CheckpointHook.html" />
@@ -889,7 +890,7 @@ optimizer.</p>
 <li><p><strong>root_folder</strong> (<em>Path</em><em> | </em><em>str</em>) – Root directory containing <code class="docutils literal notranslate"><span class="pre">manifest.json</span></code>.</p></li>
 <li><p><strong>checkpoint_index</strong> (<em>int</em>) – Index of the checkpoint to load. <code class="docutils literal notranslate"><span class="pre">-1</span></code> (default) loads the
 latest index recorded in the manifest.</p></li>
-<li><p><strong>map_location</strong> (<em>str</em><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>device</em></a><em> | </em><em>None</em>) – Forwarded to every <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.load.html#torch.load" title="(in PyTorch v2.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">torch.load()</span></code></a> call. When not <code class="docutils literal notranslate"><span class="pre">None</span></code>,
+<li><p><strong>map_location</strong> (<em>str</em><em> | </em><a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>device</em></a><em> | </em><em>None</em>) – Forwarded to every <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.load.html#torch.load" title="(in PyTorch v2.16)"><code class="xref py py-func docutils literal notranslate"><span class="pre">torch.load()</span></code></a> call. When not <code class="docutils literal notranslate"><span class="pre">None</span></code>,
 each loaded model is additionally moved via
 <code class="docutils literal notranslate"><span class="pre">model.to(map_location)</span></code>. Optimizers and schedulers have their
 state placed by <code class="docutils literal notranslate"><span class="pre">torch.load</span></code> alone (they lack a standard
@@ -918,7 +919,7 @@ saved strategy.</p></li>
 This mode restores model, optimizer, scheduler, runtime-counter, and
 checkpointable hook state into the live objects instead of rebuilding
 models from saved specs.</p></li>
-<li><p><strong>models</strong> (<a class="reference internal" href="../../generated/nvalchemi.models.base.BaseModelMixin.html#nvalchemi.models.base.BaseModelMixin" title="nvalchemi.models.base.BaseModelMixin"><em>BaseModelMixin</em></a><em> | </em><em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="../../generated/nvalchemi.models.base.BaseModelMixin.html#nvalchemi.models.base.BaseModelMixin" title="nvalchemi.models.base.BaseModelMixin"><em>BaseModelMixin</em></a><em>] </em><em>| </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.modules.container.ModuleDict.html#torch.nn.modules.container.ModuleDict" title="(in PyTorch v2.15)"><em>ModuleDict</em></a><em> | </em><em>None</em>) – Live models to restore the checkpoint’s weights into, in place of the
+<li><p><strong>models</strong> (<a class="reference internal" href="../../generated/nvalchemi.models.base.BaseModelMixin.html#nvalchemi.models.base.BaseModelMixin" title="nvalchemi.models.base.BaseModelMixin"><em>BaseModelMixin</em></a><em> | </em><em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="../../generated/nvalchemi.models.base.BaseModelMixin.html#nvalchemi.models.base.BaseModelMixin" title="nvalchemi.models.base.BaseModelMixin"><em>BaseModelMixin</em></a><em>] </em><em>| </em><a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.modules.container.ModuleDict.html#torch.nn.modules.container.ModuleDict" title="(in PyTorch v2.16)"><em>ModuleDict</em></a><em> | </em><em>None</em>) – Live models to restore the checkpoint’s weights into, in place of the
 ones the loader builds from the saved specs: a single model for a
 checkpoint whose one model is <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code>, or a mapping whose names
 are exactly <code class="docutils literal notranslate"><span class="pre">manifest.models</span></code>. Like <code class="docutils literal notranslate"><span class="pre">runtime_overrides</span></code>, accepted
@@ -950,7 +951,7 @@ returned.</p></li>
 <li><p><strong>KeyError</strong> – If any name in <code class="docutils literal notranslate"><span class="pre">model_names</span></code> does not appear in
     <code class="docutils literal notranslate"><span class="pre">manifest.models</span></code>.</p></li>
 <li><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">models</span></code> does not name exactly the models in <code class="docutils literal notranslate"><span class="pre">manifest.models</span></code>.</p></li>
-<li><p><strong>RuntimeError</strong> – If a model spec does not build an <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a>.</p></li>
+<li><p><strong>RuntimeError</strong> – If a model spec does not build an <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a>.</p></li>
 <li><p><strong>TypeError</strong> – If <code class="docutils literal notranslate"><span class="pre">runtime_overrides</span></code> or <code class="docutils literal notranslate"><span class="pre">models</span></code> are given but no strategy is
     rebuilt from metadata, or if a runtime override reaches a
     <code class="docutils literal notranslate"><span class="pre">from_spec_dict</span></code> that does not accept it.</p></li>

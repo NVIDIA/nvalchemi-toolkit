@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>ShardTensor: How Per-Atom Fields Flow Across Ranks &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>ShardTensor: How Per-Atom Fields Flow Across Ranks &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'userguide/distributed_shardtensor';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Bring Your Own Model: Authoring a Distribution Spec" href="distributed_byo.html" />
@@ -478,7 +479,7 @@ document.write(`
 — but without further machinery, every operation on those tensors
 would be a regular per-rank op with no knowledge of the partition.
 <code class="xref py py-class docutils literal notranslate"><span class="pre">ShardTensor</span></code> is the
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></a> subclass that carries the partition’s
+<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></a> subclass that carries the partition’s
 metadata along with the data, and routes select operations through
 distribution-aware handlers via PyTorch’s <code class="docutils literal notranslate"><span class="pre">__torch_function__</span></code>
 protocol.</p>
@@ -555,7 +556,8 @@ predicate <code class="docutils literal notranslate"><span class="pre">(func,</s
 first matching handler runs; if none match, the op falls back to
 the default <code class="docutils literal notranslate"><span class="pre">torch.Tensor.__torch_function__</span></code>.</p>
 <figure class="align-default" id="id1">
-digraph dispatch {
+<div class="graphviz"><object data="../_images/graphviz-e6590d652a07b50b51630399d14e031705875e90.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph dispatch {
     rankdir=TB
     fontname=&quot;Helvetica&quot;
     node [fontname=&quot;Helvetica&quot; fontsize=11 shape=box style=&quot;rounded,filled&quot;]
@@ -570,7 +572,8 @@ digraph dispatch {
     Op -&gt; Pred
     Pred -&gt; Handler [label=&quot;yes&quot;]
     Pred -&gt; Fallback [label=&quot;no&quot;]
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">Dispatch decision tree for an op called on a ShardTensor.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
@@ -600,7 +603,8 @@ op + predicate so multiple handlers can coexist for the same op
 <section id="halo-storage-in-detail">
 <h2>Halo storage in detail<a class="headerlink" href="#halo-storage-in-detail" title="Link to this heading">#</a></h2>
 <figure class="align-default" id="id2">
-digraph halo_storage {
+<div class="graphviz"><object data="../_images/graphviz-65240b0d676ce4a74d2d9ee78fe3ddd0774b130f.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph halo_storage {
     rankdir=LR
     fontname=&quot;Helvetica&quot;
     node [fontname=&quot;Helvetica&quot; fontsize=10 shape=box style=&quot;filled,rounded&quot;]
@@ -608,7 +612,8 @@ digraph halo_storage {
            fillcolor=&quot;#dce6f1&quot; fontcolor=&quot;#111111&quot;]
     rank1 [label=&quot;rank 1\\nowned: {3,4,5}\\nhalo: {1, 2}\\n(copies of rank 0's owned)&quot;
            fillcolor=&quot;#dce6f1&quot; fontcolor=&quot;#111111&quot;]
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">Halo-storage layout across two ranks for a 6-atom system.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>

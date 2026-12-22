@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.distillation.label_dataset &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.distillation.label_dataset &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.distillation.label_dataset';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.distillation.DistillationStrategy" href="nvalchemi.training.distillation.DistillationStrategy.html" />
@@ -891,7 +892,7 @@ the teacher fields, readable through the ordinary
 <li><p><strong>scorer</strong> (<a class="reference internal" href="nvalchemi.training.distillation.TeacherScorer.html#nvalchemi.training.distillation.TeacherScorer" title="nvalchemi.training.distillation.TeacherScorer"><em>TeacherScorer</em></a>) – Scorer producing the teacher signals for each chunk.</p></li>
 <li><p><strong>store</strong> (<em>StoreLike</em>) – Destination Zarr store: a path, a zarr store instance, or a dict.</p></li>
 <li><p><strong>batch_size</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of samples scored per forward pass. Default <code class="docutils literal notranslate"><span class="pre">32</span></code>.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> | </em><em>str</em><em> | </em><em>None</em><em>, </em><em>optional</em>) – Device to move each chunk to before scoring. Default <code class="docutils literal notranslate"><span class="pre">None</span></code>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em><em> | </em><em>None</em><em>, </em><em>optional</em>) – Device to move each chunk to before scoring. Default <code class="docutils literal notranslate"><span class="pre">None</span></code>
 (score on whatever device the dataset emits).</p></li>
 <li><p><strong>resume</strong> (<em>bool</em><em>, </em><em>optional</em>) – If <code class="docutils literal notranslate"><span class="pre">True</span></code> (default), an existing store is treated as a partial run:
 the first <code class="docutils literal notranslate"><span class="pre">len(store)</span></code> samples are skipped and labeling continues

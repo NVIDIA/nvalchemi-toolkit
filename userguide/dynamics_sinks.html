@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Data Sinks &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Data Sinks &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'userguide/dynamics_sinks';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Enhanced Sampling" href="enhanced_sampling.html" />
@@ -601,6 +602,16 @@ calculations.</p>
 survive the process, be shared across machines, or feed back into analysis.</p>
 </section>
 </section>
+<section id="grouped-batches">
+<h2>Grouped batches<a class="headerlink" href="#grouped-batches" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">HostMemory</span></code> and <code class="docutils literal notranslate"><span class="pre">ZarrData</span></code> also store grouped batches (batches with
+<code class="docutils literal notranslate"><span class="pre">group_idx</span></code>, see <a class="reference internal" href="../modules/generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.group_layout" title="nvalchemi.data.Batch.group_layout"><code class="xref py py-attr docutils literal notranslate"><span class="pre">group_layout</span></code></a>). Each group is
+kept whole, and <code class="docutils literal notranslate"><span class="pre">read()</span></code> returns a grouped batch whose group labels stay distinct
+across writes: two writes of two groups each read back as four groups. A mask
+passed to <code class="docutils literal notranslate"><span class="pre">write()</span></code> must select complete groups; a mask that splits a group
+raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. A sink holds either grouped or ungrouped data until
+<code class="docutils literal notranslate"><span class="pre">zero()</span></code> clears it.</p>
+</section>
 <section id="putting-it-together">
 <h2>Putting it together<a class="headerlink" href="#putting-it-together" title="Link to this heading">#</a></h2>
 <p>A typical dynamics setup combines multiple hooks and sinks to capture different
@@ -703,6 +714,7 @@ your workload.</p></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#configuring-compression">Configuring compression</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#grouped-batches">Grouped batches</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#putting-it-together">Putting it together</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See also</a></li>
 </ul>

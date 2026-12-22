@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.csp.RigidMoleculeASUBatch &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.csp.RigidMoleculeASUBatch &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.csp.RigidMoleculeASUBatch';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.csp.RigidMoleculeASUZarrWriter" href="nvalchemi.csp.RigidMoleculeASUZarrWriter.html" />
@@ -902,7 +903,7 @@ the ASU representation arrays.</p></li>
 <li><p><strong>z_prime</strong> (torch.Tensor, int32 <code class="docutils literal notranslate"><span class="pre">[P]</span></code>) – International space-group numbers, full-cell formula-unit counts
 (<code class="docutils literal notranslate"><span class="pre">Z</span></code>), and independently placed ASU formula-unit counts
 (<code class="docutils literal notranslate"><span class="pre">Z-prime</span></code>), respectively.</p></li>
-<li><p><strong>properties</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em><em>, </em><em>optional</em>) – One value per crystal structure, with leading dimension <code class="docutils literal notranslate"><span class="pre">P</span></code>, on the
+<li><p><strong>properties</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em><em>, </em><em>optional</em>) – One value per crystal structure, with leading dimension <code class="docutils literal notranslate"><span class="pre">P</span></code>, on the
 shared tensor device; trailing dimensions may vary by property. Names
 cannot collide with Toolkit or CSP output fields.</p></li>
 <li><p><strong>structure_ids</strong> (torch.Tensor, int64 <code class="docutils literal notranslate"><span class="pre">[P,</span> <span class="pre">2]</span></code>, optional) – <code class="docutils literal notranslate"><span class="pre">[run_id,</span> <span class="pre">structure_ordinal]</span></code> identifiers. When omitted, a random
@@ -1017,7 +1018,7 @@ An empty integer tensor returns a valid zero-structure ASU batch.</p>
 <dd><p>Return newly owned ASU representation and formula tensors on <code class="docutils literal notranslate"><span class="pre">device</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> or </em><em>str</em>) – Target device.</p>
+<dd class="field-odd"><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> or </em><em>str</em>) – Target device.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>An independent copy of the ASU fields, properties, and formula
@@ -1038,7 +1039,7 @@ input on the requested device.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>indices</strong> (torch.Tensor, int32 or int64 <code class="docutils literal notranslate"><span class="pre">[S]</span></code>, optional) – Ordered ASU row selection. Repeated indices produce repeated
 structures. <code class="docutils literal notranslate"><span class="pre">None</span></code> expands every ASU row.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> or </em><em>str</em><em>, </em><em>optional</em>) – Output device. Defaults to this ASU batch’s device.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> or </em><em>str</em><em>, </em><em>optional</em>) – Output device. Defaults to this ASU batch’s device.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

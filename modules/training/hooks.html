@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Training update hooks &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Training update hooks &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/hooks';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.training.hooks.DDPHook" href="generated/nvalchemi.training.hooks.DDPHook.html" />
@@ -914,7 +915,8 @@ step counter.</p>
 <p><code class="xref py py-class docutils literal notranslate"><span class="pre">TrainingStage</span></code> enumerates the eighteen
 hook-firing points within a training run:</p>
 <figure class="align-default" id="id2">
-digraph training_stages {
+<div class="graphviz"><object data="../../_images/graphviz-c2e0e287be781ec0c3ee6eea6ec319efa62e1282.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph training_stages {
     rankdir=TB
     compound=true
     node [fontsize=10 shape=box style=&quot;rounded,filled&quot; fillcolor=&quot;#1a1a1a&quot;]
@@ -970,7 +972,8 @@ digraph training_stages {
     BEFORE_TRAINING -&gt; BEFORE_EPOCH [lhead=cluster_epoch]
     AFTER_EPOCH -&gt; AFTER_TRAINING [ltail=cluster_epoch]
     AFTER_TRAINING -&gt; AFTER_VALIDATION [style=dashed label=&quot;if validate()&quot;]
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">TrainingStage hook firing points across a training run.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
@@ -1297,7 +1300,7 @@ pass.</p></td>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DO_BACKWARD</span></code></p></td>
 <td><p>Transform or replace <code class="docutils literal notranslate"><span class="pre">ctx.loss</span></code> before the orchestrator calls
 <code class="docutils literal notranslate"><span class="pre">backward()</span></code> once.</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">loss</span></code> must be a <a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></a>. <code class="docutils literal notranslate"><span class="pre">proceed</span></code> is ignored.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">loss</span></code> must be a <a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></a>. <code class="docutils literal notranslate"><span class="pre">proceed</span></code> is ignored.</p></td>
 <td><p>Do not call <code class="docutils literal notranslate"><span class="pre">backward()</span></code> directly. Return the loss tensor the next
 update hook should see. This is the stage for loss scaling and other
 loss-space transforms.</p></td>

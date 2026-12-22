@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.hooks.TorchProfilerHook &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.hooks.TorchProfilerHook &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.hooks.TorchProfilerHook';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.hooks.WrapPeriodicHook" href="nvalchemi.hooks.WrapPeriodicHook.html" />
@@ -896,7 +897,7 @@ runs, or whenever <code class="docutils literal notranslate"><span class="pre">r
 <code class="docutils literal notranslate"><span class="pre">output_dir</span> <span class="pre">/</span> <span class="pre">rank_&lt;global_rank&gt;</span></code>, and the optional
 <code class="docutils literal notranslate"><span class="pre">on_trace_ready_path</span></code> TensorBoard handler directory is rank-suffixed the
 same way. Activity selection accepts either
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/profiler.html#torch.profiler.ProfilerActivity" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProfilerActivity</span></code></a> values or the string aliases
+<a class="reference external" href="https://pytorch.org/docs/stable/profiler.html#torch.profiler.ProfilerActivity" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProfilerActivity</span></code></a> values or the string aliases
 <code class="docutils literal notranslate"><span class="pre">&quot;cpu&quot;</span></code> / <code class="docutils literal notranslate"><span class="pre">&quot;cuda&quot;</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> lets PhysicsNeMo pick CPU and CUDA when
 available.</p>
 <p class="rubric">Examples</p>
@@ -956,7 +957,7 @@ stages itself rather than binding to a single one.</p>
 
 <dl class="py attribute pydantic_field">
 <dt class="sig sig-object py" id="nvalchemi.hooks.TorchProfilerHook.activities">
-<span class="property"><span class="pre">field</span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">activities</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.pytorch.org/docs/stable/profiler.html#torch.profiler.ProfilerActivity" title="(in PyTorch v2.15)"><span class="pre">ProfilerActivity</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#nvalchemi.hooks.TorchProfilerHook.activities" title="Link to this definition">#</a></dt>
+<span class="property"><span class="pre">field</span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">activities</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://pytorch.org/docs/stable/profiler.html#torch.profiler.ProfilerActivity" title="(in PyTorch v2.16)"><span class="pre">ProfilerActivity</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#nvalchemi.hooks.TorchProfilerHook.activities" title="Link to this definition">#</a></dt>
 <dd><p>PyTorch profiler activities, or None to let PhysicsNeMo choose CPU and CUDA when available.</p>
 </dd></dl>
 

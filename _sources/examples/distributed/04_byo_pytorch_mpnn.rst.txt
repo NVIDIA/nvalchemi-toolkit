@@ -48,20 +48,28 @@ adapter mechanics, see ``docs/userguide/distributed_byo.md``.
 
 .. note::
 
-    Read-oriented. ``main()`` at the bottom is runnable; the sections
-    above are illustrative.
-
     To execute the walkthrough end-to-end (requires CUDA)::
 
         python examples/distributed/04_byo_pytorch_mpnn.py
 
-.. GENERATED FROM PYTHON SOURCE LINES 54-403
+.. GENERATED FROM PYTHON SOURCE LINES 51-406
+
+
+
+
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+      forward returned: energy=-310.1320 (shape (1,), dtype torch.float32)  |  forces shape=(1000, 3), ‖forces‖∞=0.5699
+    Run python examples/distributed/04_byo_pytorch_mpnn.py to validate across ranks and save the spec.
 
 
 
 
 
 
+|
 
 .. code-block:: Python
 
@@ -326,9 +334,8 @@ adapter mechanics, see ``docs/userguide/distributed_byo.md``.
     # 5. Persist the spec via MLIPSpec.save / load
     # ====================================================================
     #
-    # The validator returns a :class:`TraceReport` whose ``.spec`` is the
-    # working spec on success (or the closest variant on failure). We call
-    # ``.save()`` on that spec and round-trip it through ``.load()``.
+    # The validator returns a :class:`TraceReport`. On success, we save its
+    # ``.spec`` and round-trip it through ``.load()``.
     # Production wrappers ship the saved JSON alongside their checkpoint.
 
 
@@ -343,6 +350,9 @@ adapter mechanics, see ``docs/userguide/distributed_byo.md``.
         import os
 
         device = torch.device("cuda:0")
+        # Spawned workers need a script file they can reload to import the factory.
+        script_file = globals().get("__file__")
+        can_validate = script_file is not None and Path(script_file).is_file()
         # A 2-rank partition only truly decomposes when the box is wide enough that
         # each rank's halo does NOT already cover every atom (box/ranks >
         # ~2*(cutoff+skin)); with spacing 2.5 and cutoff 5.0 that needs
@@ -361,18 +371,22 @@ adapter mechanics, see ``docs/userguide/distributed_byo.md``.
         compute_neighbors(sample_batch, config=wrapper.model_config.neighbor_config)
 
         out = wrapper(sample_batch)
-        logger.info(
-            "  forward returned: "
-            "energy={e:.4f} (shape {es}, dtype {ed})  |  "
-            "forces shape={fs}, ‖forces‖∞={fmax:.4f}",
-            e=out["energy"].item(),
-            es=tuple(out["energy"].shape),
-            ed=out["energy"].dtype,
-            fs=tuple(out["forces"].shape),
-            fmax=out["forces"].abs().max().item(),
+        show_forward = logger.info if can_validate else print
+        show_forward(
+            f"  forward returned: energy={out['energy'].item():.4f} "
+            f"(shape {tuple(out['energy'].shape)}, dtype {out['energy'].dtype})  |  "
+            f"forces shape={tuple(out['forces'].shape)}, "
+            f"‖forces‖∞={out['forces'].abs().max().item():.4f}"
         )
 
         # ----- Section 4: validate -----
+        if not can_validate:
+            print(
+                "Run python examples/distributed/04_byo_pytorch_mpnn.py "
+                "to validate across ranks and save the spec."
+            )
+            return
+
         compile_state = os.environ.get("NVALCHEMI_BP_COMPILE", "0")
         backend = os.environ.get("NVALCHEMI_BP_COMPILE_BACKEND", "inductor")
         logger.info(
@@ -418,7 +432,7 @@ adapter mechanics, see ``docs/userguide/distributed_byo.md``.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.835 seconds)
+   **Total running time of the script:** (0 minutes 0.107 seconds)
 
 
 .. _sphx_glr_download_examples_distributed_04_byo_pytorch_mpnn.py:

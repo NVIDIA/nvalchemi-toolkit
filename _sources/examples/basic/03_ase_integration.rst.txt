@@ -222,9 +222,6 @@ the optimizer has work to do, and relax them in a single batched FIRE2 run.
  .. code-block:: none
 
     === Part 1: FIRE2 Optimization — Rattled Molecules ===
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/ase/atoms.py:427: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
-    As an alternative, you can create a new view using np.reshape (with copy=False if needed).
-      a.shape = (-1,) + shape
       H2O: 3 atoms, rattled
       CH4: 5 atoms, rattled
       CH3CH2OH: 9 atoms, rattled
@@ -381,7 +378,7 @@ We create three copies with different random rattles to form a batch.
       System (seed=10): 14 atoms (12 slab + 2 adsorbate)
       System (seed=11): 14 atoms (12 slab + 2 adsorbate)
       System (seed=12): 14 atoms (12 slab + 2 adsorbate)
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/ase/io/extxyz.py:318: UserWarning: Skipping unhashable information adsorbate_info
+    ase/io/extxyz.py:318: UserWarning: Skipping unhashable information adsorbate_info
       warnings.warn('Skipping unhashable information '
       Wrote 3 initial slab+CO structures -> 03_ase_integration_output/cu111_co_initial.xyz
       Frozen (slab): 36 atoms, Free (adsorbate): 6 atoms
@@ -404,7 +401,7 @@ We create three copies with different random rattles to form a batch.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.853 seconds)
+   **Total running time of the script:** (0 minutes 1.385 seconds)
 
 
 .. _sphx_glr_download_examples_basic_03_ase_integration.py:

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.save_checkpoint &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.save_checkpoint &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.save_checkpoint';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.load_checkpoint" href="nvalchemi.training.load_checkpoint.html" />
@@ -887,10 +888,10 @@ the serializable recipe and restart counters.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>root_folder</strong> (<em>Path</em><em> | </em><em>str</em>) – Root directory for the checkpoint tree.</p></li>
-<li><p><strong>models</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>tuple</em><em>[</em><a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)"><em>Module</em></a><em>, </em><a class="reference internal" href="nvalchemi.training.BaseSpec.html#nvalchemi.training.BaseSpec" title="nvalchemi.specs.BaseSpec"><em>BaseSpec</em></a><em>]</em><em>] </em><em>| </em><em>Any</em><em> | </em><em>None</em>) – Mapping of model name to <code class="docutils literal notranslate"><span class="pre">(module,</span> <span class="pre">spec)</span></code> pairs, or a
+<li><p><strong>models</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>tuple</em><em>[</em><a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><em>Module</em></a><em>, </em><a class="reference internal" href="nvalchemi.training.BaseSpec.html#nvalchemi.training.BaseSpec" title="nvalchemi.specs.BaseSpec"><em>BaseSpec</em></a><em>]</em><em>] </em><em>| </em><em>Any</em><em> | </em><em>None</em>) – Mapping of model name to <code class="docutils literal notranslate"><span class="pre">(module,</span> <span class="pre">spec)</span></code> pairs, or a
 <a class="reference internal" href="nvalchemi.training.TrainingStrategy.html#nvalchemi.training.TrainingStrategy" title="nvalchemi.training.strategy.TrainingStrategy"><code class="xref py py-class docutils literal notranslate"><span class="pre">TrainingStrategy</span></code></a> instance.</p></li>
-<li><p><strong>optimizers</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>tuple</em><em>[</em><a class="reference external" href="https://docs.pytorch.org/docs/stable/optim.html#torch.optim.Optimizer" title="(in PyTorch v2.15)"><em>Optimizer</em></a><em>, </em><a class="reference internal" href="nvalchemi.training.BaseSpec.html#nvalchemi.training.BaseSpec" title="nvalchemi.specs.BaseSpec"><em>BaseSpec</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – Optional mapping of optimizer name to <code class="docutils literal notranslate"><span class="pre">(optimizer,</span> <span class="pre">spec)</span></code> pairs.</p></li>
-<li><p><strong>schedulers</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>tuple</em><em>[</em><a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.LRScheduler.html#torch.optim.lr_scheduler.LRScheduler" title="(in PyTorch v2.15)"><em>LRScheduler</em></a><em>, </em><a class="reference internal" href="nvalchemi.training.BaseSpec.html#nvalchemi.training.BaseSpec" title="nvalchemi.specs.BaseSpec"><em>BaseSpec</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – Optional mapping of scheduler name to <code class="docutils literal notranslate"><span class="pre">(scheduler,</span> <span class="pre">spec)</span></code> pairs.</p></li>
+<li><p><strong>optimizers</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>tuple</em><em>[</em><a class="reference external" href="https://pytorch.org/docs/stable/optim.html#torch.optim.Optimizer" title="(in PyTorch v2.16)"><em>Optimizer</em></a><em>, </em><a class="reference internal" href="nvalchemi.training.BaseSpec.html#nvalchemi.training.BaseSpec" title="nvalchemi.specs.BaseSpec"><em>BaseSpec</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – Optional mapping of optimizer name to <code class="docutils literal notranslate"><span class="pre">(optimizer,</span> <span class="pre">spec)</span></code> pairs.</p></li>
+<li><p><strong>schedulers</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>tuple</em><em>[</em><a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.LRScheduler.html#torch.optim.lr_scheduler.LRScheduler" title="(in PyTorch v2.16)"><em>LRScheduler</em></a><em>, </em><a class="reference internal" href="nvalchemi.training.BaseSpec.html#nvalchemi.training.BaseSpec" title="nvalchemi.specs.BaseSpec"><em>BaseSpec</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – Optional mapping of scheduler name to <code class="docutils literal notranslate"><span class="pre">(scheduler,</span> <span class="pre">spec)</span></code> pairs.</p></li>
 <li><p><strong>associations</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>dict</em><em>[</em><em>str</em><em>, </em><em>Any</em><em>]</em><em>] </em><em>| </em><em>None</em>) – Optional model-centric linkage mapping a model name to
 <code class="docutils literal notranslate"><span class="pre">{&quot;optimizers&quot;:</span> <span class="pre">[...],</span> <span class="pre">&quot;schedulers&quot;:</span> <span class="pre">[...]}</span></code>. When <code class="docutils literal notranslate"><span class="pre">None</span></code>
 (default), associations are inferred automatically by matching

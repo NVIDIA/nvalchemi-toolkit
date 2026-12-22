@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Dynamics Hooks — Stages &amp; Usage &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Dynamics Hooks — Stages &amp; Usage &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/hooks';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.hooks.LoggingHook" href="generated/nvalchemi.dynamics.hooks.LoggingHook.html" />
@@ -887,7 +888,8 @@ custom hooks, and composing hook pipelines.</p></li>
 hook-firing points: <code class="docutils literal notranslate"><span class="pre">ON_ADMISSION</span></code> for batch setup, followed by ten stages
 within each dynamics step:</p>
 <figure class="align-default" id="id1">
-digraph dynamics_stages {
+<div class="graphviz"><object data="../../_images/graphviz-252d723fb1e0b0a57f16bb6a614547acd8513b4d.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph dynamics_stages {
     rankdir=TB
     compound=true
     node [fontsize=11 shape=box style=&quot;rounded,filled&quot; fillcolor=&quot;#1a1a1a&quot;]
@@ -931,7 +933,8 @@ digraph dynamics_stages {
     AFTER_POST_UPDATE -&gt; AFTER_STEP [ltail=cluster_step]
     AFTER_STEP -&gt; ON_CONVERGE [style=dashed]
     ON_CONVERGE -&gt; ON_GRADUATE [style=dashed]
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">DynamicsStage lifecycle hook firing points.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
@@ -1006,6 +1009,8 @@ priming. It ignores a hook’s step-based <code class="docutils literal notransl
 the frequency continues to gate all other stages. In
 <a class="reference internal" href="_generated/nvalchemi.dynamics.FusedStage.html#nvalchemi.dynamics.FusedStage" title="nvalchemi.dynamics.FusedStage"><code class="xref py py-class docutils literal notranslate"><span class="pre">FusedStage</span></code></a>, it runs outside the compiled
 <code class="docutils literal notranslate"><span class="pre">_step_impl</span></code>, making it suitable for validation and shape-dependent setup.</p>
+<p>See the <a class="reference internal" href="../../userguide/dynamics.html#dynamics-guide"><span class="std std-ref">dynamics guide</span></a> for using
+<code class="docutils literal notranslate"><span class="pre">ctx.previous_graph_indices</span></code> to preserve per-graph hook state during admission.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ON_GRADUATE</span></code> reports graduation. A graph is <em>active</em> while its <code class="docutils literal notranslate"><span class="pre">status</span></code> is
 below the engine’s <code class="docutils literal notranslate"><span class="pre">exit_status</span></code>, and it <em>graduates</em> on the step its status
 reaches <code class="docutils literal notranslate"><span class="pre">exit_status</span></code>, whether a convergence criterion, a step budget, or
@@ -1284,7 +1289,8 @@ to every active system, regardless of its current sub-stage:</p>
 apply only during that phase.</p>
 <p>Hook ordering inside a fused step:</p>
 <figure class="align-default" id="id3">
-digraph fused_hook_order {
+<div class="graphviz"><object data="../../_images/graphviz-590138e815d695ec89bceb882e222fb4f9010260.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph fused_hook_order {
     rankdir=TB
     ranksep=0.3
     compound=true
@@ -1366,7 +1372,8 @@ digraph fused_hook_order {
     fused_after_step -&gt; conv_check [lhead=cluster_converge]
     ON_CONVERGE -&gt; sub_on_graduate [ltail=cluster_converge style=dashed]
     sub_on_graduate -&gt; fused_on_graduate
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">Hook ordering inside a single <code class="docutils literal notranslate"><span class="pre">FusedStage.step()</span></code>.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
 </figcaption>
 </figure>

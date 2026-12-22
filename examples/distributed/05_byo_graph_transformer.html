@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Bring your own model with a Warp kernel: from architecture to spec &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Bring your own model with a Warp kernel: from architecture to spec &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'examples/distributed/05_byo_graph_transformer';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="MACE NPT: domain-decomposed constant-pressure MD with a barostat" href="06_mace_npt_distributed.html" />
@@ -505,30 +506,36 @@ distribution-aware handler, and from there everything flows.</p>
 Same shape as example 04: model_config + adapt_input + adapt_output.</p></li>
 <li><p><strong>Single-process verification.</strong> Confirm the Warp op + autograd
 forces work on a small cluster.</p></li>
-<li><p><strong>First validation attempt — without OpAdapter.</strong> Show what
-<code class="docutils literal notranslate"><span class="pre">trace_and_validate</span></code> reports when the spec doesn’t carry the
-kernel’s distribution semantics.</p></li>
-<li><p><strong>Author the OpAdapter + retry.</strong> Declare <code class="docutils literal notranslate"><span class="pre">output_transforms={0:</span>
-<span class="pre">ScatterOutputs()}</span></code> on the spec; re-run validation.</p></li>
+<li><p><strong>Author the OpAdapter.</strong> Declare <code class="docutils literal notranslate"><span class="pre">output_transforms={0:</span>
+<span class="pre">ScatterOutputs()}</span></code> on the spec to describe the kernel’s distribution
+semantics.</p></li>
+<li><p><strong>Validate.</strong> Use <code class="docutils literal notranslate"><span class="pre">trace_and_validate</span></code> to compare the distributed
+outputs against the single-process reference.</p></li>
 <li><p><strong>Persist the working spec</strong> for production use.</p></li>
-<li><p><strong>Run under DomainParallel.</strong> Drive the validated model with NVE dynamics —
-single-process here, and (under <code class="docutils literal notranslate"><span class="pre">torchrun</span></code>) eager vs compiled under real
-domain decomposition, showing the fixed-shape caps that keep the compiled
-graph reused across MD steps.</p></li>
+<li><p><strong>Run under DomainParallel.</strong> Drive the validated model with NVE dynamics
+under <code class="docutils literal notranslate"><span class="pre">torchrun</span></code>, eager vs compiled under real domain decomposition,
+showing the fixed-shape caps that keep the compiled graph reused across
+MD steps.</p></li>
 </ol>
 <p>For the easy path (pure PyTorch, no opaque kernels), see
 <a class="reference internal" href="04_byo_pytorch_mpnn.html"><span class="doc">Bring your own PyTorch model: from architecture to a saved spec</span></a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Read-oriented walkthrough. The <code class="docutils literal notranslate"><span class="pre">main()</span></code> block at the bottom is
-runnable; everything above it is illustrative. Two launch modes:</p>
+<p>The walkthrough has two CUDA launch modes.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/distributed/05_byo_graph_transformer.py</span></code> — the
-build → validate → save → run-under-DomainParallel walkthrough.</p></li>
+build → validate → save walkthrough.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">torchrun</span> <span class="pre">--nproc_per_node=2</span> <span class="pre">examples/distributed/05_byo_graph_transformer.py</span></code>
 — the eager-vs-compiled demo under real multi-rank domain decomposition
 (<code class="docutils literal notranslate"><span class="pre">torch.compile</span></code> + fixed-shape caps engage only on the DD path).</p></li>
 </ul>
+</div>
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>  forward OK: energy=1620.1282  |  forces shape=(1000, 3), ‖forces‖∞=1.1548
+Run python examples/distributed/05_byo_graph_transformer.py to validate across ranks and save the spec.
+</pre></div>
+</div>
+<div class="line-block">
+<div class="line"><br /></div>
 </div>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
@@ -550,7 +557,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>  <span class="c1"># noqa: E402</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wp</span>  <span class="c1"># noqa: E402</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">torch</span><span class="w"> </span><span class="kn">import</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">,</span> <span class="n">nn</span>  <span class="c1"># noqa: E402</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">torch</span><span class="w"> </span><span class="kn">import</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">,</span> <span class="n">nn</span>  <span class="c1"># noqa: E402</span>
 
 <span class="c1"># ====================================================================</span>
 <span class="c1"># 1. The Warp kernel + custom_op wrap</span>
@@ -608,12 +615,12 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
     <span class="n">mutates_args</span><span class="o">=</span><span class="p">(),</span>
 <span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">gaussian_pair_energy</span><span class="p">(</span>
-    <span class="n">edge_index</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">,</span>  <span class="c1"># (2, E) — (sender, receiver), int64</span>
-    <span class="n">positions</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">,</span>  <span class="c1"># (n_atoms, 3), float32</span>
+    <span class="n">edge_index</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">,</span>  <span class="c1"># (2, E) — (sender, receiver), int64</span>
+    <span class="n">positions</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">,</span>  <span class="c1"># (n_atoms, 3), float32</span>
     <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">sigma</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">cutoff</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">:</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Per-atom Gaussian-pair energy. Output shape ``(n_atoms,)``.</span>
 
 <span class="sd">    For each receiver atom, accumulates ``ε exp(-(r/σ)²)`` over its</span>
@@ -626,14 +633,14 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
     <span class="n">dev</span> <span class="o">=</span> <span class="n">positions</span><span class="o">.</span><span class="n">device</span>
     <span class="n">wp_dev</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;cuda:</span><span class="si">{</span><span class="n">dev</span><span class="o">.</span><span class="n">index</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">dev</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">&quot;cuda&quot;</span> <span class="k">else</span> <span class="s2">&quot;cpu&quot;</span>
 
-    <span class="n">energy_per_atom</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.zeros.html#torch.zeros" title="torch.zeros" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span><span class="n">n_atoms</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">float32</span></a><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">dev</span><span class="p">)</span>
+    <span class="n">energy_per_atom</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.zeros.html#torch.zeros" title="torch.zeros" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span><span class="n">n_atoms</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">float32</span></a><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">dev</span><span class="p">)</span>
     <span class="n">wp</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span>
         <span class="n">kernel</span><span class="o">=</span><span class="n">_gaussian_pair_kernel</span><span class="p">,</span>
         <span class="n">dim</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">edge_index</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
         <span class="n">inputs</span><span class="o">=</span><span class="p">[</span>
-            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">edge_index</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">int64</span></a><span class="p">)),</span>
-            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">edge_index</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">int64</span></a><span class="p">)),</span>
-            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">positions</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">float32</span></a><span class="p">)),</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">edge_index</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">int64</span></a><span class="p">)),</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">edge_index</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">int64</span></a><span class="p">)),</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">positions</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">float32</span></a><span class="p">)),</span>
             <span class="nb">float</span><span class="p">(</span><span class="n">epsilon</span><span class="p">),</span>
             <span class="nb">float</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">sigma</span><span class="p">),</span>
             <span class="nb">float</span><span class="p">(</span><span class="n">cutoff</span> <span class="o">*</span> <span class="n">cutoff</span><span class="p">),</span>
@@ -646,15 +653,15 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 
 <span class="nd">@gaussian_pair_energy</span><span class="o">.</span><span class="n">register_fake</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_gaussian_pair_energy_fake</span><span class="p">(</span>
-    <span class="n">edge_index</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">,</span>
-    <span class="n">positions</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">,</span>
+    <span class="n">edge_index</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">,</span>
+    <span class="n">positions</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">,</span>
     <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">sigma</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">cutoff</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">:</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Meta-tensor implementation for ``torch.compile``. Returns a</span>
 <span class="sd">    correctly-shaped tensor of zeros without launching the kernel.&quot;&quot;&quot;</span>
-    <span class="k">return</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.zeros.html#torch.zeros" title="torch.zeros" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span><span class="n">positions</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">float32</span></a><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">positions</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+    <span class="k">return</span> <a href="https://pytorch.org/docs/stable/generated/torch.zeros.html#torch.zeros" title="torch.zeros" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span><span class="n">positions</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">float32</span></a><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">positions</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
 
 
 <span class="c1"># Why register a fake / meta path?</span>
@@ -699,7 +706,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
     <span class="n">ctx</span><span class="o">.</span><span class="n">cutoff</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">cutoff</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_gaussian_pair_energy_backward</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">grad_output</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_gaussian_pair_energy_backward</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">grad_output</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Backward formula. Computes ``∂L/∂positions`` from</span>
 <span class="sd">    ``∂L/∂energy_per_atom``; non-tensor inputs return ``None``.&quot;&quot;&quot;</span>
     <span class="n">edge_index</span><span class="p">,</span> <span class="n">positions</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">saved_tensors</span>
@@ -713,10 +720,10 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 
     <span class="c1"># ε exp(-(r/σ)²) for valid (within-cutoff) edges; zero otherwise.</span>
     <span class="n">inv_sigma_sq</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">sigma</span> <span class="o">*</span> <span class="n">sigma</span><span class="p">)</span>
-    <span class="n">energy_per_edge</span> <span class="o">=</span> <span class="n">epsilon</span> <span class="o">*</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.exp.html#torch.exp" title="torch.exp" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">exp</span></a><span class="p">(</span><span class="o">-</span><span class="n">r2</span> <span class="o">*</span> <span class="n">inv_sigma_sq</span><span class="p">)</span>
+    <span class="n">energy_per_edge</span> <span class="o">=</span> <span class="n">epsilon</span> <span class="o">*</span> <a href="https://pytorch.org/docs/stable/generated/torch.exp.html#torch.exp" title="torch.exp" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">exp</span></a><span class="p">(</span><span class="o">-</span><span class="n">r2</span> <span class="o">*</span> <span class="n">inv_sigma_sq</span><span class="p">)</span>
     <span class="n">valid</span> <span class="o">=</span> <span class="n">r2</span> <span class="o">&lt;</span> <span class="n">cutoff_sq</span>
-    <span class="n">energy_per_edge</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.where.html#torch.where" title="torch.where" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">where</span></a><span class="p">(</span>
-        <span class="n">valid</span><span class="p">,</span> <span class="n">energy_per_edge</span><span class="p">,</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.zeros_like.html#torch.zeros_like" title="torch.zeros_like" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span></a><span class="p">(</span><span class="n">energy_per_edge</span><span class="p">)</span>
+    <span class="n">energy_per_edge</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.where.html#torch.where" title="torch.where" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">where</span></a><span class="p">(</span>
+        <span class="n">valid</span><span class="p">,</span> <span class="n">energy_per_edge</span><span class="p">,</span> <a href="https://pytorch.org/docs/stable/generated/torch.zeros_like.html#torch.zeros_like" title="torch.zeros_like" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span></a><span class="p">(</span><span class="n">energy_per_edge</span><span class="p">)</span>
     <span class="p">)</span>
 
     <span class="c1"># ∂(grad·E_per_edge)/∂x_sender = (−2/σ²) · grad_output[receiver]</span>
@@ -724,7 +731,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
     <span class="n">factor</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">inv_sigma_sq</span><span class="p">)</span> <span class="o">*</span> <span class="n">grad_output</span><span class="p">[</span><span class="n">receiver</span><span class="p">]</span> <span class="o">*</span> <span class="n">energy_per_edge</span>
     <span class="n">edge_grad</span> <span class="o">=</span> <span class="n">factor</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">rij</span>  <span class="c1"># (E, 3)</span>
 
-    <span class="n">grad_positions</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.zeros_like.html#torch.zeros_like" title="torch.zeros_like" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span></a><span class="p">(</span><span class="n">positions</span><span class="p">)</span>
+    <span class="n">grad_positions</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.zeros_like.html#torch.zeros_like" title="torch.zeros_like" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span></a><span class="p">(</span><span class="n">positions</span><span class="p">)</span>
     <span class="c1"># Rebind the return: single-process ``index_add_`` is in-place, but</span>
     <span class="c1"># under domain decomposition the halo-correction handler returns a</span>
     <span class="c1"># *new* cross-rank-corrected tensor.</span>
@@ -735,7 +742,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
     <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">grad_positions</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
 
 
-<a href="https://docs.pytorch.org/docs/stable/library.html#torch.library.register_autograd" title="torch.library.register_autograd" class="sphx-glr-backref-module-torch-library sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">library</span><span class="o">.</span><span class="n">register_autograd</span></a><span class="p">(</span>
+<a href="https://pytorch.org/docs/stable/library.html#torch.library.register_autograd" title="torch.library.register_autograd" class="sphx-glr-backref-module-torch-library sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">library</span><span class="o">.</span><span class="n">register_autograd</span></a><span class="p">(</span>
     <span class="s2">&quot;tutorial::gaussian_pair_energy&quot;</span><span class="p">,</span>
     <span class="n">_gaussian_pair_energy_backward</span><span class="p">,</span>
     <span class="n">setup_context</span><span class="o">=</span><span class="n">_gaussian_pair_energy_setup_context</span><span class="p">,</span>
@@ -753,7 +760,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 <span class="c1"># physics.</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">GaussianPairModel</span><span class="p">(</span><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">nn</span><span class="o">.</span><span class="n">Module</span></a><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GaussianPairModel</span><span class="p">(</span><a href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">nn</span><span class="o">.</span><span class="n">Module</span></a><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Energy + forces via the registered Warp op. Forces flow through</span>
 <span class="sd">    :func:`register_autograd`&#39;s backward formula.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
@@ -771,11 +778,11 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">positions</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span></a><span class="p">,</span>
-        <span class="n">edge_index</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span></a><span class="p">,</span>
-        <span class="n">batch</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span></a><span class="p">,</span>
+        <span class="n">positions</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span></a><span class="p">,</span>
+        <span class="n">edge_index</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span></a><span class="p">,</span>
+        <span class="n">batch</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span></a><span class="p">,</span>
         <span class="n">n_graphs</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span></a><span class="p">]:</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span></a><span class="p">]:</span>
         <span class="c1"># Warp custom op. Output shape (n_atoms,) — per-atom Gaussian</span>
         <span class="c1"># pair energy. Autograd path through this call uses the</span>
         <span class="c1"># backward registered above.</span>
@@ -786,7 +793,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
         <span class="c1"># Per-graph total via scatter_add. Rebind the return — under</span>
         <span class="c1"># domain decomposition the per_system_reduce dispatch returns a</span>
         <span class="c1"># new cross-rank-corrected tensor.</span>
-        <span class="n">total_energy</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.zeros.html#torch.zeros" title="torch.zeros" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span>
+        <span class="n">total_energy</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.zeros.html#torch.zeros" title="torch.zeros" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span>
             <span class="n">n_graphs</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">positions</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">positions</span><span class="o">.</span><span class="n">dtype</span>
         <span class="p">)</span>
         <span class="n">total_energy</span> <span class="o">=</span> <span class="n">total_energy</span><span class="o">.</span><span class="n">scatter_add_</span><span class="p">(</span>
@@ -814,8 +821,8 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 <span class="p">)</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">GaussianPairWrapper</span><span class="p">(</span><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">nn</span><span class="o">.</span><span class="n">Module</span></a><span class="p">,</span> <span class="n">BaseModelMixin</span><span class="p">):</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairModel</span></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GaussianPairWrapper</span><span class="p">(</span><a href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">nn</span><span class="o">.</span><span class="n">Module</span></a><span class="p">,</span> <span class="n">BaseModelMixin</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairModel</span></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">model_config</span> <span class="o">=</span> <span class="n">ModelConfig</span><span class="p">(</span>
@@ -858,7 +865,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
         <span class="p">}</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">adapt_output</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">model_output</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <a href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">],</span> <span class="n">data</span><span class="p">:</span> <span class="n">AtomicData</span> <span class="o">|</span> <span class="n">Batch</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">model_output</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <a href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="torch.Tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">Tensor</span></a><span class="p">],</span> <span class="n">data</span><span class="p">:</span> <span class="n">AtomicData</span> <span class="o">|</span> <span class="n">Batch</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ModelOutputs</span><span class="p">:</span>
         <span class="n">out</span><span class="p">:</span> <span class="n">ModelOutputs</span> <span class="o">=</span> <span class="n">OrderedDict</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_config</span><span class="o">.</span><span class="n">active_outputs</span><span class="p">:</span>
@@ -878,7 +885,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
         <span class="n">raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">compute_forces</span><span class="p">:</span>
-            <span class="p">(</span><span class="n">forces_grad</span><span class="p">,)</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.autograd.grad.html#torch.autograd.grad" title="torch.autograd.grad" class="sphx-glr-backref-module-torch-autograd sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">autograd</span><span class="o">.</span><span class="n">grad</span></a><span class="p">(</span>
+            <span class="p">(</span><span class="n">forces_grad</span><span class="p">,)</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.autograd.grad.html#torch.autograd.grad" title="torch.autograd.grad" class="sphx-glr-backref-module-torch-autograd sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">autograd</span><span class="o">.</span><span class="n">grad</span></a><span class="p">(</span>
                 <span class="n">outputs</span><span class="o">=</span><span class="n">raw</span><span class="p">[</span><span class="s2">&quot;energy&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span>
                 <span class="n">inputs</span><span class="o">=</span><span class="n">positions</span><span class="p">,</span>
                 <span class="n">create_graph</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
@@ -924,7 +931,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 <span class="c1"># its construction.</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_build_distribution_spec</span><span class="p">(</span><span class="n">wrapper</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairWrapper</span></a><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_distribution_spec</span><span class="p">(</span><span class="n">wrapper</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairWrapper</span></a><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Construct the spec for this wrapper. Centralised here so</span>
 <span class="sd">    ``main()`` can attach it to the wrapper before the validation</span>
 <span class="sd">    block, and the production sketch in ``main()`` can reload it from</span>
@@ -1062,7 +1069,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 <span class="c1"># ====================================================================</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_build_lattice_batch</span><span class="p">(</span><span class="n">n_per_side</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">device</span><span class="p">:</span> <a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="torch.device" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">device</span></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Batch</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_lattice_batch</span><span class="p">(</span><span class="n">n_per_side</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">device</span><span class="p">:</span> <a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="torch.device" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">device</span></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Batch</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Same dense non-periodic cluster the BP example uses — see example 04 for</span>
 <span class="sd">    design notes. Non-periodic on purpose: the kernel computes</span>
 <span class="sd">    ``positions[i] - positions[j]`` with no minimum-image shift, so it is only</span>
@@ -1070,18 +1077,18 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 <span class="sd">    list and the domain-decomposed halo resolve cross-boundary edges</span>
 <span class="sd">    differently). The cell is kept so the partitioner has a box to decompose.&quot;&quot;&quot;</span>
     <span class="n">spacing</span> <span class="o">=</span> <span class="mf">2.5</span>
-    <span class="n">coords</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.arange.html#torch.arange" title="torch.arange" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">arange</span></a><span class="p">(</span><span class="n">n_per_side</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">float32</span></a><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span> <span class="o">*</span> <span class="n">spacing</span>
-    <span class="n">gx</span><span class="p">,</span> <span class="n">gy</span><span class="p">,</span> <span class="n">gz</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.meshgrid.html#torch.meshgrid" title="torch.meshgrid" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">meshgrid</span></a><span class="p">(</span><span class="n">coords</span><span class="p">,</span> <span class="n">coords</span><span class="p">,</span> <span class="n">coords</span><span class="p">,</span> <span class="n">indexing</span><span class="o">=</span><span class="s2">&quot;ij&quot;</span><span class="p">)</span>
-    <span class="n">positions</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.stack.html#torch.stack" title="torch.stack" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">stack</span></a><span class="p">([</span><span class="n">gx</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">gy</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">gz</span><span class="o">.</span><span class="n">flatten</span><span class="p">()],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">coords</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.arange.html#torch.arange" title="torch.arange" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">arange</span></a><span class="p">(</span><span class="n">n_per_side</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">float32</span></a><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span> <span class="o">*</span> <span class="n">spacing</span>
+    <span class="n">gx</span><span class="p">,</span> <span class="n">gy</span><span class="p">,</span> <span class="n">gz</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.meshgrid.html#torch.meshgrid" title="torch.meshgrid" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">meshgrid</span></a><span class="p">(</span><span class="n">coords</span><span class="p">,</span> <span class="n">coords</span><span class="p">,</span> <span class="n">coords</span><span class="p">,</span> <span class="n">indexing</span><span class="o">=</span><span class="s2">&quot;ij&quot;</span><span class="p">)</span>
+    <span class="n">positions</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.stack.html#torch.stack" title="torch.stack" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">stack</span></a><span class="p">([</span><span class="n">gx</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">gy</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">gz</span><span class="o">.</span><span class="n">flatten</span><span class="p">()],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
     <span class="n">n_atoms</span> <span class="o">=</span> <span class="n">positions</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-    <a href="https://docs.pytorch.org/docs/stable/generated/torch.manual_seed.html#torch.manual_seed" title="torch.manual_seed" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span></a><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-    <span class="n">positions</span> <span class="o">=</span> <span class="n">positions</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.randn_like.html#torch.randn_like" title="torch.randn_like" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">randn_like</span></a><span class="p">(</span><span class="n">positions</span><span class="p">)</span>
+    <a href="https://pytorch.org/docs/stable/generated/torch.manual_seed.html#torch.manual_seed" title="torch.manual_seed" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span></a><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">positions</span> <span class="o">=</span> <span class="n">positions</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <a href="https://pytorch.org/docs/stable/generated/torch.randn_like.html#torch.randn_like" title="torch.randn_like" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">randn_like</span></a><span class="p">(</span><span class="n">positions</span><span class="p">)</span>
     <span class="n">box</span> <span class="o">=</span> <span class="n">n_per_side</span> <span class="o">*</span> <span class="n">spacing</span>
-    <span class="n">atomic_numbers</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.randint.html#torch.randint" title="torch.randint" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">randint</span></a><span class="p">(</span>
-        <span class="n">low</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n_atoms</span><span class="p">,),</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">long</span></a>
+    <span class="n">atomic_numbers</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.randint.html#torch.randint" title="torch.randint" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">randint</span></a><span class="p">(</span>
+        <span class="n">low</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n_atoms</span><span class="p">,),</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">long</span></a>
     <span class="p">)</span>
-    <span class="n">cell</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.eye.html#torch.eye" title="torch.eye" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">eye</span></a><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">float32</span></a><span class="p">)</span> <span class="o">*</span> <span class="n">box</span>
-    <span class="n">pbc</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.tensor.html#torch.tensor" title="torch.tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span></a><span class="p">([[</span><span class="kc">False</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">False</span><span class="p">]],</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+    <span class="n">cell</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.eye.html#torch.eye" title="torch.eye" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">eye</span></a><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="torch.dtype" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class sphx-glr-backref-instance"><span class="n">torch</span><span class="o">.</span><span class="n">float32</span></a><span class="p">)</span> <span class="o">*</span> <span class="n">box</span>
+    <span class="n">pbc</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.tensor.html#torch.tensor" title="torch.tensor" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span></a><span class="p">([[</span><span class="kc">False</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">False</span><span class="p">]],</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">AtomicData</span><span class="p">(</span>
         <span class="n">positions</span><span class="o">=</span><span class="n">positions</span><span class="p">,</span>
         <span class="n">atomic_numbers</span><span class="o">=</span><span class="n">atomic_numbers</span><span class="p">,</span>
@@ -1091,15 +1098,13 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
     <span class="k">return</span> <span class="n">Batch</span><span class="o">.</span><span class="n">from_data_list</span><span class="p">([</span><span class="n">data</span><span class="p">],</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
 
 
-<span class="c1"># Module-level holder so the model factory below can attach a freshly</span>
-<span class="c1"># built spec to each replica&#39;s ``distribution_spec`` property without</span>
-<span class="c1"># re-deriving it. ``trace_and_validate`` calls the factory once in the</span>
-<span class="c1"># launcher and once per spawned worker; reading the spec from a</span>
-<span class="c1"># module-global keeps every replica in sync.</span>
+<span class="c1"># The launcher exposes the declared spec to the validator via the wrapper.</span>
+<span class="c1"># The validator serializes the spec for its spawned workers. The torchrun</span>
+<span class="c1"># demo sets the eager or compiled spec locally on each rank.</span>
 <span class="n">_SPEC_CACHE</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">_GaussianPairWrapperWithSpec</span><span class="p">(</span><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairWrapper</span></a><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_GaussianPairWrapperWithSpec</span><span class="p">(</span><a href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairWrapper</span></a><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Subclass that exposes the cached spec via the</span>
 <span class="sd">    ``distribution_spec`` property — what production wrappers do via</span>
 <span class="sd">    a hand-authored property. We split the subclass out so the</span>
@@ -1112,8 +1117,8 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_model_factory</span><span class="p">():</span>
-    <a href="https://docs.pytorch.org/docs/stable/generated/torch.manual_seed.html#torch.manual_seed" title="torch.manual_seed" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span></a><span class="p">(</span><span class="mi">123</span><span class="p">)</span>
-    <span class="k">return</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">_GaussianPairWrapperWithSpec</span></a><span class="p">(</span><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairModel</span></a><span class="p">(</span><span class="n">cutoff</span><span class="o">=</span><span class="mf">5.0</span><span class="p">))</span><span class="o">.</span><span class="n">cuda</span><span class="p">()</span>
+    <a href="https://pytorch.org/docs/stable/generated/torch.manual_seed.html#torch.manual_seed" title="torch.manual_seed" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span></a><span class="p">(</span><span class="mi">123</span><span class="p">)</span>
+    <span class="k">return</span> <a href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">_GaussianPairWrapperWithSpec</span></a><span class="p">(</span><a href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairModel</span></a><span class="p">(</span><span class="n">cutoff</span><span class="o">=</span><span class="mf">5.0</span><span class="p">))</span><span class="o">.</span><span class="n">cuda</span><span class="p">()</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -1121,7 +1126,6 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 
 <span class="sd">    * ``python 05_byo_graph_transformer.py`` — the single-process walkthrough</span>
 <span class="sd">      (Part 1): build the model, validate its distribution spec, and save it.</span>
-<span class="sd">      This is what the docs build renders.</span>
 <span class="sd">    * ``torchrun --nproc_per_node=2 05_byo_graph_transformer.py`` — Part 2:</span>
 <span class="sd">      drive the *validated* model under real domain decomposition, eager vs</span>
 <span class="sd">      compiled, showing the fixed-shape caps that keep the compiled graph reused.</span>
@@ -1132,7 +1136,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 
-    <span class="k">if</span> <span class="ow">not</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.is_available.html#torch.cuda.is_available" title="torch.cuda.is_available" class="sphx-glr-backref-module-torch-cuda sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span></a><span class="p">():</span>
+    <span class="k">if</span> <span class="ow">not</span> <a href="https://pytorch.org/docs/stable/generated/torch.cuda.is_available.html#torch.cuda.is_available" title="torch.cuda.is_available" class="sphx-glr-backref-module-torch-cuda sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span></a><span class="p">():</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;This example requires CUDA.&quot;</span><span class="p">)</span>
         <span class="k">return</span>
 
@@ -1148,7 +1152,11 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
     <span class="c1"># ``trace_and_validate`` spawns its own worker processes, so it can&#39;t nest</span>
     <span class="c1"># inside a torchrun launch; Part 1 runs only as a plain ``python`` script.</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">distributed</span><span class="p">:</span>
-        <span class="n">device</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="torch.device" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">device</span></a><span class="p">(</span><span class="s2">&quot;cuda:0&quot;</span><span class="p">)</span>
+        <span class="c1"># Spawned workers need a script file they can reload to import the factory.</span>
+        <span class="n">script_file</span> <span class="o">=</span> <span class="nb">globals</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;__file__&quot;</span><span class="p">)</span>
+        <span class="n">can_validate</span> <span class="o">=</span> <span class="n">script_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">Path</span><span class="p">(</span><span class="n">script_file</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
+        <span class="n">show_forward</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">info</span> <span class="k">if</span> <span class="n">can_validate</span> <span class="k">else</span> <span class="nb">print</span>
+        <span class="n">device</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="torch.device" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">device</span></a><span class="p">(</span><span class="s2">&quot;cuda:0&quot;</span><span class="p">)</span>
 
         <span class="c1"># ----- Stage A: single-process verification -----</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Stage A: single-process verification.&quot;</span><span class="p">)</span>
@@ -1156,22 +1164,20 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
 
         <span class="c1"># Plain wrapper (no spec) for the structural sanity check — just</span>
         <span class="c1"># confirming the Warp op + autograd force path runs.</span>
-        <span class="n">plain_wrapper</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairWrapper</span></a><span class="p">(</span><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairModel</span></a><span class="p">(</span><span class="n">cutoff</span><span class="o">=</span><span class="mf">5.0</span><span class="p">))</span><span class="o">.</span><span class="n">cuda</span><span class="p">()</span>
+        <span class="n">plain_wrapper</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairWrapper</span></a><span class="p">(</span><a href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="torch.nn.Module" class="sphx-glr-backref-module-torch-nn sphx-glr-backref-type-py-class"><span class="n">GaussianPairModel</span></a><span class="p">(</span><span class="n">cutoff</span><span class="o">=</span><span class="mf">5.0</span><span class="p">))</span><span class="o">.</span><span class="n">cuda</span><span class="p">()</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.distributed.validate.reference</span><span class="w"> </span><span class="kn">import</span> <span class="n">_ensure_neighbors</span>
 
         <span class="n">_ensure_neighbors</span><span class="p">(</span><span class="n">sample_batch</span><span class="p">,</span> <span class="n">plain_wrapper</span><span class="p">)</span>
         <span class="n">out</span> <span class="o">=</span> <span class="n">plain_wrapper</span><span class="p">(</span><span class="n">sample_batch</span><span class="p">)</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
-            <span class="s2">&quot;  forward OK: energy=</span><span class="si">{e:.4f}</span><span class="s2">  |  forces shape=</span><span class="si">{fs}</span><span class="s2">, ‖forces‖∞=</span><span class="si">{fmax:.4f}</span><span class="s2">&quot;</span><span class="p">,</span>
-            <span class="n">e</span><span class="o">=</span><span class="n">out</span><span class="p">[</span><span class="s2">&quot;energy&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span>
-            <span class="n">fs</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="s2">&quot;forces&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">),</span>
-            <span class="n">fmax</span><span class="o">=</span><span class="n">out</span><span class="p">[</span><span class="s2">&quot;forces&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span>
+        <span class="n">show_forward</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;  forward OK: energy=</span><span class="si">{</span><span class="n">out</span><span class="p">[</span><span class="s1">&#39;energy&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">  |  &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;forces shape=</span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="s1">&#39;forces&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">, &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;‖forces‖∞=</span><span class="si">{</span><span class="n">out</span><span class="p">[</span><span class="s1">&#39;forces&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span>
         <span class="p">)</span>
 
         <span class="c1"># ----- Stage B: declare the OpAdapter spec on the wrapper -----</span>
-        <span class="c1"># In a production wrapper this lives in a ``distribution_spec`` property;</span>
-        <span class="c1"># here we cache it module-globally so every spawned worker&#39;s factory sees</span>
-        <span class="c1"># the same spec instance.</span>
+        <span class="c1"># The wrapper&#39;s distribution_spec property exposes this declaration</span>
+        <span class="c1"># to the validator in the launcher.</span>
         <span class="n">_SPEC_CACHE</span> <span class="o">=</span> <span class="n">_build_distribution_spec</span><span class="p">(</span><span class="n">plain_wrapper</span><span class="p">)</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
             <span class="s2">&quot;Stage B: spec declared with one OpAdapter on &quot;</span>
@@ -1179,6 +1185,13 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
         <span class="p">)</span>
 
         <span class="c1"># ----- Stage C: validate -----</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">can_validate</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span>
+                <span class="s2">&quot;Run python examples/distributed/05_byo_graph_transformer.py &quot;</span>
+                <span class="s2">&quot;to validate across ranks and save the spec.&quot;</span>
+            <span class="p">)</span>
+            <span class="k">return</span>
+
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Stage C: trace_and_validate.&quot;</span><span class="p">)</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.distributed.validate</span><span class="w"> </span><span class="kn">import</span> <span class="n">trace_and_validate</span>
 
@@ -1191,6 +1204,10 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
             <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">report</span><span class="o">.</span><span class="n">log_summary</span><span class="p">(</span><span class="n">logger</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">report</span><span class="o">.</span><span class="n">ok</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;Validation did not pass; not saving spec.&quot;</span><span class="p">)</span>
+            <span class="k">return</span>
 
         <span class="c1"># ----- Stage D: persist the spec -----</span>
         <span class="n">spec_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">&quot;gaussian_pair_spec.json&quot;</span><span class="p">)</span>
@@ -1238,7 +1255,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
     <span class="n">DistributedManager</span><span class="o">.</span><span class="n">initialize</span><span class="p">()</span>
     <span class="n">dm</span> <span class="o">=</span> <span class="n">DistributedManager</span><span class="p">()</span>
     <span class="n">rank</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">dm</span><span class="o">.</span><span class="n">rank</span><span class="p">)</span>
-    <span class="n">device</span> <span class="o">=</span> <a href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="torch.device" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">device</span></a><span class="p">(</span><span class="n">dm</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+    <span class="n">device</span> <span class="o">=</span> <a href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="torch.device" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-class"><span class="n">torch</span><span class="o">.</span><span class="n">device</span></a><span class="p">(</span><span class="n">dm</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
     <span class="n">mesh</span> <span class="o">=</span> <span class="n">dm</span><span class="o">.</span><span class="n">initialize_mesh</span><span class="p">(</span>
         <span class="n">mesh_shape</span><span class="o">=</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">dm</span><span class="o">.</span><span class="n">world_size</span><span class="p">),),</span> <span class="n">mesh_dim_names</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;domain&quot;</span><span class="p">,)</span>
     <span class="p">)</span>
@@ -1251,13 +1268,13 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
     <span class="n">system</span> <span class="o">=</span> <span class="n">AtomicData</span><span class="p">(</span>
         <span class="n">positions</span><span class="o">=</span><span class="n">lattice</span><span class="o">.</span><span class="n">positions</span><span class="o">.</span><span class="n">clone</span><span class="p">(),</span>
         <span class="n">atomic_numbers</span><span class="o">=</span><span class="n">lattice</span><span class="o">.</span><span class="n">atomic_numbers</span><span class="p">,</span>
-        <span class="n">atomic_masses</span><span class="o">=</span><a href="https://docs.pytorch.org/docs/stable/generated/torch.ones.html#torch.ones" title="torch.ones" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">ones</span></a><span class="p">(</span><span class="n">n_atoms</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">),</span>
+        <span class="n">atomic_masses</span><span class="o">=</span><a href="https://pytorch.org/docs/stable/generated/torch.ones.html#torch.ones" title="torch.ones" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">ones</span></a><span class="p">(</span><span class="n">n_atoms</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">),</span>
         <span class="n">cell</span><span class="o">=</span><span class="n">lattice</span><span class="o">.</span><span class="n">cell</span><span class="p">,</span>
         <span class="n">pbc</span><span class="o">=</span><span class="n">lattice</span><span class="o">.</span><span class="n">pbc</span><span class="p">,</span>
-        <span class="n">forces</span><span class="o">=</span><a href="https://docs.pytorch.org/docs/stable/generated/torch.zeros.html#torch.zeros" title="torch.zeros" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span><span class="n">n_atoms</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">),</span>
-        <span class="n">energy</span><span class="o">=</span><a href="https://docs.pytorch.org/docs/stable/generated/torch.zeros.html#torch.zeros" title="torch.zeros" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">),</span>
+        <span class="n">forces</span><span class="o">=</span><a href="https://pytorch.org/docs/stable/generated/torch.zeros.html#torch.zeros" title="torch.zeros" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span><span class="n">n_atoms</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">),</span>
+        <span class="n">energy</span><span class="o">=</span><a href="https://pytorch.org/docs/stable/generated/torch.zeros.html#torch.zeros" title="torch.zeros" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span></a><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">),</span>
     <span class="p">)</span>
-    <span class="n">system</span><span class="o">.</span><span class="n">add_node_property</span><span class="p">(</span><span class="s2">&quot;velocities&quot;</span><span class="p">,</span> <a href="https://docs.pytorch.org/docs/stable/generated/torch.zeros_like.html#torch.zeros_like" title="torch.zeros_like" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span></a><span class="p">(</span><span class="n">lattice</span><span class="o">.</span><span class="n">positions</span><span class="p">))</span>
+    <span class="n">system</span><span class="o">.</span><span class="n">add_node_property</span><span class="p">(</span><span class="s2">&quot;velocities&quot;</span><span class="p">,</span> <a href="https://pytorch.org/docs/stable/generated/torch.zeros_like.html#torch.zeros_like" title="torch.zeros_like" class="sphx-glr-backref-module-torch sphx-glr-backref-type-py-function"><span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span></a><span class="p">(</span><span class="n">lattice</span><span class="o">.</span><span class="n">positions</span><span class="p">))</span>
     <span class="n">full_batch</span> <span class="o">=</span> <span class="n">Batch</span><span class="o">.</span><span class="n">from_data_list</span><span class="p">([</span><span class="n">system</span><span class="p">],</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
 
     <span class="c1"># A LoggingHook prints each step&#39;s energy/temperature on rank 0 (the same</span>
@@ -1342,7 +1359,7 @@ build → validate → save → run-under-DomainParallel walkthrough.</p></li>
     <span class="n">main</span><span class="p">()</span>
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.792 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.052 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-examples-distributed-05-byo-graph-transformer-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/9f2c8fb807904c758d8a90a46812d03f/05_byo_graph_transformer.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">05_byo_graph_transformer.ipynb</span></code></a></p>

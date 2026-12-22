@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.hooks.TensorBoardReporter &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.hooks.TensorBoardReporter &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.hooks.TensorBoardReporter';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.hooks.RichReporter" href="nvalchemi.hooks.RichReporter.html" />
@@ -880,8 +881,8 @@ document.write(`
 <li><p><strong>custom_scalars</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><em>ScalarCallback</em><em>] </em><em>| </em><em>None</em><em>, </em><em>optional</em>) – Additional scalar callbacks passed to <a class="reference internal" href="nvalchemi.hooks.collect_scalars.html#nvalchemi.hooks.collect_scalars" title="nvalchemi.hooks.collect_scalars"><code class="xref py py-func docutils literal notranslate"><span class="pre">collect_scalars()</span></code></a>.</p></li>
 <li><p><strong>include_losses</strong> (<em>bool</em><em>, </em><em>default True</em>) – When <code class="docutils literal notranslate"><span class="pre">True</span></code>, include loss scalars from the hook context.</p></li>
 <li><p><strong>include_optimizer_lrs</strong> (<em>bool</em><em>, </em><em>default True</em>) – When <code class="docutils literal notranslate"><span class="pre">True</span></code>, include optimizer learning rates from the hook context.</p></li>
-<li><p><strong>rank_reduction</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/distributed.html#torch.distributed.ReduceOp" title="(in PyTorch v2.15)"><em>torch.distributed.ReduceOp</em></a><em> | </em><em>{&quot;none&quot;</em><em>, </em><em>&quot;mean&quot;</em><em>, </em><em>&quot;sum&quot;</em><em>, </em><em>&quot;min&quot;</em><em>, </em><em>&quot;max&quot;}</em><em> | </em><em>None</em><em>, </em><em>default None</em>) – Optional distributed reduction applied to scalars before writing. String
-values are normalized to <a class="reference external" href="https://docs.pytorch.org/docs/stable/distributed.html#torch.distributed.ReduceOp" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.distributed.ReduceOp</span></code></a>. Reduction
+<li><p><strong>rank_reduction</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/distributed.html#torch.distributed.ReduceOp" title="(in PyTorch v2.16)"><em>torch.distributed.ReduceOp</em></a><em> | </em><em>{&quot;none&quot;</em><em>, </em><em>&quot;mean&quot;</em><em>, </em><em>&quot;sum&quot;</em><em>, </em><em>&quot;min&quot;</em><em>, </em><em>&quot;max&quot;}</em><em> | </em><em>None</em><em>, </em><em>default None</em>) – Optional distributed reduction applied to scalars before writing. String
+values are normalized to <a class="reference external" href="https://pytorch.org/docs/stable/distributed.html#torch.distributed.ReduceOp" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.distributed.ReduceOp</span></code></a>. Reduction
 requires every rank to call this reporter; only rank zero writes the
 reduced snapshot.</p></li>
 <li><p><strong>tag_prefix</strong> (<em>str</em><em> | </em><em>None</em><em>, </em><em>optional</em>) – Optional prefix prepended to every TensorBoard tag.</p></li>

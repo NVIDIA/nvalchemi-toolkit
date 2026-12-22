@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Optimization and Integrators &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Optimization and Integrators &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'userguide/dynamics_simulations';</script>
-    <script defer="defer" src="../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Reaction Paths and NEB" href="dynamics_mep.html" />
@@ -602,7 +603,10 @@ when screening candidate crystal structures or computing equations of state.</p>
 <h2>Molecular dynamics<a class="headerlink" href="#molecular-dynamics" title="Link to this heading">#</a></h2>
 <p>Molecular dynamics (MD) propagates the equations of motion forward in time, sampling
 the trajectory of a system at finite temperature. The toolkit provides integrators
-for three standard ensembles.</p>
+for three standard ensembles. All MD integrators require <code class="docutils literal notranslate"><span class="pre">by_group=False</span></code>.
+Grouped updates (<code class="docutils literal notranslate"><span class="pre">by_group=True</span></code>) are supported by fixed-cell FIRE2 and LBFGS
+only. Legacy FIRE and all variable-cell optimizers also reject grouped mode
+at construction.</p>
 <section id="nve-energy-conservation">
 <h3>NVE: energy conservation<a class="headerlink" href="#nve-energy-conservation" title="Link to this heading">#</a></h3>
 <p><a class="reference internal" href="../modules/dynamics/_generated/nvalchemi.dynamics.NVE.html#nvalchemi.dynamics.NVE" title="nvalchemi.dynamics.integrators.nve.NVE"><code class="xref py py-class docutils literal notranslate"><span class="pre">NVE</span></code></a> uses the Velocity Verlet
@@ -660,6 +664,41 @@ evolve:</p>
 </pre></div>
 </div>
 <p>The model must return <code class="docutils literal notranslate"><span class="pre">stress</span></code> for NPT to propagate the cell degrees of freedom.</p>
+</section>
+<section id="double-precision-state">
+<h3>Double-precision state<a class="headerlink" href="#double-precision-state" title="Link to this heading">#</a></h3>
+<p>In float32, a position 1000 Å from the origin can only change in steps of about
+6e-5 Å. The update <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">+=</span> <span class="pre">v</span> <span class="pre">*</span> <span class="pre">dt</span></code> gets rounded to those steps, and the energy of a
+long NVE run drifts. To avoid this, build the data with <code class="docutils literal notranslate"><span class="pre">dtype=torch.float64</span></code>.
+Positions, velocities, cell and masses are then stored in double precision:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.build</span><span class="w"> </span><span class="kn">import</span> <span class="n">bulk</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">AtomicData</span><span class="p">,</span> <span class="n">Batch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics</span><span class="w"> </span><span class="kn">import</span> <span class="n">NVE</span>
+
+<span class="n">atoms</span> <span class="o">=</span> <span class="n">bulk</span><span class="p">(</span><span class="s2">&quot;Ar&quot;</span><span class="p">,</span> <span class="s2">&quot;fcc&quot;</span><span class="p">,</span> <span class="n">a</span><span class="o">=</span><span class="mf">5.26</span><span class="p">,</span> <span class="n">cubic</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">data</span> <span class="o">=</span> <span class="n">AtomicData</span><span class="o">.</span><span class="n">from_atoms</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+<span class="n">batch</span> <span class="o">=</span> <span class="n">Batch</span><span class="o">.</span><span class="n">from_data_list</span><span class="p">([</span><span class="n">data</span><span class="p">])</span>
+
+<span class="k">with</span> <span class="n">NVE</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">dt</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">n_steps</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span> <span class="k">as</span> <span class="n">md</span><span class="p">:</span>
+    <span class="n">md</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
+
+<span class="k">assert</span> <span class="n">batch</span><span class="o">.</span><span class="n">positions</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="n">torch</span><span class="o">.</span><span class="n">float64</span>
+<span class="k">assert</span> <span class="n">batch</span><span class="o">.</span><span class="n">forces</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="n">torch</span><span class="o">.</span><span class="n">float64</span>    <span class="c1"># same as positions.dtype</span>
+</pre></div>
+</div>
+<p>The batch stores positions, velocities, forces and stress in <code class="docutils literal notranslate"><span class="pre">positions.dtype</span></code>.
+The model can still compute in its own dtype, usually float32. After each model
+call, forces and stress are cast to <code class="docutils literal notranslate"><span class="pre">positions.dtype</span></code>. <code class="docutils literal notranslate"><span class="pre">compute()</span></code> returns energy
+in the model’s dtype. A missing <code class="docutils literal notranslate"><span class="pre">batch.energy</span></code> buffer is allocated in that dtype.
+An existing energy buffer keeps its own dtype, so a float64 energy written into a
+float32 buffer is rounded.</p>
+<p>If you allocate <code class="docutils literal notranslate"><span class="pre">forces</span></code> or <code class="docutils literal notranslate"><span class="pre">stress</span></code> yourself, use <code class="docutils literal notranslate"><span class="pre">positions.dtype</span></code>. A buffer in
+lower precision is promoted. A buffer in higher precision raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>,
+because narrowing it would round the values. The error is raised before any output
+is written. A promoted buffer is a new tensor, so <code class="docutils literal notranslate"><span class="pre">batch.forces</span></code> then refers to a
+different object.</p>
 </section>
 </section>
 <section id="writing-your-own-dynamics">
@@ -878,6 +917,7 @@ workflow.</p></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nve-energy-conservation">NVE: energy conservation</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvt-constant-temperature">NVT: constant temperature</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#npt-constant-pressure">NPT: constant pressure</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#double-precision-state">Double-precision state</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#writing-your-own-dynamics">Writing your own dynamics</a><ul class="visible nav section-nav flex-column">

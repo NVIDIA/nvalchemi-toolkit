@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.setup_optimizers &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.setup_optimizers &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.setup_optimizers';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.zero_gradients" href="nvalchemi.training.zero_gradients.html" />
@@ -881,7 +882,7 @@ document.write(`
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>models</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)"><em>torch.nn.Module</em></a><em> | </em><em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)"><em>torch.nn.Module</em></a><em>] </em><em>| </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.ModuleDict.html#torch.nn.ModuleDict" title="(in PyTorch v2.15)"><em>torch.nn.ModuleDict</em></a>)</p></li>
+<li><p><strong>models</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><em>torch.nn.Module</em></a><em> | </em><em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><em>torch.nn.Module</em></a><em>] </em><em>| </em><a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.ModuleDict.html#torch.nn.ModuleDict" title="(in PyTorch v2.16)"><em>torch.nn.ModuleDict</em></a>)</p></li>
 <li><p><strong>optimizer_configs</strong> (<a class="reference internal" href="nvalchemi.training.OptimizerConfig.html#nvalchemi.training.OptimizerConfig" title="nvalchemi.training.OptimizerConfig"><em>OptimizerConfig</em></a><em> | </em><em>list</em><em>[</em><a class="reference internal" href="nvalchemi.training.OptimizerConfig.html#nvalchemi.training.OptimizerConfig" title="nvalchemi.training.OptimizerConfig"><em>OptimizerConfig</em></a><em>] </em><em>| </em><em>dict</em><em>[</em><em>str</em><em>, </em><em>list</em><em>[</em><a class="reference internal" href="nvalchemi.training.OptimizerConfig.html#nvalchemi.training.OptimizerConfig" title="nvalchemi.training.OptimizerConfig"><em>OptimizerConfig</em></a><em>]</em><em>]</em>)</p></li>
 <li><p><strong>allowed_parameter_names</strong> (<em>set</em><em>[</em><em>str</em><em>] </em><em>| </em><em>None</em><em>, </em><em>optional</em>) – Fully qualified parameter names allowed in optimizers. Names use the
 format <code class="docutils literal notranslate"><span class="pre">&quot;&lt;model_key&gt;.&lt;parameter_name&gt;&quot;</span></code>. When <code class="docutils literal notranslate"><span class="pre">None</span></code> all
@@ -889,7 +890,7 @@ format <code class="docutils literal notranslate"><span class="pre">&quot;&lt;mo
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p>dict[str, list[tuple[<a class="reference external" href="https://docs.pytorch.org/docs/stable/optim.html#torch.optim.Optimizer" title="(in PyTorch v2.15)">torch.optim.Optimizer</a>, <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.LRScheduler.html#torch.optim.lr_scheduler.LRScheduler" title="(in PyTorch v2.15)">torch.optim.lr_scheduler.LRScheduler</a> | None]]]</p>
+<dd class="field-even"><p>dict[str, list[tuple[<a class="reference external" href="https://pytorch.org/docs/stable/optim.html#torch.optim.Optimizer" title="(in PyTorch v2.16)">torch.optim.Optimizer</a>, <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.LRScheduler.html#torch.optim.lr_scheduler.LRScheduler" title="(in PyTorch v2.16)">torch.optim.lr_scheduler.LRScheduler</a> | None]]]</p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>ValueError</strong> – If a config key is not present in <code class="docutils literal notranslate"><span class="pre">models</span></code> or a configured model has

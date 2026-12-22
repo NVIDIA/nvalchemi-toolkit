@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.dynamics.NVTNoseHoover &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.NVTNoseHoover &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -57,7 +57,8 @@
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/_generated/nvalchemi.dynamics.NVTNoseHoover';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.NPT" href="nvalchemi.dynamics.NPT.html" />
@@ -886,9 +887,9 @@ the canonical ensemble for ergodic systems.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>model</strong> (<a class="reference internal" href="../../generated/nvalchemi.models.base.BaseModelMixin.html#nvalchemi.models.base.BaseModelMixin" title="nvalchemi.models.base.BaseModelMixin"><em>BaseModelMixin</em></a>) – The neural network potential model.</p></li>
-<li><p><strong>dt</strong> (<em>float</em><em> or </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Integration timestep in femtoseconds <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
-<li><p><strong>temperature</strong> (<em>float</em><em> or </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Target temperature in Kelvin <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
-<li><p><strong>thermostat_time</strong> (<em>float</em><em> or </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Thermostat coupling time <span class="math notranslate nohighlight">\(\tau_T\)</span> in femtoseconds <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.
+<li><p><strong>dt</strong> (<em>float</em><em> or </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Integration timestep in femtoseconds <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
+<li><p><strong>temperature</strong> (<em>float</em><em> or </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Target temperature in Kelvin <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
+<li><p><strong>thermostat_time</strong> (<em>float</em><em> or </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Thermostat coupling time <span class="math notranslate nohighlight">\(\tau_T\)</span> in femtoseconds <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.
 Controls how tightly the thermostat couples to the system;
 typical values are 10–100 <span class="math notranslate nohighlight">\(\times \Delta t\)</span>.</p></li>
 <li><p><strong>chain_length</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of links in the Nosé-Hoover chain.  Default 3.</p></li>
@@ -944,7 +945,7 @@ change rather than injecting or removing thermostat energy.</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>params</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em>) – Must contain <code class="docutils literal notranslate"><span class="pre">&quot;temperature&quot;</span></code> in Kelvin per graph, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p></li>
+<li><p><strong>params</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em>) – Must contain <code class="docutils literal notranslate"><span class="pre">&quot;temperature&quot;</span></code> in Kelvin per graph, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p></li>
 <li><p><strong>batch</strong> (<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – The live batch; <code class="docutils literal notranslate"><span class="pre">velocities</span></code> is modified in place.</p></li>
 </ul>
 </dd>

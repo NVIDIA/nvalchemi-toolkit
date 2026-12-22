@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.data.DataLoader &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.data.DataLoader &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.data.DataLoader';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.data.Reader" href="nvalchemi.data.Reader.html" />
@@ -881,8 +882,8 @@ implementing <code class="xref py py-class docutils literal notranslate"><span c
 <a class="reference internal" href="nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.batch.Batch"><code class="xref py py-class docutils literal notranslate"><span class="pre">Batch</span></code></a> objects built via
 <code class="xref py py-meth docutils literal notranslate"><span class="pre">from_data_list()</span></code>.</p>
 <p>Sampling follows PyTorch’s conventions. With no sampler, <code class="docutils literal notranslate"><span class="pre">shuffle</span></code> selects
-a <a class="reference external" href="https://docs.pytorch.org/docs/stable/data.html#torch.utils.data.RandomSampler" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RandomSampler</span></code></a> or
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/data.html#torch.utils.data.SequentialSampler" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequentialSampler</span></code></a>; a custom <code class="docutils literal notranslate"><span class="pre">sampler</span></code> (yielding
+a <a class="reference external" href="https://pytorch.org/docs/stable/utils/data.html#torch.utils.data.RandomSampler" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RandomSampler</span></code></a> or
+<a class="reference external" href="https://pytorch.org/docs/stable/utils/data.html#torch.utils.data.SequentialSampler" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequentialSampler</span></code></a>; a custom <code class="docutils literal notranslate"><span class="pre">sampler</span></code> (yielding
 sample indices) overrides <code class="docutils literal notranslate"><span class="pre">shuffle</span></code>; and a <code class="docutils literal notranslate"><span class="pre">batch_sampler</span></code> (yielding
 whole lists of indices) sets the batch composition itself and is mutually
 exclusive with <code class="docutils literal notranslate"><span class="pre">sampler</span></code>, <code class="docutils literal notranslate"><span class="pre">shuffle</span></code>, and <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>. To mix several
@@ -894,7 +895,7 @@ datasets, pair a
 <code class="docutils literal notranslate"><span class="pre">batch_sampler=</span></code>, a fixed per-batch mixture); under distributed training
 <a class="reference internal" href="../training/generated/nvalchemi.training.hooks.DDPHook.html#nvalchemi.training.hooks.DDPHook" title="nvalchemi.training.hooks.DDPHook"><code class="xref py py-class docutils literal notranslate"><span class="pre">DDPHook</span></code></a> swaps in the rank-sharded
 variants automatically.</p>
-<p>Compared with <a class="reference external" href="https://docs.pytorch.org/docs/stable/data.html#torch.utils.data.DataLoader" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.utils.data.DataLoader</span></code></a>, this loader yields
+<p>Compared with <a class="reference external" href="https://pytorch.org/docs/stable/utils/data.html#torch.utils.data.DataLoader" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.utils.data.DataLoader</span></code></a>, this loader yields
 <code class="docutils literal notranslate"><span class="pre">Batch</span></code> graphs rather than default-collated tensors, with graph-aware
 collation. Instead of forking worker processes it prefetches on background
 threads and overlaps device transfers on CUDA streams, and it <em>fuses</em> reads:
@@ -911,8 +912,8 @@ it.</p>
 <li><p><strong>batch_size</strong> (<em>int</em><em>, </em><em>default=1</em>) – Number of samples per batch.</p></li>
 <li><p><strong>shuffle</strong> (<em>bool</em><em>, </em><em>default=False</em>) – Randomize sample order each epoch.</p></li>
 <li><p><strong>drop_last</strong> (<em>bool</em><em>, </em><em>default=False</em>) – Drop the last incomplete batch.</p></li>
-<li><p><strong>sampler</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/data.html#torch.utils.data.Sampler" title="(in PyTorch v2.15)"><em>torch.utils.data.Sampler</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Custom sampler (overrides <code class="docutils literal notranslate"><span class="pre">shuffle</span></code>).</p></li>
-<li><p><strong>batch_sampler</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/data.html#torch.utils.data.Sampler" title="(in PyTorch v2.15)"><em>torch.utils.data.Sampler</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Custom sampler that yields batches of sample indices.</p></li>
+<li><p><strong>sampler</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/utils/data.html#torch.utils.data.Sampler" title="(in PyTorch v2.16)"><em>torch.utils.data.Sampler</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Custom sampler (overrides <code class="docutils literal notranslate"><span class="pre">shuffle</span></code>).</p></li>
+<li><p><strong>batch_sampler</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/utils/data.html#torch.utils.data.Sampler" title="(in PyTorch v2.16)"><em>torch.utils.data.Sampler</em></a><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Custom sampler that yields batches of sample indices.</p></li>
 <li><p><strong>prefetch_factor</strong> (<em>int</em><em>, </em><em>default=2</em>) – Number of emitted batches to fuse into each backend read. The effective
 read window is <code class="docutils literal notranslate"><span class="pre">batch_size</span> <span class="pre">*</span> <span class="pre">prefetch_factor</span></code>. Set to 0 to disable
 fused prefetching and read one emitted batch at a time.</p></li>
@@ -955,11 +956,11 @@ before collation, see <a class="reference internal" href="nvalchemi.data.Dataset
 <dt class="sig sig-object py" id="nvalchemi.data.DataLoader.sampler">
 <span class="sig-name descname"><span class="pre">sampler</span></span><a class="headerlink" href="#nvalchemi.data.DataLoader.sampler" title="Link to this definition">#</a></dt>
 <dd><p>Resolved sampler (<code class="docutils literal notranslate"><span class="pre">RandomSampler</span></code> if <code class="docutils literal notranslate"><span class="pre">shuffle=True</span></code>, else
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/data.html#torch.utils.data.SequentialSampler" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequentialSampler</span></code></a>; user-supplied
+<a class="reference external" href="https://pytorch.org/docs/stable/utils/data.html#torch.utils.data.SequentialSampler" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequentialSampler</span></code></a>; user-supplied
 <code class="docutils literal notranslate"><span class="pre">sampler</span></code> overrides both).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/data.html#torch.utils.data.Sampler" title="(in PyTorch v2.15)">torch.utils.data.Sampler</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/utils/data.html#torch.utils.data.Sampler" title="(in PyTorch v2.16)">torch.utils.data.Sampler</a></p>
 </dd>
 </dl>
 </dd></dl>

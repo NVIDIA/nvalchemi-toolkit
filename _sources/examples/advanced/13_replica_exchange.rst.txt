@@ -353,7 +353,7 @@ silently, so it is worth asserting rather than assuming.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.075 seconds)
+   **Total running time of the script:** (0 minutes 0.302 seconds)
 
 
 .. _sphx_glr_download_examples_advanced_13_replica_exchange.py:

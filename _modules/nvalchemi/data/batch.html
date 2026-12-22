@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.data.batch &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.data.batch &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/data/batch';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -461,6 +462,7 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataMixin</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data.group_layout</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">GroupLayout</span><span class="p">,</span>
+    <span class="n">_complete_group_mask</span><span class="p">,</span>
     <span class="n">_normalize_and_validate_group_idx</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data.level_storage</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -489,6 +491,8 @@ document.write(`
     <span class="s2">&quot;edges&quot;</span><span class="p">:</span> <span class="s2">&quot;edges&quot;</span><span class="p">,</span>
     <span class="s2">&quot;system&quot;</span><span class="p">:</span> <span class="s2">&quot;system&quot;</span><span class="p">,</span>
 <span class="p">}</span>
+<span class="c1"># Level names used by ``Batch.keys``, keyed by schema level name.</span>
+<span class="n">_KEYS_LEVELS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;atoms&quot;</span><span class="p">:</span> <span class="s2">&quot;node&quot;</span><span class="p">,</span> <span class="s2">&quot;edges&quot;</span><span class="p">:</span> <span class="s2">&quot;edge&quot;</span><span class="p">,</span> <span class="s2">&quot;system&quot;</span><span class="p">:</span> <span class="s2">&quot;system&quot;</span><span class="p">}</span>
 <span class="n">_UNDETACHABLE_LEVELS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">&quot;atoms&quot;</span><span class="p">,</span> <span class="s2">&quot;system&quot;</span><span class="p">})</span>
 <span class="sd">&quot;&quot;&quot;Levels whose storage the batch needs for its atom and graph counts.&quot;&quot;&quot;</span>
 <span class="n">_INT32_MAX</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">iinfo</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span><span class="o">.</span><span class="n">max</span>
@@ -2114,7 +2118,11 @@ document.write(`
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Select a subset of graphs by index.</span>
 
 <span class="sd">        Operates directly on concatenated tensors via segment selection --</span>
-<span class="sd">        no per-graph :class:`AtomicData` reconstruction.</span>
+<span class="sd">        no per-graph :class:`AtomicData` reconstruction. Grouped batches require</span>
+<span class="sd">        complete groups without repeated graphs. Groups may be reordered but</span>
+<span class="sd">        must remain contiguous. Their labels are normalized in the result.</span>
+<span class="sd">        Repeated graphs are not allowed in grouped selections because they</span>
+<span class="sd">        make ``group_idx`` ambiguous.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -2130,10 +2138,36 @@ document.write(`
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        Batch</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If a grouped selection splits, repeats, or interleaves groups.</span>
+<span class="sd">        IndexError</span>
+<span class="sd">            If a grouped graph index is out of range, or the selection is empty.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">dropped</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">drop</span><span class="p">)</span>
         <span class="n">idx_list</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_normalize_index</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
+        <span class="n">grouped</span> <span class="o">=</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="bp">self</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">grouped</span>
+            <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">idx</span><span class="p">,</span> <span class="n">Tensor</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">idx</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="n">torch</span><span class="o">.</span><span class="n">bool</span>
+            <span class="ow">and</span> <span class="n">idx</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">,)</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Graph mask must have one entry per graph&quot;</span><span class="p">)</span>
         <span class="n">idx_tensor</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">idx_list</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">grouped</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">idx_list</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">idx_list</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="nb">max</span><span class="p">(</span><span class="n">idx_list</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">IndexError</span><span class="p">(</span><span class="s2">&quot;Graph index out of range&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">idx_list</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx_list</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Grouped selection cannot repeat graphs&quot;</span><span class="p">)</span>
+            <span class="n">selected</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device</span>
+            <span class="p">)</span>
+            <span class="n">selected</span><span class="p">[</span><span class="n">idx_tensor</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="c1"># Reject selections that split a group.</span>
+            <span class="n">_complete_group_mask</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">group_layout</span><span class="p">,</span> <span class="n">selected</span><span class="p">)</span>
 
         <span class="n">new_groups</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">UniformLevelStorage</span> <span class="o">|</span> <span class="n">SegmentedLevelStorage</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
@@ -2175,12 +2209,15 @@ document.write(`
             <span class="n">attr_map</span><span class="o">=</span><span class="n">new_schema</span><span class="p">,</span>
             <span class="n">validate</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="k">return</span> <span class="n">Batch</span><span class="o">.</span><span class="n">_construct</span><span class="p">(</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">Batch</span><span class="o">.</span><span class="n">_construct</span><span class="p">(</span>
             <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">,</span>
             <span class="n">keys</span><span class="o">=</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="o">-</span> <span class="n">dropped</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">storage</span><span class="o">=</span><span class="n">new_storage</span><span class="p">,</span>
             <span class="n">data_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data_class</span><span class="p">,</span>
-        <span class="p">)</span></div>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+            <span class="n">result</span><span class="o">.</span><span class="n">set_group_layout</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">group_idx</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">result</span></div>
 
 
 <div class="viewcode-block" id="Batch.put">
@@ -2202,16 +2239,21 @@ document.write(`
 <span class="sd">        *copied_mask* is provided, it is updated with the combined copy mask for</span>
 <span class="sd">        :meth:`defrag`.</span>
 
+<span class="sd">        Grouped inputs must select complete groups. Copying stops at the first</span>
+<span class="sd">        group that does not fit, and copied group labels are rebased locally.</span>
+
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        src_batch : Batch</span>
 <span class="sd">            Source batch. Custom schemas and materialized custom groups must</span>
 <span class="sd">            match the destination buffer.</span>
 <span class="sd">        mask : Tensor</span>
-<span class="sd">            (num_graphs,) bool, True = consider copying this graph.</span>
+<span class="sd">            (num_graphs,) bool, True = consider copying this graph. For grouped</span>
+<span class="sd">            batches, select either all or none of the graphs in each group.</span>
 <span class="sd">        copied_mask : Tensor, optional</span>
 <span class="sd">            (num_graphs,) bool; if provided, modified in place with the actual</span>
-<span class="sd">            copy mask (fit in all levels). If None, stored on *src_batch*.</span>
+<span class="sd">            copy mask (fit in all levels). If None, a result tensor is created</span>
+<span class="sd">            and stored as ``src_batch._copied_mask``.</span>
 <span class="sd">        dest_mask : Tensor, optional</span>
 <span class="sd">            Deprecated and ignored; occupancy is derived from :attr:`num_graphs`.</span>
 
@@ -2222,10 +2264,10 @@ document.write(`
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            If either batch has ``group_idx`` metadata (because graph-level</span>
-<span class="sd">            insertion cannot preserve whole groups), or if *src_batch* is on</span>
+<span class="sd">            If grouping metadata is incompatible, if *src_batch* is on</span>
 <span class="sd">            another device than this batch, or if a mask&#39;s</span>
-<span class="sd">            length does not match ``src_batch.num_graphs``.</span>
+<span class="sd">            length does not match ``src_batch.num_graphs``, or if *mask*</span>
+<span class="sd">            selects only part of a group.</span>
 
 <span class="sd">        Warns</span>
 <span class="sd">        -----</span>
@@ -2238,18 +2280,14 @@ document.write(`
 <span class="sd">        level, so per-graph and per-atom data stay aligned. Each copied graph&#39;s</span>
 <span class="sd">        ``neighbor_list`` is re-offset to where its atoms land in this batch.</span>
 
+<span class="sd">        Grouped transfers use host scalar reads and data-dependent source</span>
+<span class="sd">        compaction and are intended to run outside ``torch.compile`` regions.</span>
+
 <span class="sd">        The copy runs as a Warp kernel over both batches&#39; raw pointers, so a</span>
 <span class="sd">        source on another device is rejected rather than moved: moving it would</span>
 <span class="sd">        hide a per-step host-device transfer inside what callers use as an</span>
 <span class="sd">        in-place buffer write.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="bp">self</span> <span class="ow">or</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="n">src_batch</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="s2">&quot;put does not support grouped batches; group_idx must be absent &quot;</span>
-                <span class="s2">&quot;from both source and destination. Use append() to combine &quot;</span>
-                <span class="s2">&quot;grouped batches.&quot;</span>
-            <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_invalidate_group_layout</span><span class="p">()</span>
         <span class="n">device</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span>
         <span class="k">if</span> <span class="n">src_batch</span><span class="o">.</span><span class="n">device</span> <span class="o">!=</span> <span class="n">device</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
@@ -2277,43 +2315,88 @@ document.write(`
             <span class="n">copy_mask</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
             <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">src_batch</span><span class="p">,</span> <span class="s2">&quot;_copied_mask&quot;</span><span class="p">,</span> <span class="n">copy_mask</span><span class="p">)</span>
 
+        <span class="n">self_grouped</span> <span class="o">=</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="bp">self</span>
+        <span class="k">if</span> <span class="n">self_grouped</span> <span class="o">!=</span> <span class="p">(</span><span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="n">src_batch</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Source and destination must both be grouped or ungrouped&quot;</span><span class="p">)</span>
         <span class="c1"># Keep the historical built-in order for communication layouts, then</span>
         <span class="c1"># process custom levels in schema order.</span>
-        <span class="n">legacy_groups</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;system&quot;</span><span class="p">,</span> <span class="s2">&quot;atoms&quot;</span><span class="p">,</span> <span class="s2">&quot;edges&quot;</span><span class="p">)</span>
-        <span class="n">custom_groups</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+        <span class="n">builtin_levels</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;system&quot;</span><span class="p">,</span> <span class="s2">&quot;atoms&quot;</span><span class="p">,</span> <span class="s2">&quot;edges&quot;</span><span class="p">)</span>
+        <span class="n">custom_levels</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
             <span class="n">name</span>
             <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">attr_map</span><span class="o">.</span><span class="n">level_names</span>
             <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_BUILTIN_LEVELS</span>
         <span class="p">)</span>
-        <span class="n">fit_groups</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">group_name</span> <span class="ow">in</span> <span class="p">(</span><span class="o">*</span><span class="n">legacy_groups</span><span class="p">,</span> <span class="o">*</span><span class="n">custom_groups</span><span class="p">):</span>
-            <span class="n">dest_group</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">group_name</span><span class="p">)</span>
-            <span class="n">src_group</span> <span class="o">=</span> <span class="n">src_batch</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">group_name</span><span class="p">)</span>
+        <span class="n">storage_pairs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">LevelStorage</span><span class="p">,</span> <span class="n">LevelStorage</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">level_name</span> <span class="ow">in</span> <span class="p">(</span><span class="o">*</span><span class="n">builtin_levels</span><span class="p">,</span> <span class="o">*</span><span class="n">custom_levels</span><span class="p">):</span>
+            <span class="n">dest_level</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">level_name</span><span class="p">)</span>
+            <span class="n">source_level</span> <span class="o">=</span> <span class="n">src_batch</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">level_name</span><span class="p">)</span>
             <span class="k">if</span> <span class="p">(</span>
-                <span class="n">dest_group</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-                <span class="ow">and</span> <span class="n">src_group</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="n">dest_level</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="ow">and</span> <span class="n">source_level</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
                 <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span>
-                    <span class="nb">isinstance</span><span class="p">(</span><span class="n">dest_group</span><span class="p">,</span> <span class="n">UniformLevelStorage</span><span class="p">)</span>
-                    <span class="ow">and</span> <span class="n">dest_group</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">is_empty</span><span class="p">()</span>
-                    <span class="ow">and</span> <span class="n">src_group</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">is_empty</span><span class="p">()</span>
+                    <span class="nb">isinstance</span><span class="p">(</span><span class="n">dest_level</span><span class="p">,</span> <span class="n">UniformLevelStorage</span><span class="p">)</span>
+                    <span class="ow">and</span> <span class="n">dest_level</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">is_empty</span><span class="p">()</span>
+                    <span class="ow">and</span> <span class="n">source_level</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">is_empty</span><span class="p">()</span>
                 <span class="p">)</span>
             <span class="p">):</span>
-                <span class="n">fit_groups</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">group_name</span><span class="p">,</span> <span class="n">dest_group</span><span class="p">,</span> <span class="n">src_group</span><span class="p">))</span>
+                <span class="n">storage_pairs</span><span class="p">[</span><span class="n">level_name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">dest_level</span><span class="p">,</span> <span class="n">source_level</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">self_grouped</span><span class="p">:</span>
+            <span class="n">layout</span> <span class="o">=</span> <span class="n">src_batch</span><span class="o">.</span><span class="n">group_layout</span>
+            <span class="n">old_groups</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">group_layout</span><span class="o">.</span><span class="n">num_groups</span>
+            <span class="n">n_existing</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_graphs</span>
+            <span class="n">selected</span> <span class="o">=</span> <span class="n">_complete_group_mask</span><span class="p">(</span><span class="n">layout</span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span>
+            <span class="c1"># Fit selected groups in src_batch order, stopping at the first that does not fit.</span>
+            <span class="n">group_ends</span> <span class="o">=</span> <span class="n">layout</span><span class="o">.</span><span class="n">group_ptr</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">-</span> <span class="mi">1</span>
+            <span class="n">graph_totals</span> <span class="o">=</span> <span class="n">mask</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="mi">0</span><span class="p">)[</span><span class="n">group_ends</span><span class="p">]</span>
+            <span class="n">accepted</span> <span class="o">=</span> <span class="n">selected</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">graph_totals</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">system_capacity</span> <span class="o">-</span> <span class="n">n_existing</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">dest_level</span><span class="p">,</span> <span class="n">source_level</span> <span class="ow">in</span> <span class="n">storage_pairs</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+                <span class="k">if</span> <span class="n">dest_level</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">is_empty</span><span class="p">():</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">dest_level</span><span class="p">,</span> <span class="n">SegmentedLevelStorage</span><span class="p">):</span>
+                    <span class="n">used</span> <span class="o">=</span> <span class="n">dest_level</span><span class="o">.</span><span class="n">segment_lengths</span><span class="p">[:</span><span class="n">n_existing</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+                    <span class="n">total_needed</span> <span class="o">=</span> <span class="p">(</span><span class="n">source_level</span><span class="o">.</span><span class="n">segment_lengths</span><span class="p">[:</span><span class="n">n</span><span class="p">]</span> <span class="o">*</span> <span class="n">mask</span><span class="p">)</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="mi">0</span><span class="p">)[</span>
+                        <span class="n">group_ends</span>
+                    <span class="p">]</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">used</span><span class="p">,</span> <span class="n">total_needed</span> <span class="o">=</span> <span class="n">n_existing</span><span class="p">,</span> <span class="n">graph_totals</span>
+                <span class="n">accepted</span> <span class="o">&amp;=</span> <span class="n">total_needed</span> <span class="o">&lt;=</span> <span class="n">dest_level</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">used</span>
+            <span class="n">accepted_graph_mask</span> <span class="o">=</span> <span class="n">layout</span><span class="o">.</span><span class="n">broadcast</span><span class="p">(</span><span class="n">accepted</span><span class="p">)</span>
+            <span class="n">count</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">accepted_graph_mask</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+            <span class="k">if</span> <span class="n">count</span><span class="p">:</span>
+                <span class="n">compact</span> <span class="o">=</span> <span class="n">src_batch</span><span class="o">.</span><span class="n">index_select</span><span class="p">(</span><span class="n">accepted_graph_mask</span><span class="p">)</span>
+                <span class="n">compact_labels</span> <span class="o">=</span> <span class="n">compact</span><span class="o">.</span><span class="n">group_idx</span> <span class="o">+</span> <span class="n">old_groups</span>
+                <span class="n">compact_mask</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+                <span class="n">copied</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">compact_mask</span><span class="p">)</span>
+                <span class="c1"># The segmented kernels reserve pointer slots for every source</span>
+                <span class="c1"># graph, so pass a tight source rather than a sparse mask.</span>
+                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">without_keys</span><span class="p">(</span><span class="s2">&quot;group_idx&quot;</span><span class="p">),</span> <span class="n">compact</span><span class="o">.</span><span class="n">without_keys</span><span class="p">(</span><span class="s2">&quot;group_idx&quot;</span><span class="p">):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">compact</span><span class="p">,</span> <span class="n">compact_mask</span><span class="p">,</span> <span class="n">copied_mask</span><span class="o">=</span><span class="n">copied</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">copied</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                        <span class="s2">&quot;Whole-group fit disagrees with graph buffer copy&quot;</span>
+                    <span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">group_idx</span><span class="p">[</span><span class="n">n_existing</span> <span class="p">:</span> <span class="n">n_existing</span> <span class="o">+</span> <span class="n">count</span><span class="p">]</span> <span class="o">=</span> <span class="n">compact_labels</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_invalidate_group_layout</span><span class="p">()</span>
+            <span class="n">copy_mask</span><span class="o">.</span><span class="n">copy_</span><span class="p">(</span><span class="n">accepted_graph_mask</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">copied_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">copied_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">copy_mask</span><span class="p">:</span>
+                <span class="n">copied_mask</span><span class="o">.</span><span class="n">copy_</span><span class="p">(</span><span class="n">copy_mask</span><span class="p">)</span>
+            <span class="k">return</span>
 
         <span class="n">fit_mask</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
 
         <span class="c1"># Compute every fit before entering the copy phase so a rejected</span>
-        <span class="c1"># custom group cannot leave built-in data partially written.  Each</span>
+        <span class="c1"># custom level cannot leave built-in data partially written. Each</span>
         <span class="c1"># level derives its free slots from its own fill count, which keeps</span>
         <span class="c1"># uniform rows aligned with the segments appended after len(self).</span>
-        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">src_group</span> <span class="ow">in</span> <span class="n">fit_groups</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">dest_level</span><span class="p">,</span> <span class="n">source_level</span> <span class="ow">in</span> <span class="n">storage_pairs</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
             <span class="n">level_fit</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
-            <span class="n">group</span><span class="o">.</span><span class="n">compute_put_per_system_fit_mask</span><span class="p">(</span><span class="n">src_group</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">level_fit</span><span class="p">)</span>
+            <span class="n">dest_level</span><span class="o">.</span><span class="n">compute_put_per_system_fit_mask</span><span class="p">(</span><span class="n">source_level</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">level_fit</span><span class="p">)</span>
             <span class="n">fit_mask</span><span class="o">.</span><span class="n">logical_and_</span><span class="p">(</span><span class="n">level_fit</span><span class="p">)</span>
         <span class="c1"># Read one count for all levels: put&#39;s only host sync.</span>
         <span class="n">num_copied</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">fit_mask</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
         <span class="n">num_dest_graphs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_graphs</span>
-        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">src_group</span> <span class="ow">in</span> <span class="n">fit_groups</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">group</span><span class="p">,</span> <span class="n">src_group</span> <span class="ow">in</span> <span class="n">storage_pairs</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
             <span class="n">group</span><span class="o">.</span><span class="n">put</span><span class="p">(</span>
                 <span class="n">src_group</span><span class="p">,</span> <span class="n">fit_mask</span><span class="p">,</span> <span class="n">copied_mask</span><span class="o">=</span><span class="n">fit_mask</span><span class="p">,</span> <span class="n">num_selected</span><span class="o">=</span><span class="n">num_copied</span>
             <span class="p">)</span>
@@ -2321,10 +2404,9 @@ document.write(`
         <span class="c1"># Edge index fields hold batch-wide atom indices but are copied as raw</span>
         <span class="c1"># values, so move each appended graph&#39;s edges by its destination atom</span>
         <span class="c1"># start minus its source atom start.</span>
-        <span class="n">levels</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">src_group</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">src_group</span> <span class="ow">in</span> <span class="n">fit_groups</span><span class="p">}</span>
-        <span class="k">if</span> <span class="s2">&quot;atoms&quot;</span> <span class="ow">in</span> <span class="n">levels</span> <span class="ow">and</span> <span class="s2">&quot;edges&quot;</span> <span class="ow">in</span> <span class="n">levels</span><span class="p">:</span>
-            <span class="n">dest_atoms</span><span class="p">,</span> <span class="n">src_atoms</span> <span class="o">=</span> <span class="n">levels</span><span class="p">[</span><span class="s2">&quot;atoms&quot;</span><span class="p">]</span>
-            <span class="n">dest_edges</span><span class="p">,</span> <span class="n">src_edges</span> <span class="o">=</span> <span class="n">levels</span><span class="p">[</span><span class="s2">&quot;edges&quot;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="s2">&quot;atoms&quot;</span> <span class="ow">in</span> <span class="n">storage_pairs</span> <span class="ow">and</span> <span class="s2">&quot;edges&quot;</span> <span class="ow">in</span> <span class="n">storage_pairs</span><span class="p">:</span>
+            <span class="n">dest_atoms</span><span class="p">,</span> <span class="n">src_atoms</span> <span class="o">=</span> <span class="n">storage_pairs</span><span class="p">[</span><span class="s2">&quot;atoms&quot;</span><span class="p">]</span>
+            <span class="n">dest_edges</span><span class="p">,</span> <span class="n">src_edges</span> <span class="o">=</span> <span class="n">storage_pairs</span><span class="p">[</span><span class="s2">&quot;edges&quot;</span><span class="p">]</span>
             <span class="n">index_keys</span> <span class="o">=</span> <span class="n">_INDEX_KEYS</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">src_edges</span><span class="o">.</span><span class="n">keys</span><span class="p">(),</span> <span class="n">dest_edges</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
             <span class="k">if</span> <span class="n">index_keys</span> <span class="ow">and</span> <span class="n">num_copied</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">index_keys</span><span class="p">:</span>
@@ -2362,17 +2444,19 @@ document.write(`
 <span class="sd">        ----------</span>
 <span class="sd">        copied_mask : Tensor, optional</span>
 <span class="sd">            (num_graphs,) bool; if None, uses stored value from last :meth:`put`.</span>
+<span class="sd">            For grouped batches, must select complete groups, as guaranteed</span>
+<span class="sd">            by the mask produced by :meth:`put`.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        Self</span>
 <span class="sd">            For method chaining.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_invalidate_group_layout</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">copied_mask</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">copied_mask</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;_copied_mask&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">copied_mask</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;defrag requires copied_mask or a prior put&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_invalidate_group_layout</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_prevalidate_buffer_defrag</span><span class="p">()</span>
         <span class="c1"># Keep the historical built-in order, then compact each materialized</span>
         <span class="c1"># custom level in schema order using the same graph mask.</span>
@@ -2388,6 +2472,12 @@ document.write(`
                 <span class="n">group</span><span class="o">.</span><span class="n">defrag</span><span class="p">(</span><span class="n">copied_mask</span><span class="o">=</span><span class="n">copied_mask</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;_copied_mask&quot;</span><span class="p">):</span>
             <span class="nb">object</span><span class="o">.</span><span class="fm">__delattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;_copied_mask&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">:</span>
+            <span class="n">labels</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">group_idx</span><span class="p">[:</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">]</span>
+            <span class="n">normalized</span> <span class="o">=</span> <span class="n">_normalize_and_validate_group_idx</span><span class="p">(</span>
+                <span class="n">labels</span><span class="p">,</span> <span class="n">num_graphs</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device</span>
+            <span class="p">)</span>
+            <span class="n">labels</span><span class="o">.</span><span class="n">copy_</span><span class="p">(</span><span class="n">normalized</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span></div>
 
 
@@ -2417,7 +2507,8 @@ document.write(`
 <span class="sd">        copied_mask : Tensor, optional</span>
 <span class="sd">            ``(num_graphs,)`` boolean tensor where ``True`` marks graphs</span>
 <span class="sd">            to remove.  If *None*, uses the ``_copied_mask`` stored by</span>
-<span class="sd">            the most recent :meth:`put`.</span>
+<span class="sd">            the most recent :meth:`put`. For grouped batches, select complete</span>
+<span class="sd">            groups. Partial-group masks raise ``ValueError``.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -2430,7 +2521,7 @@ document.write(`
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
 <span class="sd">            If no *copied_mask* is provided and no prior :meth:`put`</span>
-<span class="sd">            has stored one.</span>
+<span class="sd">            has stored one, or if *copied_mask* selects only part of a group.</span>
 
 <span class="sd">        See Also</span>
 <span class="sd">        --------</span>
@@ -3023,12 +3114,12 @@ document.write(`
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">level_names</span> <span class="o">!=</span> <span class="n">other_schema</span><span class="o">.</span><span class="n">level_names</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="s2">&quot;Custom append requires identical schema level order: &quot;</span>
+                <span class="s2">&quot;Custom levels require identical schema level order: &quot;</span>
                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">level_names</span><span class="si">}</span><span class="s2"> vs </span><span class="si">{</span><span class="n">other_schema</span><span class="o">.</span><span class="n">level_names</span><span class="si">}</span><span class="s2">&quot;</span>
             <span class="p">)</span>
         <span class="k">if</span> <span class="n">custom_names</span> <span class="o">!=</span> <span class="n">other_custom_names</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="s2">&quot;Custom append requires identical custom level definitions: &quot;</span>
+                <span class="s2">&quot;Custom levels require identical custom level definitions: &quot;</span>
                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">custom_names</span><span class="si">}</span><span class="s2"> vs </span><span class="si">{</span><span class="n">other_custom_names</span><span class="si">}</span><span class="s2">&quot;</span>
             <span class="p">)</span>
 
@@ -3058,7 +3149,7 @@ document.write(`
         <span class="p">}</span>
         <span class="k">if</span> <span class="n">self_materialized</span> <span class="o">!=</span> <span class="n">other_materialized</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="s2">&quot;Custom append requires identical materialized level sets: &quot;</span>
+                <span class="s2">&quot;Custom levels require identical materialized level sets: &quot;</span>
                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">self_materialized</span><span class="si">}</span><span class="s2"> vs </span><span class="si">{</span><span class="n">other_materialized</span><span class="si">}</span><span class="s2">&quot;</span>
             <span class="p">)</span>
 
@@ -3271,6 +3362,368 @@ document.write(`
                         <span class="s2">&quot;supported by buffer kernels&quot;</span>
                     <span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_without_padding</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Batch</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return self or occupied-row views suitable for concatenation.</span>
+
+<span class="sd">        Occupied rows form a contiguous prefix at every level, so slicing</span>
+<span class="sd">        preserves the existing graph and neighbor indices. Using index_select</span>
+<span class="sd">        would copy every payload and rebuild those indices before append</span>
+<span class="sd">        copies the data again during concatenation.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">num_graphs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_graphs</span>
+        <span class="c1"># Level row counts tell us where to slice: two graphs with 3 and 4</span>
+        <span class="c1"># atoms need system[:2] and atoms[:7].</span>
+        <span class="n">level_row_counts</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">rows</span> <span class="o">=</span> <span class="n">num_graphs</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">SegmentedLevelStorage</span><span class="p">):</span>
+                <span class="n">rows</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="mi">0</span>
+                    <span class="k">if</span> <span class="n">group</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">is_empty</span><span class="p">()</span>
+                    <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">group</span><span class="o">.</span><span class="n">segment_lengths</span><span class="p">[:</span><span class="n">num_graphs</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+                <span class="p">)</span>
+            <span class="n">level_row_counts</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">rows</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span>
+            <span class="n">group</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">level_row_counts</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+            <span class="ow">or</span> <span class="p">(</span>
+                <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">SegmentedLevelStorage</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="n">group</span><span class="o">.</span><span class="n">segment_lengths</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span> <span class="o">&gt;</span> <span class="n">num_graphs</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">):</span>
+            <span class="c1"># No unused capacity at any level, so no trimmed views are needed.</span>
+            <span class="k">return</span> <span class="bp">self</span>
+
+        <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">attr_map</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span>
+        <span class="n">groups</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="c1"># Trim payloads to each level&#39;s row count and segment lengths to num_graphs.</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="n">group</span><span class="o">.</span><span class="n">_data</span><span class="p">[:</span> <span class="n">level_row_counts</span><span class="p">[</span><span class="n">name</span><span class="p">]],</span>
+                <span class="s2">&quot;device&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">,</span>
+                <span class="s2">&quot;attr_map&quot;</span><span class="p">:</span> <span class="n">schema</span><span class="p">,</span>
+                <span class="s2">&quot;validate&quot;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="p">}</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">SegmentedLevelStorage</span><span class="p">):</span>
+                <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;segment_lengths&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">group</span><span class="o">.</span><span class="n">segment_lengths</span><span class="p">[:</span><span class="n">num_graphs</span><span class="p">]</span>
+            <span class="n">groups</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">group</span><span class="p">)(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_construct</span><span class="p">(</span>
+            <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">,</span>
+            <span class="n">keys</span><span class="o">=</span><span class="p">{</span><span class="n">level</span><span class="p">:</span> <span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="k">for</span> <span class="n">level</span><span class="p">,</span> <span class="n">names</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">storage</span><span class="o">=</span><span class="n">MultiLevelStorage</span><span class="p">(</span><span class="n">groups</span><span class="o">=</span><span class="n">groups</span><span class="p">,</span> <span class="n">attr_map</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">validate</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+            <span class="n">data_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data_class</span><span class="p">,</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="Batch.concatenate">
+<a class="viewcode-back" href="../../../modules/generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.concatenate">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">concatenate</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span>
+        <span class="n">batches</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Batch</span><span class="p">],</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">missing_fields</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;drop&quot;</span><span class="p">,</span> <span class="s2">&quot;fill&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;drop&quot;</span><span class="p">,</span>
+        <span class="n">field_defaults</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">],</span> <span class="n">Tensor</span><span class="p">]]</span>
+        <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">assume_compact</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">device</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Batch</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Combine batches into an independently owned batch.</span>
+
+<span class="sd">        Payload fields are concatenated once.</span>
+<span class="sd">        Unused buffer capacity is discarded by default.</span>
+<span class="sd">        Inputs are left unchanged, including when concatenation fails.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        batches : sequence of Batch</span>
+<span class="sd">            Nonempty sequence, all grouped or all ungrouped. Custom schemas</span>
+<span class="sd">            must satisfy :meth:`append` compatibility requirements. Retained</span>
+<span class="sd">            fields must have matching dtypes and storage levels.</span>
+<span class="sd">        missing_fields : {&quot;drop&quot;, &quot;fill&quot;}, optional</span>
+<span class="sd">            Default ``&quot;drop&quot;`` keeps only fields present in every batch.</span>
+<span class="sd">            ``&quot;fill&quot;`` keeps fields present in any batch and fills missing rows</span>
+<span class="sd">            with ``field_defaults`` or zeros. Filled values, including</span>
+<span class="sd">            ``neighbor_list`` rows, are placeholders to recompute before use.</span>
+<span class="sd">        field_defaults : mapping, optional</span>
+<span class="sd">            System-field factories accepting ``(num_graphs, device)`` and</span>
+<span class="sd">            returning a tensor with matching dtype and trailing shape, with</span>
+<span class="sd">            one row per graph.</span>
+<span class="sd">            Requires ``&quot;fill&quot;``. Only missing values of fields present in at</span>
+<span class="sd">            least one input are filled; defaults do not introduce new fields.</span>
+<span class="sd">        assume_compact : bool, optional</span>
+<span class="sd">            Skip discarding unused buffer capacity for speed. Default is</span>
+<span class="sd">            ``False``. Pass ``True`` only when every input is already compact;</span>
+<span class="sd">            padded inputs will give wrong results, with padding rows treated</span>
+<span class="sd">            as atoms or edges.</span>
+<span class="sd">        device : torch.device | str, optional</span>
+<span class="sd">            Device for the combined batch. Inputs on other devices are copied</span>
+<span class="sd">            there. If ``None`` (default), every input must already be on the</span>
+<span class="sd">            same device, so the result does not depend on input order.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Batch</span>
+<span class="sd">            Combined data on the target device, retaining the first batch&#39;s</span>
+<span class="sd">            data class. Neighbor indices are offset and group labels are</span>
+<span class="sd">            rebased.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If no batches are supplied, ``device`` is ``None`` and inputs are</span>
+<span class="sd">            on different devices, grouping differs, level cardinalities</span>
+<span class="sd">            disagree with graph counts, or field levels, dtypes, schemas, or</span>
+<span class="sd">            trailing shapes are incompatible. Also if defaults are supplied</span>
+<span class="sd">            without ``&quot;fill&quot;``, target non-system fields, or return a tensor</span>
+<span class="sd">            with the wrong shape or dtype.</span>
+<span class="sd">        TypeError</span>
+<span class="sd">            If an input is not a Batch or a default does not return a tensor.</span>
+<span class="sd">        OverflowError</span>
+<span class="sd">            If a combined segmented pointer exceeds the signed int32 range.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">missing_fields</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;drop&quot;</span><span class="p">,</span> <span class="s2">&quot;fill&quot;</span><span class="p">}:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown missing_fields policy: </span><span class="si">{</span><span class="n">missing_fields</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">field_defaults</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">missing_fields</span> <span class="o">!=</span> <span class="s2">&quot;fill&quot;</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;field_defaults requires missing_fields=&#39;fill&#39;&quot;</span><span class="p">)</span>
+        <span class="n">field_defaults</span> <span class="o">=</span> <span class="n">field_defaults</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="c1"># Strip padding once per input so only occupied rows are concatenated.</span>
+        <span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">batches</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">Batch</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;All inputs must be Batch objects&quot;</span><span class="p">)</span>
+            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">batch</span> <span class="k">if</span> <span class="n">assume_compact</span> <span class="k">else</span> <span class="n">batch</span><span class="o">.</span><span class="n">_without_padding</span><span class="p">())</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">parts</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;At least one batch is required&quot;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">field_defaults</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="n">part</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">_group_name_from_attr</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;system&quot;</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span>
+            <span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Default field &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; must be system-level&quot;</span><span class="p">)</span>
+        <span class="n">first</span> <span class="o">=</span> <span class="n">parts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">device</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">device</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">device</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">device</span> <span class="o">!=</span> <span class="n">device</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">&quot;Batches are on different devices &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">sorted</span><span class="p">({</span><span class="nb">str</span><span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">device</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">part</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">parts</span><span class="p">})</span><span class="si">}</span><span class="s2">; &quot;</span>
+                    <span class="s2">&quot;pass device= to choose the target&quot;</span>
+                <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">device</span> <span class="o">=</span> <span class="n">resolve_device</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">first</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span> <span class="k">if</span> <span class="n">first</span><span class="o">.</span><span class="n">device</span> <span class="o">==</span> <span class="n">device</span> <span class="k">else</span> <span class="n">first</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+
+        <span class="n">grouped</span> <span class="o">=</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="n">first</span>
+        <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+            <span class="c1"># Apply append&#39;s custom-level schema checks.</span>
+            <span class="n">first</span><span class="o">.</span><span class="n">_validate_custom_append</span><span class="p">(</span><span class="n">part</span><span class="p">)</span>
+            <span class="k">if</span> <span class="p">(</span><span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="n">part</span><span class="p">)</span> <span class="o">!=</span> <span class="n">grouped</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Cannot concatenate grouped and ungrouped batches&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Collect fields from every input to choose `selected`, their intersection</span>
+        <span class="c1"># (&quot;drop&quot;) or union (&quot;fill&quot;).</span>
+        <span class="n">level_groups</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">field_refs</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">field_levels</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">common_fields</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">input_fields</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">:</span>
+            <span class="n">present</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+            <span class="n">part_fields</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="n">input_fields</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">part_fields</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">part</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">reference</span> <span class="o">=</span> <span class="n">level_groups</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">group</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">type</span><span class="p">(</span><span class="n">reference</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Level &#39;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39; has incompatible storage kinds&quot;</span><span class="p">)</span>
+                <span class="n">refs</span> <span class="o">=</span> <span class="n">field_refs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">{})</span>
+                <span class="n">values</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">group</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+                <span class="n">part_fields</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
+                <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="n">field_levels</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+                    <span class="n">refs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+                    <span class="n">present</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="n">common_fields</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">present</span> <span class="k">if</span> <span class="n">common_fields</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">common_fields</span> <span class="o">&amp;</span> <span class="n">present</span>
+            <span class="p">)</span>
+        <span class="n">selected</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">field_levels</span><span class="p">)</span> <span class="k">if</span> <span class="n">missing_fields</span> <span class="o">==</span> <span class="s2">&quot;fill&quot;</span> <span class="k">else</span> <span class="n">common_fields</span>
+        <span class="c1"># Storage levels must agree for fields the result keeps.</span>
+        <span class="n">conflicts</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">selected</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">field_levels</span><span class="p">[</span><span class="n">key</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">conflicts</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Field &#39;</span><span class="si">{</span><span class="n">conflicts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39; has incompatible storage levels&quot;</span><span class="p">)</span>
+        <span class="n">level_groups</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">name</span><span class="p">:</span> <span class="n">level_groups</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">first</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">attr_map</span><span class="o">.</span><span class="n">level_names</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">level_groups</span>
+        <span class="p">}</span>
+
+        <span class="c1"># First graph index of each input (to mark group boundaries).</span>
+        <span class="n">graph_counts</span> <span class="o">=</span> <span class="p">[</span><span class="n">part</span><span class="o">.</span><span class="n">num_graphs</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">]</span>
+        <span class="n">graph_starts</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">num_graphs</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">graph_counts</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">count</span><span class="p">:</span>
+                <span class="n">graph_starts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">num_graphs</span><span class="p">)</span>
+            <span class="n">num_graphs</span> <span class="o">+=</span> <span class="n">count</span>
+
+        <span class="c1"># Plan fields and cardinalities before allocating combined payloads.</span>
+        <span class="n">plans</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">level_groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">sources</span> <span class="o">=</span> <span class="p">[</span><span class="n">part</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">]</span>
+            <span class="n">segmented</span> <span class="o">=</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">SegmentedLevelStorage</span><span class="p">)</span>
+            <span class="n">fields</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="n">key</span><span class="p">:</span> <span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">field_refs</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">selected</span>
+            <span class="p">}</span>
+            <span class="n">needs_rows</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                <span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;atoms&quot;</span> <span class="ow">and</span> <span class="s2">&quot;neighbor_list&quot;</span> <span class="ow">in</span> <span class="n">selected</span>
+            <span class="p">)</span>
+            <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">lengths</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">unknown_rows</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span>
+                <span class="nb">zip</span><span class="p">(</span><span class="n">sources</span><span class="p">,</span> <span class="n">graph_counts</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="p">):</span>
+                <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="o">!=</span> <span class="n">count</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;Level &#39;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39; has </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">source</span><span class="p">)</span><span class="si">}</span><span class="s2"> graph rows or segments; &quot;</span>
+                        <span class="sa">f</span><span class="s2">&quot;expected </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s2">&quot;</span>
+                    <span class="p">)</span>
+                <span class="k">if</span> <span class="n">segmented</span><span class="p">:</span>
+                    <span class="n">lengths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="n">source</span><span class="o">.</span><span class="n">segment_lengths</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+                        <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                        <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+                    <span class="p">)</span>
+                    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="p">(</span>
+                        <span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                        <span class="ow">and</span> <span class="n">needs_rows</span>
+                        <span class="ow">and</span> <span class="n">count</span>
+                        <span class="ow">and</span> <span class="n">rows</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span>
+                        <span class="ow">and</span> <span class="ow">not</span> <span class="n">source</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+                    <span class="p">):</span>
+                        <span class="n">unknown_rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">count</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">unknown_rows</span><span class="p">:</span>
+                <span class="c1"># Fieldless levels can have nonzero cardinalities without a</span>
+                <span class="c1"># tensor shape to read. Fetch all such counts once per level.</span>
+                <span class="n">counts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">lengths</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">unknown_rows</span><span class="p">])</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">unknown_rows</span><span class="p">,</span> <span class="n">counts</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+                    <span class="n">rows</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">count</span>
+            <span class="n">combined_lengths</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">segmented</span><span class="p">:</span>
+                <span class="c1"># Check that the combined int32 segment pointers don&#39;t overflow</span>
+                <span class="c1"># before allocating the large tensors.</span>
+                <span class="n">combined_lengths</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_checked_segment_metadata</span><span class="p">(</span>
+                    <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">lengths</span><span class="p">),</span> <span class="n">device</span>
+                <span class="p">)</span>
+            <span class="n">plans</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="p">[</span><span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">{})</span> <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">input_fields</span><span class="p">],</span>
+                <span class="n">fields</span><span class="p">,</span>
+                <span class="n">rows</span><span class="p">,</span>
+                <span class="n">combined_lengths</span><span class="p">,</span>
+            <span class="p">)</span>
+
+        <span class="c1"># Per-input atom offset (to shift neighbor indices).</span>
+        <span class="n">atom_offsets</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">num_atoms</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">atom_rows</span> <span class="o">=</span> <span class="n">plans</span><span class="p">[</span><span class="s2">&quot;atoms&quot;</span><span class="p">][</span><span class="mi">2</span><span class="p">]</span> <span class="k">if</span> <span class="s2">&quot;atoms&quot;</span> <span class="ow">in</span> <span class="n">plans</span> <span class="k">else</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">atom_rows</span><span class="p">:</span>
+            <span class="n">atom_offsets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">num_atoms</span><span class="p">)</span>
+            <span class="n">num_atoms</span> <span class="o">+=</span> <span class="n">count</span>
+
+        <span class="c1"># Build each level with a single torch.cat per field.</span>
+        <span class="n">schema</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">attr_map</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span>
+        <span class="n">groups</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">level_groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">sources</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">lengths</span> <span class="o">=</span> <span class="n">plans</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+            <span class="n">payloads</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">ref</span> <span class="ow">in</span> <span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">owner</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">attr_to_group</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">owner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">owner</span> <span class="o">!=</span> <span class="n">name</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;Field &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; has incompatible declared storage levels&quot;</span>
+                    <span class="p">)</span>
+                <span class="n">schema</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">ref</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+                <span class="n">shape</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+                <span class="n">values</span> <span class="o">=</span> <span class="p">[]</span>
+                <span class="k">for</span> <span class="n">source</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">offset</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+                    <span class="n">sources</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">atom_offsets</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
+                <span class="p">):</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">field_defaults</span><span class="p">:</span>
+                            <span class="n">value</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
+                                <span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="o">*</span><span class="n">shape</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">ref</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span>
+                            <span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="n">value</span> <span class="o">=</span> <span class="n">field_defaults</span><span class="p">[</span><span class="n">key</span><span class="p">](</span><span class="n">count</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span>
+                            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Tensor</span><span class="p">):</span>
+                                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                                    <span class="sa">f</span><span class="s2">&quot;Default for &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; must return a tensor&quot;</span>
+                                <span class="p">)</span>
+                            <span class="n">expected_shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="o">*</span><span class="n">shape</span><span class="p">)</span>
+                            <span class="k">if</span> <span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">value</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span>
+                                <span class="n">expected_shape</span><span class="p">,</span>
+                                <span class="n">ref</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span>
+                            <span class="p">):</span>
+                                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                                    <span class="sa">f</span><span class="s2">&quot;Default for &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; must have shape &quot;</span>
+                                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">expected_shape</span><span class="si">}</span><span class="s2"> and dtype </span><span class="si">{</span><span class="n">ref</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">, got &quot;</span>
+                                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">value</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">&quot;</span>
+                                <span class="p">)</span>
+                            <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">dtype</span> <span class="o">!=</span> <span class="n">ref</span><span class="o">.</span><span class="n">dtype</span><span class="p">:</span>
+                            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                                <span class="sa">f</span><span class="s2">&quot;Level &#39;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39; field &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; has incompatible dtypes: &quot;</span>
+                                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">ref</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2"> vs </span><span class="si">{</span><span class="n">value</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">&quot;</span>
+                            <span class="p">)</span>
+                        <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">!=</span> <span class="n">shape</span><span class="p">:</span>
+                            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                                <span class="sa">f</span><span class="s2">&quot;Level &#39;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39; field &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; has incompatible trailing shapes&quot;</span>
+                            <span class="p">)</span>
+                        <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+                    <span class="c1"># Offset neighbor indices by the atom offsets.</span>
+                    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;edges&quot;</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_INDEX_KEYS</span> <span class="ow">and</span> <span class="n">offset</span><span class="p">:</span>
+                        <span class="n">value</span> <span class="o">=</span> <span class="n">value</span> <span class="o">+</span> <span class="n">offset</span>
+                    <span class="n">values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                <span class="c1"># Rebase group labels to dense, zero-based IDs via cumsum.</span>
+                <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">and</span> <span class="n">num_graphs</span><span class="p">:</span>
+                    <span class="n">starts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
+                    <span class="n">starts</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">=</span> <span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">!=</span> <span class="n">value</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+                    <span class="c1"># Each input starts a distinct group even if labels match.</span>
+                    <span class="n">starts</span><span class="p">[</span><span class="n">graph_starts</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="n">starts</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+                <span class="n">payloads</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+            <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="n">TensorDict</span><span class="p">(</span><span class="n">payloads</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="p">[</span><span class="nb">sum</span><span class="p">(</span><span class="n">rows</span><span class="p">)],</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">),</span>
+                <span class="s2">&quot;device&quot;</span><span class="p">:</span> <span class="n">device</span><span class="p">,</span>
+                <span class="s2">&quot;attr_map&quot;</span><span class="p">:</span> <span class="n">schema</span><span class="p">,</span>
+                <span class="s2">&quot;validate&quot;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="p">}</span>
+            <span class="k">if</span> <span class="n">lengths</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;segment_lengths&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">lengths</span>
+            <span class="n">groups</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">group</span><span class="p">)(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="n">keys</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">first</span><span class="o">.</span><span class="n">keys</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">retained</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">group</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+            <span class="n">keys</span> <span class="o">=</span> <span class="p">{</span><span class="n">level</span><span class="p">:</span> <span class="n">names</span> <span class="o">&amp;</span> <span class="n">retained</span> <span class="k">for</span> <span class="n">level</span><span class="p">,</span> <span class="n">names</span> <span class="ow">in</span> <span class="n">first</span><span class="o">.</span><span class="n">keys</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_KEYS_LEVELS</span><span class="p">:</span>
+                    <span class="n">keys</span><span class="p">[</span><span class="n">_KEYS_LEVELS</span><span class="p">[</span><span class="n">name</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">group</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_construct</span><span class="p">(</span>
+            <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span>
+            <span class="n">keys</span><span class="o">=</span><span class="n">keys</span><span class="p">,</span>
+            <span class="n">storage</span><span class="o">=</span><span class="n">MultiLevelStorage</span><span class="p">(</span><span class="n">groups</span><span class="o">=</span><span class="n">groups</span><span class="p">,</span> <span class="n">attr_map</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">validate</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+            <span class="n">data_class</span><span class="o">=</span><span class="n">first</span><span class="o">.</span><span class="n">_data_class</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="Batch.append">
 <a class="viewcode-back" href="../../../modules/generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch.append">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">append</span><span class="p">(</span>
@@ -3280,8 +3733,13 @@ document.write(`
         <span class="n">missing_fields</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;drop&quot;</span><span class="p">,</span> <span class="s2">&quot;fill&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;drop&quot;</span><span class="p">,</span>
         <span class="n">field_defaults</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">],</span> <span class="n">Tensor</span><span class="p">]]</span>
         <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">assume_compact</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Append another batch (in-place via concatenation).</span>
+
+<span class="sd">        Only occupied graph, atom, edge, and custom-level rows are appended.</span>
+<span class="sd">        By default, unused buffer capacity in either input is discarded;</span>
+<span class="sd">        *other* is left unchanged. Use :meth:`put` to retain buffer capacity.</span>
 
 <span class="sd">        If *other* is missing a group that this batch has (e.g. system-level</span>
 <span class="sd">        data), this batch&#39;s tensors in that group are extended with zeros so</span>
@@ -3291,13 +3749,19 @@ document.write(`
 <span class="sd">        rows for appended graphs that lack a field are filled with zeros or</span>
 <span class="sd">        supplied system-field defaults. Fields only *other* carries are dropped</span>
 <span class="sd">        as with ``&quot;drop&quot;``. Zero-filled values are storage placeholders, not</span>
-<span class="sd">        valid model outputs. Custom levels retain their strict schema</span>
-<span class="sd">        compatibility requirements.</span>
+<span class="sd">        valid model outputs. Filled ``neighbor_list`` rows are not valid</span>
+<span class="sd">        edges, so rebuild the neighbor list before use. Custom levels retain</span>
+<span class="sd">        their strict schema compatibility requirements.</span>
 
 <span class="sd">        Grouped batches may only be appended to other grouped batches. The</span>
 <span class="sd">        appended batch&#39;s local ``group_idx`` values are rebased after the</span>
 <span class="sd">        receiver&#39;s existing groups. Appending a grouped and an ungrouped batch</span>
-<span class="sd">        is rejected before either batch is modified.</span>
+<span class="sd">        is rejected before either batch is modified. The derived group layout</span>
+<span class="sd">        is rebuilt lazily. Inputs must have dense, zero-based group IDs and</span>
+<span class="sd">        keep the graphs of each group contiguous. Labels are assumed valid and</span>
+<span class="sd">        are not checked here, avoiding repeated validation in dynamics</span>
+<span class="sd">        operations such as assembly and refills. Use :meth:`set_group_layout`</span>
+<span class="sd">        when assigning or changing grouping metadata before appending.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -3313,6 +3777,11 @@ document.write(`
 <span class="sd">            returning a tensor with one row per graph. Requires ``&quot;fill&quot;``.</span>
 <span class="sd">            They fill this batch&#39;s fields that *other* lacks; other missing</span>
 <span class="sd">            fields use zeros. Fields this batch lacks are never added.</span>
+<span class="sd">        assume_compact : bool, optional</span>
+<span class="sd">            Skip discarding unused buffer capacity in both inputs for speed.</span>
+<span class="sd">            Default is ``False``. Pass ``True`` only when both inputs are</span>
+<span class="sd">            already compact; padded inputs will give wrong results, with</span>
+<span class="sd">            padding rows treated as atoms or edges.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="n">other</span> <span class="ow">is</span> <span class="bp">self</span> <span class="ow">or</span> <span class="n">other</span><span class="o">.</span><span class="n">_storage</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
@@ -3326,15 +3795,17 @@ document.write(`
         <span class="k">if</span> <span class="n">field_defaults</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">missing_fields</span> <span class="o">!=</span> <span class="s2">&quot;fill&quot;</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;field_defaults requires missing_fields=&#39;fill&#39;&quot;</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_validate_custom_append</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
+        <span class="n">target</span> <span class="o">=</span> <span class="bp">self</span> <span class="k">if</span> <span class="n">assume_compact</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_without_padding</span><span class="p">()</span>
+        <span class="n">other</span> <span class="o">=</span> <span class="n">other</span> <span class="k">if</span> <span class="n">assume_compact</span> <span class="k">else</span> <span class="n">other</span><span class="o">.</span><span class="n">_without_padding</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">missing_fields</span> <span class="o">==</span> <span class="s2">&quot;fill&quot;</span><span class="p">:</span>
             <span class="n">field_defaults</span> <span class="o">=</span> <span class="n">field_defaults</span> <span class="ow">or</span> <span class="p">{}</span>
             <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">field_defaults</span><span class="p">:</span>
-                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">_group_name_from_attr</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;system&quot;</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">target</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">_group_name_from_attr</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;system&quot;</span><span class="p">):</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Default field &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39; must be system-level&quot;</span><span class="p">)</span>
             <span class="c1"># Fill this batch&#39;s fields that *other* lacks; group_idx mismatches</span>
             <span class="c1"># are rejected below instead.</span>
             <span class="n">fills</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="k">for</span> <span class="n">level</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">level</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">target</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
                 <span class="n">other_group</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">level</span><span class="p">)</span>
                 <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">ref</span> <span class="ow">in</span> <span class="n">group</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
                     <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">or</span> <span class="p">(</span>
@@ -3374,7 +3845,7 @@ document.write(`
 
         <span class="c1"># Verify every segmented pointer that the append will extend before</span>
         <span class="c1"># any payload or neighbor-list offset can mutate either batch.</span>
-        <span class="k">for</span> <span class="n">group_name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">group_name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">target</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">other_group</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">group_name</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span>
                 <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">SegmentedLevelStorage</span><span class="p">)</span>
@@ -3402,7 +3873,7 @@ document.write(`
                 <span class="n">group</span><span class="o">.</span><span class="n">device</span><span class="p">,</span>
             <span class="p">)</span>
 
-        <span class="n">self_grouped</span> <span class="o">=</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="bp">self</span>
+        <span class="n">self_grouped</span> <span class="o">=</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="n">target</span>
         <span class="n">other_grouped</span> <span class="o">=</span> <span class="s2">&quot;group_idx&quot;</span> <span class="ow">in</span> <span class="n">other</span>
         <span class="k">if</span> <span class="n">self_grouped</span> <span class="o">!=</span> <span class="n">other_grouped</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
@@ -3412,17 +3883,28 @@ document.write(`
 
         <span class="n">combined_group_idx</span><span class="p">:</span> <span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">self_grouped</span><span class="p">:</span>
-            <span class="n">num_groups</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">group_layout</span><span class="o">.</span><span class="n">num_groups</span>
-            <span class="n">other</span><span class="o">.</span><span class="n">group_layout</span>  <span class="c1"># validate before mutating either batch</span>
-            <span class="n">combined_group_idx</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span>
-                <span class="p">[</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">group_idx</span><span class="p">,</span>
-                    <span class="n">other</span><span class="o">.</span><span class="n">group_idx</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device</span><span class="p">)</span> <span class="o">+</span> <span class="n">num_groups</span><span class="p">,</span>
-                <span class="p">]</span>
-            <span class="p">)</span>
+            <span class="n">layout</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="s2">&quot;_group_layout&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">layout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">combined_group_idx</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span>
+                    <span class="p">[</span>
+                        <span class="n">target</span><span class="o">.</span><span class="n">group_idx</span><span class="p">,</span>
+                        <span class="n">other</span><span class="o">.</span><span class="n">group_idx</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">target</span><span class="o">.</span><span class="n">device</span><span class="p">)</span> <span class="o">+</span> <span class="n">layout</span><span class="o">.</span><span class="n">num_groups</span><span class="p">,</span>
+                    <span class="p">]</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Rebase labels without building a layout during repeated appends.</span>
+                <span class="n">labels</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span>
+                    <span class="p">[</span><span class="n">target</span><span class="o">.</span><span class="n">group_idx</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">group_idx</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">target</span><span class="o">.</span><span class="n">device</span><span class="p">)]</span>
+                <span class="p">)</span>
+                <span class="n">group_start</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
+                <span class="n">group_start</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">=</span> <span class="n">labels</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">!=</span> <span class="n">labels</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+                <span class="c1"># Keep the incoming group distinct even if the join labels match.</span>
+                <span class="k">if</span> <span class="n">target</span><span class="o">.</span><span class="n">num_graphs</span> <span class="ow">and</span> <span class="n">other</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">:</span>
+                    <span class="n">group_start</span><span class="p">[</span><span class="n">target</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="n">combined_group_idx</span> <span class="o">=</span> <span class="n">group_start</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_invalidate_group_layout</span><span class="p">()</span>
-        <span class="n">atoms</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_atoms_group</span>
+        <span class="n">target</span><span class="o">.</span><span class="n">_invalidate_group_layout</span><span class="p">()</span>
+        <span class="n">atoms</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">_atoms_group</span>
         <span class="n">other_atoms</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">_atoms_group</span>
         <span class="n">saved_ei</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">atoms</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">other_atoms</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -3434,7 +3916,7 @@ document.write(`
 
         <span class="k">try</span><span class="p">:</span>
             <span class="n">n_other</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">num_graphs</span>
-            <span class="k">for</span> <span class="n">group_name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">group_name</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">target</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
                 <span class="n">other_group</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">_storage</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">group_name</span><span class="p">)</span>
                 <span class="k">if</span> <span class="n">other_group</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="k">if</span> <span class="p">(</span>
@@ -3464,7 +3946,13 @@ document.write(`
                 <span class="n">other_edges</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="s2">&quot;neighbor_list&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">saved_ei</span>
 
         <span class="k">if</span> <span class="n">combined_group_idx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">set_group_layout</span><span class="p">(</span><span class="n">combined_group_idx</span><span class="p">)</span></div>
+            <span class="n">target</span><span class="o">.</span><span class="n">group_idx</span> <span class="o">=</span> <span class="n">combined_group_idx</span>
+
+        <span class="k">if</span> <span class="n">target</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="p">:</span>
+            <span class="c1"># Commit the compacted receiver only after validation and append succeed.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_storage</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">_storage</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">keys</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">keys</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_invalidate_group_layout</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="Batch.append_data">
@@ -3645,11 +4133,7 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">_install_level_schema</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">legacy_level</span> <span class="o">=</span> <span class="p">{</span>
-                    <span class="s2">&quot;atoms&quot;</span><span class="p">:</span> <span class="s2">&quot;node&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;edges&quot;</span><span class="p">:</span> <span class="s2">&quot;edge&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;system&quot;</span><span class="p">:</span> <span class="s2">&quot;system&quot;</span><span class="p">,</span>
-                <span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">group_name</span><span class="p">)</span>
+                <span class="n">legacy_level</span> <span class="o">=</span> <span class="n">_KEYS_LEVELS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">group_name</span><span class="p">)</span>
                 <span class="k">if</span> <span class="n">legacy_level</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">[</span><span class="n">legacy_level</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
             <span class="k">return</span>
@@ -3725,11 +4209,7 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">_install_level_schema</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">keys</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">legacy_level</span> <span class="o">=</span> <span class="p">{</span>
-                <span class="s2">&quot;atoms&quot;</span><span class="p">:</span> <span class="s2">&quot;node&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;edges&quot;</span><span class="p">:</span> <span class="s2">&quot;edge&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;system&quot;</span><span class="p">:</span> <span class="s2">&quot;system&quot;</span><span class="p">,</span>
-            <span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">group_name</span><span class="p">)</span>
+            <span class="n">legacy_level</span> <span class="o">=</span> <span class="n">_KEYS_LEVELS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">group_name</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">legacy_level</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">keys</span><span class="p">[</span><span class="n">legacy_level</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">key</span><span class="p">)</span></div>
 

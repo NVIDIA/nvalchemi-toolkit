@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.hooks.EMAHook &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.hooks.EMAHook &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.hooks.EMAHook';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="Losses — Training Terms" href="../losses.html" />
@@ -880,9 +881,9 @@ document.write(`
 <dd><p>Hook maintaining an exponential moving average of a training model.</p>
 <p>Runs through <a class="reference internal" href="nvalchemi.training.hooks.TrainingUpdateOrchestrator.html#nvalchemi.training.hooks.TrainingUpdateOrchestrator" title="nvalchemi.training.hooks.TrainingUpdateOrchestrator"><code class="xref py py-class docutils literal notranslate"><span class="pre">TrainingUpdateOrchestrator</span></code></a>
 and updates at <code class="xref py py-attr docutils literal notranslate"><span class="pre">TrainingStage.AFTER_OPTIMIZER_STEP</span></code>. It lazily builds a
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AveragedModel</span></code></a> wrapped around
+<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AveragedModel</span></code></a> wrapped around
 <code class="docutils literal notranslate"><span class="pre">ctx.models[model_key]</span></code> on the first eligible step, and updates it
-via <a class="reference external" href="https://docs.pytorch.org/docs/stable/optim.html#torch.optim.swa_utils.get_ema_multi_avg_fn" title="(in PyTorch v2.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_ema_multi_avg_fn()</span></code></a> — no manual
+via <a class="reference external" href="https://pytorch.org/docs/stable/optim.html#torch.optim.swa_utils.get_ema_multi_avg_fn" title="(in PyTorch v2.16)"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_ema_multi_avg_fn()</span></code></a> — no manual
 parameter arithmetic. The hook is a pure observer: it never calls
 <code class="docutils literal notranslate"><span class="pre">backward()</span></code>, touches gradients, drives any optimizer / scheduler /
 <code class="docutils literal notranslate"><span class="pre">GradScaler</span></code>, or mutates <code class="docutils literal notranslate"><span class="pre">ctx.models</span></code>. If an earlier update hook
@@ -891,7 +892,7 @@ vetoes <code class="xref py py-attr docutils literal notranslate"><span class="p
 <p>Access the averaged wrapper via <a class="reference internal" href="#nvalchemi.training.hooks.EMAHook.get_averaged_model" title="nvalchemi.training.hooks.EMAHook.get_averaged_model"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_averaged_model()</span></code></a>, which raises
 a <code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code> if no eligible step has yet triggered lazy
 initialization. A <code class="docutils literal notranslate"><span class="pre">device</span></code>/<code class="docutils literal notranslate"><span class="pre">dtype</span></code> field is omitted by design; after
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AveragedModel</span></code></a> deep-copies the source,
+<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AveragedModel</span></code></a> deep-copies the source,
 EMAHook aligns each averaged parameter and buffer to the corresponding
 source tensor’s device and floating-point dtype. This keeps generated or
 monkey-patched modules whose deepcopy/load path materializes registered
@@ -929,19 +930,19 @@ left at its default and advanced internally as updates occur. Default
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <dl class="simple">
-<dt><a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">torch.optim.swa_utils.AveragedModel</span></code></a></dt><dd><p>Underlying averaging wrapper.</p>
+<dt><a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.16)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">torch.optim.swa_utils.AveragedModel</span></code></a></dt><dd><p>Underlying averaging wrapper.</p>
 </dd>
-<dt><a class="reference external" href="https://docs.pytorch.org/docs/stable/optim.html#torch.optim.swa_utils.get_ema_multi_avg_fn" title="(in PyTorch v2.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">torch.optim.swa_utils.get_ema_multi_avg_fn</span></code></a></dt><dd><p>Factory for the EMA averaging function.</p>
+<dt><a class="reference external" href="https://pytorch.org/docs/stable/optim.html#torch.optim.swa_utils.get_ema_multi_avg_fn" title="(in PyTorch v2.16)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">torch.optim.swa_utils.get_ema_multi_avg_fn</span></code></a></dt><dd><p>Factory for the EMA averaging function.</p>
 </dd>
 </dl>
 </div>
 <p class="rubric">Examples</p>
 <p>Checkpoint recipe for <strong>inference / eval reload</strong> of the EMA-averaged
 weights. Save <code class="docutils literal notranslate"><span class="pre">hook.get_averaged_model().module</span></code> alongside the base
-model and rebuild the <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AveragedModel</span></code></a>
+model and rebuild the <a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">AveragedModel</span></code></a>
 wrapper after loading, because
 <a class="reference internal" href="nvalchemi.training.create_model_spec.html#nvalchemi.training.create_model_spec" title="nvalchemi.training.create_model_spec"><code class="xref py py-func docutils literal notranslate"><span class="pre">create_model_spec()</span></code></a> only reconstructs plain
-<a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a> objects:</p>
+<a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a> objects:</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">torch</span><span class="w"> </span><span class="kn">import</span> <span class="n">nn</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">torch.optim.swa_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">AveragedModel</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.training</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -979,7 +980,7 @@ hook.</p>
 <dd class="field-odd"><p><strong>RuntimeError</strong> – If neither setup nor an eligible training step has initialized EMA.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.15)"><em>AveragedModel</em></a></p>
+<dd class="field-even"><p><a class="reference external" href="https://pytorch.org/docs/stable/generated/torch.optim.swa_utils.AveragedModel.html#torch.optim.swa_utils.AveragedModel" title="(in PyTorch v2.16)"><em>AveragedModel</em></a></p>
 </dd>
 </dl>
 </dd></dl>

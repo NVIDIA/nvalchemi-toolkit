@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.training.distillation.evaluation.evaluate_accuracy &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.training.distillation.evaluation.evaluate_accuracy &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/training/generated/nvalchemi.training.distillation.evaluation.evaluate_accuracy';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.training.distillation.evaluation.AccuracyMetrics" href="nvalchemi.training.distillation.evaluation.AccuracyMetrics.html" />
@@ -925,11 +926,11 @@ requested supervised quantities).</p></li>
 <li><p><strong>grad_mode</strong> (<em>{&quot;auto&quot;</em><em>, </em><em>&quot;enabled&quot;</em><em>, </em><em>&quot;disabled&quot;}</em><em>, </em><em>optional</em>) – Autograd policy. <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> enables gradients whenever the student’s
 forward needs them or the loss does. <code class="docutils literal notranslate"><span class="pre">&quot;disabled&quot;</span></code> is refused for a
 student whose forward differentiates. Default <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>.</p></li>
-<li><p><strong>label_dtype</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.15)"><em>torch.dtype</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Dtype that a bare <em>scorer</em> model’s labels are cast to. Default <code class="docutils literal notranslate"><span class="pre">None</span></code>
+<li><p><strong>label_dtype</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.16)"><em>torch.dtype</em></a><em> | </em><em>None</em><em>, </em><em>optional</em>) – Dtype that a bare <em>scorer</em> model’s labels are cast to. Default <code class="docutils literal notranslate"><span class="pre">None</span></code>
 (the dtype the distillation strategy infers for the student’s own
 labels: the dtype of its first floating-point parameter, floored at
 float32).</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> | </em><em>str</em><em> | </em><em>None</em><em>, </em><em>optional</em>) – Device the pass runs on. Default <code class="docutils literal notranslate"><span class="pre">None</span></code> (the model’s own device).</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em><em> | </em><em>None</em><em>, </em><em>optional</em>) – Device the pass runs on. Default <code class="docutils literal notranslate"><span class="pre">None</span></code> (the model’s own device).</p></li>
 <li><p><strong>distributed_manager</strong> (<em>Any</em><em> | </em><em>None</em><em>, </em><em>optional</em>) – Manager used to all-reduce the metric sums. Default <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 <li><p><strong>name</strong> (<em>str</em><em>, </em><em>optional</em>) – Label stored on the result. Default <code class="docutils literal notranslate"><span class="pre">&quot;accuracy&quot;</span></code>.</p></li>
 </ul>

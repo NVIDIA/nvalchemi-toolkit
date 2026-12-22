@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>Architecture Overview &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>Architecture Overview &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/overview';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Dynamics Hooks — Stages &amp; Usage" href="hooks.html" />
@@ -887,7 +888,8 @@ samples between stages.</p></li>
 with <code class="docutils literal notranslate"><span class="pre">+</span></code> or distribute across GPUs with <code class="docutils literal notranslate"><span class="pre">|</span></code>.</p></li>
 </ol>
 <figure class="align-default" id="id1">
- digraph step_architecture {
+<div class="graphviz"><object data="../../_images/graphviz-73e083f9a0141f51f9f35afc03f46c65941246f7.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph step_architecture {
      rankdir=LR
      compound=true
      node [fontsize=11 shape=box style=&quot;rounded,filled&quot; fillcolor=&quot;#1a1a1a&quot;]
@@ -927,14 +929,16 @@ with <code class="docutils literal notranslate"><span class="pre">+</span></code
      hook_post -&gt; post [style=dotted color=&quot;#999999&quot; arrowhead=none]
 
      {rank=same; hook_pre; hook_comp; hook_post}
- }<figcaption>
+ }</p></object></div>
+<figcaption>
 <p><span class="caption-text">Batch admission followed by a <code class="docutils literal notranslate"><span class="pre">BaseDynamics.step()</span></code>.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <section id="inheritance-hierarchy">
 <h2>Inheritance hierarchy<a class="headerlink" href="#inheritance-hierarchy" title="Link to this heading">#</a></h2>
 <figure class="align-default" id="id2">
-digraph inheritance {
+<div class="graphviz"><object data="../../_images/graphviz-d257538b292ee960210fa258b0971ea9e5c5c850.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph inheritance {
     rankdir=BT
     node [fontsize=11 shape=box style=&quot;rounded,filled&quot; fillcolor=&quot;#1a1a1a&quot;]
     edge [fontsize=10]
@@ -951,7 +955,8 @@ digraph inheritance {
 
     note [label=&quot;standalone\n(not a BaseDynamics subclass)&quot; shape=plaintext fillcolor=none style=&quot;&quot;]
     note -&gt; distributed [style=dotted arrowhead=none color=&quot;#999999&quot;]
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">Inheritance hierarchy of the dynamics module.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>

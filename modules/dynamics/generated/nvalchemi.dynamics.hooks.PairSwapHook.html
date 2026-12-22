@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.dynamics.hooks.PairSwapHook &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.hooks.PairSwapHook &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/generated/nvalchemi.dynamics.hooks.PairSwapHook';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.hooks.kinetic_energy_per_graph" href="nvalchemi.dynamics.hooks.kinetic_energy_per_graph.html" />
@@ -886,12 +887,12 @@ checkpoint, say — and neither pass may decide the same segment twice.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>accept_fn</strong> (<em>Callable</em><em>[</em><em>[</em><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em>) – <code class="docutils literal notranslate"><span class="pre">accept_fn(batch,</span> <span class="pre">i,</span> <span class="pre">j)</span> <span class="pre">-&gt;</span> <span class="pre">Bool[Tensor,</span> <span class="pre">&quot;P&quot;]</span></code>.  The physics: given
+<li><p><strong>accept_fn</strong> (<em>Callable</em><em>[</em><em>[</em><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em>) – <code class="docutils literal notranslate"><span class="pre">accept_fn(batch,</span> <span class="pre">i,</span> <span class="pre">j)</span> <span class="pre">-&gt;</span> <span class="pre">Bool[Tensor,</span> <span class="pre">&quot;P&quot;]</span></code>.  The physics: given
 the graph rows holding each proposed pair, return one decision per
 pair.  Not called when the segment proposes no pairs, and called
 again when a segment that failed before committing is retried — so
 it should have no side effects.  Statistics go in <code class="docutils literal notranslate"><span class="pre">record_fn</span></code>.</p></li>
-<li><p><strong>params_fn</strong> (<em>Callable</em><em>[</em><em>[</em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em><em>, </em><em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – <code class="docutils literal notranslate"><span class="pre">params_fn(slots)</span> <span class="pre">-&gt;</span> <span class="pre">Mapping[str,</span> <span class="pre">Tensor]</span></code>, mapping the post-swap
+<li><p><strong>params_fn</strong> (<em>Callable</em><em>[</em><em>[</em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em><em>, </em><em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – <code class="docutils literal notranslate"><span class="pre">params_fn(slots)</span> <span class="pre">-&gt;</span> <span class="pre">Mapping[str,</span> <span class="pre">Tensor]</span></code>, mapping the post-swap
 assignment to per-graph parameters handed to
 <code class="docutils literal notranslate"><span class="pre">apply_per_system_params</span></code>.  <code class="docutils literal notranslate"><span class="pre">None</span></code> for a method that permutes
 labels only and rebinds nothing.</p></li>
@@ -906,7 +907,7 @@ this hook that method’s.</p></li>
 <li><p><strong>on_swap</strong> (<em>Callable</em><em>[</em><em>[</em><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>]</em><em>, </em><em>None</em><em>] </em><em>| </em><em>None</em>) – Called with the batch after an accepted swap has been applied, for
 whatever the method has to repair — forces computed under the old
 parameters, most obviously.</p></li>
-<li><p><strong>record_fn</strong> (<em>Callable</em><em>[</em><em>[</em><em>list</em><em>[</em><em>tuple</em><em>[</em><em>int</em><em>, </em><em>int</em><em>]</em><em>]</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em><em>, </em><em>None</em><em>] </em><em>| </em><em>None</em>) – <code class="docutils literal notranslate"><span class="pre">record_fn(pairs,</span> <span class="pre">accepted)</span> <span class="pre">-&gt;</span> <span class="pre">None</span></code>, given the segment’s slot pairs
+<li><p><strong>record_fn</strong> (<em>Callable</em><em>[</em><em>[</em><em>list</em><em>[</em><em>tuple</em><em>[</em><em>int</em><em>, </em><em>int</em><em>]</em><em>]</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em><em>, </em><em>None</em><em>] </em><em>| </em><em>None</em>) – <code class="docutils literal notranslate"><span class="pre">record_fn(pairs,</span> <span class="pre">accepted)</span> <span class="pre">-&gt;</span> <span class="pre">None</span></code>, given the segment’s slot pairs
 and the decision on each.  Called once per decided segment, when the
 outcome is final: after an accepted swap commits, or when no pair was
 accepted.  Never for a segment that raised before committing, so a

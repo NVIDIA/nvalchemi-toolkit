@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.csp.comparison.deduplicate_stream &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.csp.comparison.deduplicate_stream &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.csp.comparison.deduplicate_stream';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.csp.comparison.iter_matches_stream" href="nvalchemi.csp.comparison.iter_matches_stream.html" />
@@ -897,11 +898,11 @@ int32 or int64 type vector aligns with all atoms, or is <code class="docutils li
 every call for untyped comparison. Loader values must remain stable.</p></li>
 <li><p><strong>type_vocabulary</strong> (<em>sequence</em><em> of </em><em>int</em><em>, </em><em>optional</em>) – Fixed set of signed int32 type IDs used across batches. Required when
 the loader returns atom types.</p></li>
-<li><p><strong>priority_order</strong> (<em>sequence</em><em> of </em><em>int</em><em> or </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>, </em><em>optional</em>) – Permutation of logical row IDs that defines candidate and representative
+<li><p><strong>priority_order</strong> (<em>sequence</em><em> of </em><em>int</em><em> or </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>, </em><em>optional</em>) – Permutation of logical row IDs that defines candidate and representative
 priority. Defaults to logical row order.</p></li>
 <li><p><strong>cutoff</strong> (<em>float</em>) – Descriptor cutoff in angstroms.</p></li>
 <li><p><strong>threshold</strong> (<em>float</em>) – Inclusive finite nonnegative radial mismatch threshold.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> or </em><em>str</em>) – Device used to build and score descriptors. Defaults to CPU.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> or </em><em>str</em>) – Device used to build and score descriptors. Defaults to CPU.</p></li>
 <li><p><strong>input_batch_size</strong> (<em>int</em><em>, </em><em>optional</em>) – Maximum rows requested per summary read and per candidate chunk.
 Defaults to 1024 on CUDA and 64 on CPU.</p></li>
 <li><p><strong>pair_block_size</strong> (<em>int</em><em>, </em><em>optional</em>) – Maximum earlier representatives considered together; it does not limit

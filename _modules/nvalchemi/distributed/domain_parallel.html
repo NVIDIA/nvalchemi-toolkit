@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.distributed.domain_parallel &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.distributed.domain_parallel &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/distributed/domain_parallel';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -638,6 +639,12 @@ document.write(`
 
         <span class="n">mesh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_config</span><span class="o">.</span><span class="n">mesh</span>
 
+        <span class="c1"># A repeated partition replaces the model. Close the previous one first: its</span>
+        <span class="c1"># adapters sit on module-level targets, and restoring them after the new</span>
+        <span class="c1"># model installs would put the stock functions back over its replacements.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dist_model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_dist_model</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
         <span class="c1"># Adapter around the inner dynamics&#39; model. Owns halo exchange, NL rebuild,</span>
         <span class="c1"># and output consolidation. An atomic model rides ``DistributedModel``; a</span>
         <span class="c1"># composite (``PipelineModelWrapper``, e.g. MACE+DFTD3 / AIMNet2+PME) can&#39;t</span>
@@ -976,21 +983,7 @@ document.write(`
         <span class="k">del</span> <span class="n">outputs</span>
 
         <span class="c1"># Write owned-shape outputs back to the owned batch in-place.</span>
-        <span class="k">for</span> <span class="n">out_key</span><span class="p">,</span> <span class="n">batch_attr</span> <span class="ow">in</span> <span class="n">dyn</span><span class="o">.</span><span class="n">_OUTPUT_KEY_TO_BATCH_ATTR</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="n">detached</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">out_key</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">):</span>
-                <span class="k">continue</span>
-            <span class="n">target</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">batch_attr</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">target</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="nb">setattr</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">batch_attr</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
-                <span class="n">target</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">batch_attr</span><span class="p">)</span>
-            <span class="n">dyn</span><span class="o">.</span><span class="n">_publish_model_output</span><span class="p">(</span>
-                <span class="n">batch</span><span class="p">,</span>
-                <span class="n">batch_attr</span><span class="p">,</span>
-                <span class="n">target</span><span class="p">,</span>
-                <span class="n">value</span><span class="p">,</span>
-                <span class="n">active_graph_mask</span><span class="p">,</span>
-            <span class="p">)</span>
+        <span class="n">dyn</span><span class="o">.</span><span class="n">_publish_outputs</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">detached</span><span class="p">,</span> <span class="n">active_graph_mask</span><span class="p">)</span>
 
         <span class="c1"># Clear ``requires_grad`` on batch tensors that the model</span>
         <span class="c1"># enabled for autograd (a conservative-force model flips</span>

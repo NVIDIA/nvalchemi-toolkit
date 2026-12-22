@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemiops.dynamics.integrators.langevin &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemiops.dynamics.integrators.langevin &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemiops/dynamics/integrators/langevin';</script>
-    <script defer="defer" src="../../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -540,6 +541,14 @@ document.write(`
 <span class="c1"># ==============================================================================</span>
 
 
+<span class="nd">@wp</span><span class="o">.</span><span class="n">func</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_step_offset_value</span><span class="p">(</span><span class="n">step_offset</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Step counter added to the RNG seed; ``None`` from Python arrives as an empty array (offset 0).&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">step_offset</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">step_offset</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="mi">0</span>
+
+
 <span class="nd">@wp</span><span class="o">.</span><span class="n">kernel</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_langevin_baoab_half_step_kernel</span><span class="p">(</span>
     <span class="n">positions</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
@@ -550,6 +559,7 @@ document.write(`
     <span class="n">temperature</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">friction</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">random_seed</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+    <span class="n">step_offset</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;BAOAB Langevin half-step: B-A-O-A sequence (in-place).</span>
 
@@ -577,6 +587,9 @@ document.write(`
 <span class="sd">        Friction coefficient. Shape (1,) for single, (B,) for batched.</span>
 <span class="sd">    random_seed : int</span>
 <span class="sd">        Random seed for stochastic forces.</span>
+<span class="sd">    step_offset : wp.array(dtype=wp.int32)</span>
+<span class="sd">        Read-only step counter in device memory, added to ``random_seed`` when the</span>
+<span class="sd">        kernel runs (empty array: offset 0).</span>
 
 <span class="sd">    Launch Grid</span>
 <span class="sd">    -----------</span>
@@ -609,7 +622,9 @@ document.write(`
     <span class="n">c2</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">c2_sq</span><span class="p">)</span>
 
     <span class="c1"># Generate Gaussian random numbers using Box-Muller</span>
-    <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">),</span> <span class="n">atom_idx</span><span class="p">)</span>
+    <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span>
+        <span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">_step_offset_value</span><span class="p">(</span><span class="n">step_offset</span><span class="p">),</span> <span class="n">atom_idx</span>
+    <span class="p">)</span>
 
     <span class="n">xi</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">vel</span><span class="p">)(</span>
         <span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="n">wp</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">rng_state</span><span class="p">)),</span>
@@ -640,6 +655,7 @@ document.write(`
     <span class="n">temperature</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">friction</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">random_seed</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+    <span class="n">step_offset</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
     <span class="n">positions_out</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">velocities_out</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
 <span class="p">):</span>
@@ -669,6 +685,9 @@ document.write(`
 <span class="sd">        Friction coefficient. Shape (1,) for single, (B,) for batched.</span>
 <span class="sd">    random_seed : int</span>
 <span class="sd">        Random seed for stochastic forces.</span>
+<span class="sd">    step_offset : wp.array(dtype=wp.int32)</span>
+<span class="sd">        Read-only step counter in device memory, added to ``random_seed`` when the</span>
+<span class="sd">        kernel runs (empty array: offset 0).</span>
 <span class="sd">    positions_out : wp.array(dtype=wp.vec3f or wp.vec3d)</span>
 <span class="sd">        Output atomic positions. Shape (N,).</span>
 <span class="sd">    velocities_out : wp.array(dtype=wp.vec3f or wp.vec3d)</span>
@@ -704,7 +723,9 @@ document.write(`
     <span class="n">c2_sq</span> <span class="o">=</span> <span class="n">kT</span> <span class="o">*</span> <span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">c1</span> <span class="o">*</span> <span class="n">c1</span><span class="p">)</span> <span class="o">*</span> <span class="n">inv_mass</span>
     <span class="n">c2</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">c2_sq</span><span class="p">)</span>
 
-    <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">),</span> <span class="n">atom_idx</span><span class="p">)</span>
+    <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span>
+        <span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">_step_offset_value</span><span class="p">(</span><span class="n">step_offset</span><span class="p">),</span> <span class="n">atom_idx</span>
+    <span class="p">)</span>
 
     <span class="n">xi</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">vel</span><span class="p">)(</span>
         <span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="n">wp</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">rng_state</span><span class="p">)),</span>
@@ -736,6 +757,7 @@ document.write(`
     <span class="n">temperature</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">friction</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">random_seed</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+    <span class="n">step_offset</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;BAOAB Langevin half-step for batched systems (in-place).</span>
 
@@ -765,6 +787,9 @@ document.write(`
 <span class="sd">        Friction coefficient. Shape (1,) for single, (B,) for batched.</span>
 <span class="sd">    random_seed : int</span>
 <span class="sd">        Random seed for stochastic forces.</span>
+<span class="sd">    step_offset : wp.array(dtype=wp.int32)</span>
+<span class="sd">        Read-only step counter in device memory, added to ``random_seed`` when the</span>
+<span class="sd">        kernel runs (empty array: offset 0).</span>
 
 <span class="sd">    Launch Grid</span>
 <span class="sd">    -----------</span>
@@ -801,7 +826,9 @@ document.write(`
     <span class="n">c2_sq</span> <span class="o">=</span> <span class="n">kT</span> <span class="o">*</span> <span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">c1</span> <span class="o">*</span> <span class="n">c1</span><span class="p">)</span> <span class="o">*</span> <span class="n">inv_mass</span>
     <span class="n">c2</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">c2_sq</span><span class="p">)</span>
 
-    <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">),</span> <span class="n">atom_idx</span><span class="p">)</span>
+    <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span>
+        <span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">_step_offset_value</span><span class="p">(</span><span class="n">step_offset</span><span class="p">),</span> <span class="n">atom_idx</span>
+    <span class="p">)</span>
 
     <span class="n">xi</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">vel</span><span class="p">)(</span>
         <span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="n">wp</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">rng_state</span><span class="p">)),</span>
@@ -833,6 +860,7 @@ document.write(`
     <span class="n">temperature</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">friction</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">random_seed</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+    <span class="n">step_offset</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
     <span class="n">positions_out</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">velocities_out</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
 <span class="p">):</span>
@@ -864,6 +892,9 @@ document.write(`
 <span class="sd">        Friction coefficient. Shape (1,) for single, (B,) for batched.</span>
 <span class="sd">    random_seed : int</span>
 <span class="sd">        Random seed for stochastic forces.</span>
+<span class="sd">    step_offset : wp.array(dtype=wp.int32)</span>
+<span class="sd">        Read-only step counter in device memory, added to ``random_seed`` when the</span>
+<span class="sd">        kernel runs (empty array: offset 0).</span>
 <span class="sd">    positions_out : wp.array(dtype=wp.vec3f or wp.vec3d)</span>
 <span class="sd">        Output atomic positions. Shape (N,).</span>
 <span class="sd">    velocities_out : wp.array(dtype=wp.vec3f or wp.vec3d)</span>
@@ -904,7 +935,9 @@ document.write(`
     <span class="n">c2_sq</span> <span class="o">=</span> <span class="n">kT</span> <span class="o">*</span> <span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">c1</span> <span class="o">*</span> <span class="n">c1</span><span class="p">)</span> <span class="o">*</span> <span class="n">inv_mass</span>
     <span class="n">c2</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">c2_sq</span><span class="p">)</span>
 
-    <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">),</span> <span class="n">atom_idx</span><span class="p">)</span>
+    <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span>
+        <span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">_step_offset_value</span><span class="p">(</span><span class="n">step_offset</span><span class="p">),</span> <span class="n">atom_idx</span>
+    <span class="p">)</span>
 
     <span class="n">xi</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">vel</span><span class="p">)(</span>
         <span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="n">wp</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">rng_state</span><span class="p">)),</span>
@@ -935,6 +968,7 @@ document.write(`
     <span class="n">temperature</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">friction</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">random_seed</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+    <span class="n">step_offset</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;BAOAB Langevin half-step using atom_ptr (in-place).</span>
 
@@ -960,6 +994,9 @@ document.write(`
 <span class="sd">        Friction coefficient per system. Shape (num_systems,).</span>
 <span class="sd">    random_seed : int</span>
 <span class="sd">        Random seed for stochastic forces.</span>
+<span class="sd">    step_offset : wp.array(dtype=wp.int32)</span>
+<span class="sd">        Read-only step counter in device memory, added to ``random_seed`` when the</span>
+<span class="sd">        kernel runs (empty array: offset 0).</span>
 
 <span class="sd">    Launch Grid</span>
 <span class="sd">    -----------</span>
@@ -1000,7 +1037,7 @@ document.write(`
         <span class="n">c2</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">c2_sq</span><span class="p">)</span>
 
         <span class="c1"># Generate Gaussian random numbers</span>
-        <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">),</span> <span class="n">i</span><span class="p">)</span>
+        <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">_step_offset_value</span><span class="p">(</span><span class="n">step_offset</span><span class="p">),</span> <span class="n">i</span><span class="p">)</span>
         <span class="n">xi</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">vel</span><span class="p">)(</span>
             <span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="n">wp</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">rng_state</span><span class="p">)),</span>
             <span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="n">wp</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">rng_state</span><span class="p">)),</span>
@@ -1031,6 +1068,7 @@ document.write(`
     <span class="n">temperature</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">friction</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">random_seed</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+    <span class="n">step_offset</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
     <span class="n">positions_out</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
     <span class="n">velocities_out</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">Any</span><span class="p">),</span>
 <span class="p">):</span>
@@ -1058,6 +1096,9 @@ document.write(`
 <span class="sd">        Friction coefficient per system. Shape (num_systems,).</span>
 <span class="sd">    random_seed : int</span>
 <span class="sd">        Random seed for stochastic forces.</span>
+<span class="sd">    step_offset : wp.array(dtype=wp.int32)</span>
+<span class="sd">        Read-only step counter in device memory, added to ``random_seed`` when the</span>
+<span class="sd">        kernel runs (empty array: offset 0).</span>
 <span class="sd">    positions_out : wp.array(dtype=wp.vec3f or wp.vec3d)</span>
 <span class="sd">        Output positions. Shape (num_atoms_total,).</span>
 <span class="sd">    velocities_out : wp.array(dtype=wp.vec3f or wp.vec3d)</span>
@@ -1101,7 +1142,7 @@ document.write(`
         <span class="n">c2_sq</span> <span class="o">=</span> <span class="n">kT</span> <span class="o">*</span> <span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">c1</span> <span class="o">*</span> <span class="n">c1</span><span class="p">)</span> <span class="o">*</span> <span class="n">inv_mass</span>
         <span class="n">c2</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">c2_sq</span><span class="p">)</span>
 
-        <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">),</span> <span class="n">i</span><span class="p">)</span>
+        <span class="n">rng_state</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">rand_init</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">random_seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">_step_offset_value</span><span class="p">(</span><span class="n">step_offset</span><span class="p">),</span> <span class="n">i</span><span class="p">)</span>
         <span class="n">xi</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">vel</span><span class="p">)(</span>
             <span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="n">wp</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">rng_state</span><span class="p">)),</span>
             <span class="nb">type</span><span class="p">(</span><span class="n">kT</span><span class="p">)(</span><span class="n">wp</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">rng_state</span><span class="p">)),</span>
@@ -1132,6 +1173,7 @@ document.write(`
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+        <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
     <span class="p">],</span>
     <span class="n">_batch_langevin_baoab_half_step_kernel</span><span class="p">,</span>
     <span class="k">lambda</span> <span class="n">v</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="p">[</span>
@@ -1144,6 +1186,7 @@ document.write(`
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+        <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
     <span class="p">],</span>
     <span class="n">_langevin_baoab_half_step_ptr_kernel</span><span class="p">,</span>
     <span class="k">lambda</span> <span class="n">v</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="p">[</span>
@@ -1156,6 +1199,7 @@ document.write(`
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+        <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
     <span class="p">],</span>
 <span class="p">)</span>
 
@@ -1171,6 +1215,7 @@ document.write(`
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+        <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="p">),</span>
     <span class="p">],</span>
@@ -1185,6 +1230,7 @@ document.write(`
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+        <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="p">),</span>
     <span class="p">],</span>
@@ -1199,10 +1245,37 @@ document.write(`
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">t</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">,</span>
+        <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="p">),</span>
         <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="p">),</span>
     <span class="p">],</span>
 <span class="p">)</span>
+
+
+<span class="n">_EMPTY_STEP_OFFSET</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_resolve_step_offset</span><span class="p">(</span><span class="n">step_offset</span><span class="p">,</span> <span class="n">positions</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The ``step_offset`` kernel argument: the caller&#39;s int32 device array, or a cached empty array (offset 0) for ``None``.&quot;&quot;&quot;</span>
+    <span class="n">expected</span> <span class="o">=</span> <span class="n">positions</span><span class="o">.</span><span class="n">device</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">wp</span><span class="o">.</span><span class="n">get_device</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">step_offset</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">expected</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_EMPTY_STEP_OFFSET</span><span class="p">:</span>
+            <span class="n">_EMPTY_STEP_OFFSET</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">expected</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">_EMPTY_STEP_OFFSET</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">step_offset</span><span class="o">.</span><span class="n">dtype</span> <span class="o">!=</span> <span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;step_offset must have dtype wp.int32, got </span><span class="si">{</span><span class="n">step_offset</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">step_offset</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;step_offset must be 1-D, got shape </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">step_offset</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">step_offset</span><span class="o">.</span><span class="n">device</span> <span class="o">!=</span> <span class="n">expected</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;step_offset is on </span><span class="si">{</span><span class="n">step_offset</span><span class="o">.</span><span class="n">device</span><span class="si">}</span><span class="s2">, but the integrator arrays are on </span><span class="si">{</span><span class="n">expected</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">step_offset</span>
 
 
 <span class="c1"># ==============================================================================</span>
@@ -1224,6 +1297,7 @@ document.write(`
     <span class="n">batch_idx</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">atom_ptr</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">device</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">step_offset</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Perform BAOAB Langevin half-step (B-A-O-A sequence) in-place.</span>
@@ -1270,13 +1344,21 @@ document.write(`
 <span class="sd">    friction : wp.array(dtype=wp.float32 or wp.float64)</span>
 <span class="sd">        Friction coefficient :math:`\gamma`. Shape (1,) for single, (B,) for batched.</span>
 <span class="sd">    random_seed : int</span>
-<span class="sd">        Random seed for stochastic forces.</span>
+<span class="sd">        Random seed for stochastic forces (a launch argument, ``uint64``; seeds of</span>
+<span class="sd">        ``2**31`` and above are fine).</span>
 <span class="sd">    batch_idx : wp.array(dtype=wp.int32), optional</span>
 <span class="sd">        System index for each atom. For batched mode (atomic operations).</span>
 <span class="sd">    atom_ptr : wp.array(dtype=wp.int32), optional</span>
 <span class="sd">        CSR-style pointers. Shape (num_systems + 1,). For batched mode (sequential per-system).</span>
 <span class="sd">    device : str, optional</span>
 <span class="sd">        Warp device. If None, inferred from positions.</span>
+<span class="sd">    step_offset : wp.array(dtype=wp.int32), optional</span>
+<span class="sd">        Read-only step counter in device memory. The kernel draws its noise from</span>
+<span class="sd">        ``random_seed + step_offset[0]`` read when it runs, so a CUDA graph that</span>
+<span class="sd">        captured the call draws fresh noise on every replay as long as the caller</span>
+<span class="sd">        advances the counter (for example ``step_offset.add_(1)`` on the torch</span>
+<span class="sd">        tensor behind it); a Python ``int`` seed alone is baked into the graph.</span>
+<span class="sd">        ``None`` or an empty array means offset 0. The op never writes it.</span>
 
 <span class="sd">    Example</span>
 <span class="sd">    -------</span>
@@ -1334,6 +1416,7 @@ document.write(`
 <span class="sd">    langevin_baoab_finalize : Complete the BAOAB step</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">seed</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">(</span><span class="n">random_seed</span><span class="p">)</span>
+    <span class="n">offset</span> <span class="o">=</span> <span class="n">_resolve_step_offset</span><span class="p">(</span><span class="n">step_offset</span><span class="p">,</span> <span class="n">positions</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span>
     <span class="n">dispatch_family</span><span class="p">(</span>
         <span class="n">_half_step_families</span><span class="p">,</span>
         <span class="n">positions</span><span class="p">,</span>
@@ -1349,6 +1432,7 @@ document.write(`
             <span class="n">temperature</span><span class="p">,</span>
             <span class="n">friction</span><span class="p">,</span>
             <span class="n">seed</span><span class="p">,</span>
+            <span class="n">offset</span><span class="p">,</span>
         <span class="p">],</span>
         <span class="n">inputs_batch</span><span class="o">=</span><span class="p">[</span>
             <span class="n">positions</span><span class="p">,</span>
@@ -1360,6 +1444,7 @@ document.write(`
             <span class="n">temperature</span><span class="p">,</span>
             <span class="n">friction</span><span class="p">,</span>
             <span class="n">seed</span><span class="p">,</span>
+            <span class="n">offset</span><span class="p">,</span>
         <span class="p">],</span>
         <span class="n">inputs_ptr</span><span class="o">=</span><span class="p">[</span>
             <span class="n">positions</span><span class="p">,</span>
@@ -1371,6 +1456,7 @@ document.write(`
             <span class="n">temperature</span><span class="p">,</span>
             <span class="n">friction</span><span class="p">,</span>
             <span class="n">seed</span><span class="p">,</span>
+            <span class="n">offset</span><span class="p">,</span>
         <span class="p">],</span>
     <span class="p">)</span></div>
 
@@ -1447,6 +1533,7 @@ document.write(`
     <span class="n">batch_idx</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">atom_ptr</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">device</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">step_offset</span><span class="p">:</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="n">wp</span><span class="o">.</span><span class="n">array</span><span class="p">]:</span>
 <span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Perform BAOAB Langevin half-step (B-A-O-A sequence) non-mutating.</span>
@@ -1490,7 +1577,7 @@ document.write(`
 <span class="sd">    friction : wp.array</span>
 <span class="sd">        Friction coefficient :math:`\gamma`. Shape (1,) for single, (B,) for batched.</span>
 <span class="sd">    random_seed : int</span>
-<span class="sd">        Random seed for stochastic forces.</span>
+<span class="sd">        Random seed for stochastic forces (a launch argument, ``uint64``).</span>
 <span class="sd">    positions_out : wp.array</span>
 <span class="sd">        Pre-allocated output array for new positions.  Must match</span>
 <span class="sd">        ``positions`` in shape, dtype, and device.</span>
@@ -1503,6 +1590,13 @@ document.write(`
 <span class="sd">        CSR-style pointers. Shape (num_systems + 1,). For batched mode (sequential per-system).</span>
 <span class="sd">    device : str, optional</span>
 <span class="sd">        Warp device. If None, inferred from positions.</span>
+<span class="sd">    step_offset : wp.array(dtype=wp.int32), optional</span>
+<span class="sd">        Read-only step counter in device memory. The kernel draws its noise from</span>
+<span class="sd">        ``random_seed + step_offset[0]`` read when it runs, so a CUDA graph that</span>
+<span class="sd">        captured the call draws fresh noise on every replay as long as the caller</span>
+<span class="sd">        advances the counter (for example ``step_offset.add_(1)`` on the torch</span>
+<span class="sd">        tensor behind it); a Python ``int`` seed alone is baked into the graph.</span>
+<span class="sd">        ``None`` or an empty array means offset 0. The op never writes it.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1512,6 +1606,7 @@ document.write(`
     <span class="n">validate_out_array</span><span class="p">(</span><span class="n">positions_out</span><span class="p">,</span> <span class="n">positions</span><span class="p">,</span> <span class="s2">&quot;positions_out&quot;</span><span class="p">)</span>
     <span class="n">validate_out_array</span><span class="p">(</span><span class="n">velocities_out</span><span class="p">,</span> <span class="n">velocities</span><span class="p">,</span> <span class="s2">&quot;velocities_out&quot;</span><span class="p">)</span>
     <span class="n">seed</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">uint64</span><span class="p">(</span><span class="n">random_seed</span><span class="p">)</span>
+    <span class="n">offset</span> <span class="o">=</span> <span class="n">_resolve_step_offset</span><span class="p">(</span><span class="n">step_offset</span><span class="p">,</span> <span class="n">positions</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span>
     <span class="n">dispatch_family</span><span class="p">(</span>
         <span class="n">_half_step_out_families</span><span class="p">,</span>
         <span class="n">positions</span><span class="p">,</span>
@@ -1527,6 +1622,7 @@ document.write(`
             <span class="n">temperature</span><span class="p">,</span>
             <span class="n">friction</span><span class="p">,</span>
             <span class="n">seed</span><span class="p">,</span>
+            <span class="n">offset</span><span class="p">,</span>
             <span class="n">positions_out</span><span class="p">,</span>
             <span class="n">velocities_out</span><span class="p">,</span>
         <span class="p">],</span>
@@ -1540,6 +1636,7 @@ document.write(`
             <span class="n">temperature</span><span class="p">,</span>
             <span class="n">friction</span><span class="p">,</span>
             <span class="n">seed</span><span class="p">,</span>
+            <span class="n">offset</span><span class="p">,</span>
             <span class="n">positions_out</span><span class="p">,</span>
             <span class="n">velocities_out</span><span class="p">,</span>
         <span class="p">],</span>
@@ -1553,6 +1650,7 @@ document.write(`
             <span class="n">temperature</span><span class="p">,</span>
             <span class="n">friction</span><span class="p">,</span>
             <span class="n">seed</span><span class="p">,</span>
+            <span class="n">offset</span><span class="p">,</span>
             <span class="n">positions_out</span><span class="p">,</span>
             <span class="n">velocities_out</span><span class="p">,</span>
         <span class="p">],</span>

@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemiops.torch.fire2 &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemiops.torch.fire2 &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemiops/torch/fire2';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -469,15 +470,22 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wp</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemiops.batch_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">atom_ptr_to_batch_idx</span><span class="p">,</span> <span class="n">batch_idx_to_atom_ptr</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemiops.batch_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">atom_ptr_to_batch_idx</span><span class="p">,</span>
+    <span class="n">atoms_per_system_from_batch_idx</span><span class="p">,</span>
+    <span class="n">batch_idx_to_atom_ptr</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemiops.dynamics.optimizers.fire2</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">fire2_apply_step</span><span class="p">,</span>
     <span class="n">fire2_reduce</span><span class="p">,</span>
     <span class="n">fire2_step</span><span class="p">,</span>
     <span class="n">fire2_update</span><span class="p">,</span>
+    <span class="n">fire2_update_absent_systems</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemiops.dynamics.utils.cell_filter</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">_apply_fire2_coord_cell_step</span><span class="p">,</span>
@@ -567,6 +575,48 @@ document.write(`
     <span class="k">return</span> <span class="n">atom_ptr</span><span class="p">,</span> <span class="n">wp_atom_ptr</span><span class="p">,</span> <span class="n">wp_ext_atom_ptr</span><span class="p">,</span> <span class="n">wp_ext_batch_idx</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_cell_row_reductions</span><span class="p">(</span>
+    <span class="n">wp_ext_vel</span><span class="p">,</span> <span class="n">wp_ext_forces</span><span class="p">,</span> <span class="n">wp_dt</span><span class="p">,</span> <span class="n">wp_ext_atom_ptr</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">vec_type</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Fill ``out`` with the FIRE2 sums over each system&#39;s 2 cell rows.</span>
+
+<span class="sd">    Reduces the cell rows of the packed arrays directly with ``fire2_reduce``</span>
+<span class="sd">    instead of subtracting the atom sums from whole-packed sums, which loses</span>
+<span class="sd">    digits when the atom sums dominate. The cell rows of system ``s`` sit at</span>
+<span class="sd">    ``ext_atom_ptr[s + 1] - 2`` and ``- 1``. The gather is a device index with no</span>
+<span class="sd">    host sync.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    wp_ext_vel, wp_ext_forces : wp.array</span>
+<span class="sd">        Packed ``(N + 2M,)`` velocities and forces.</span>
+<span class="sd">    wp_dt : wp.array</span>
+<span class="sd">        Per-system timestep, shape ``(M,)``.</span>
+<span class="sd">    wp_ext_atom_ptr : wp.array</span>
+<span class="sd">        Extended CSR pointers, shape ``(M + 1,)``.</span>
+<span class="sd">    out : tuple[torch.Tensor, torch.Tensor, torch.Tensor]</span>
+<span class="sd">        ``(vf, v_sumsq, f_sumsq)`` of shape ``(M,)``; overwritten.</span>
+<span class="sd">    vec_type : type</span>
+<span class="sd">        Warp vector type of the packed arrays.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">vf</span> <span class="o">=</span> <span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">M</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">ends</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">to_torch</span><span class="p">(</span><span class="n">wp_ext_atom_ptr</span><span class="p">)[</span><span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">long</span><span class="p">()</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">((</span><span class="n">ends</span> <span class="o">-</span> <span class="mi">2</span><span class="p">,</span> <span class="n">ends</span> <span class="o">-</span> <span class="mi">1</span><span class="p">),</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">cell_vel</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">to_torch</span><span class="p">(</span><span class="n">wp_ext_vel</span><span class="p">)[</span><span class="n">rows</span><span class="p">]</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
+    <span class="n">cell_forces</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">to_torch</span><span class="p">(</span><span class="n">wp_ext_forces</span><span class="p">)[</span><span class="n">rows</span><span class="p">]</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
+    <span class="n">cell_bidx</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">vf</span><span class="o">.</span><span class="n">device</span><span class="p">)</span><span class="o">.</span><span class="n">repeat_interleave</span><span class="p">(</span>
+        <span class="mi">2</span>
+    <span class="p">)</span>
+    <span class="n">fire2_reduce</span><span class="p">(</span>
+        <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">cell_vel</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">vec_type</span><span class="p">),</span>
+        <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">cell_forces</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">vec_type</span><span class="p">),</span>
+        <span class="n">wp_dt</span><span class="p">,</span>
+        <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">cell_bidx</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
+        <span class="o">*</span><span class="p">(</span><span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span> <span class="k">for</span> <span class="n">buf</span> <span class="ow">in</span> <span class="n">out</span><span class="p">),</span>
+    <span class="p">)</span>
+
+
 <span class="nd">@scoped_torch_warp_stream</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_coord_cell_mix_impl</span><span class="p">(</span>
     <span class="n">positions</span><span class="p">,</span>
@@ -599,13 +649,23 @@ document.write(`
     <span class="n">cell_force_scale</span><span class="p">,</span>
     <span class="n">compute_reductions</span><span class="p">,</span>
     <span class="n">ext_positions</span><span class="p">,</span>
+    <span class="n">reduce_partials</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">global_atom_counts</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Shared front half of the variable-cell FIRE2 step.</span>
 
 <span class="sd">    Packs atomic + cell DOFs, runs the FIRE2 reduction (gated by</span>
 <span class="sd">    ``compute_reductions``) and velocity mix on the packed DOFs, and unpacks the</span>
 <span class="sd">    mixed velocities. Does **not** apply positions/cell. Returns the Warp</span>
-<span class="sd">    handles the apply phase needs, or ``None`` for an empty system.</span>
+<span class="sd">    handles the apply phase needs, or ``None`` for an empty system (unless</span>
+<span class="sd">    ``reduce_partials`` is given: the hook must still run, and the cell degrees</span>
+<span class="sd">    of freedom still update the per-system controls).</span>
+
+<span class="sd">    ``global_atom_counts`` (``(M,)``) replaces the per-system atom count in the</span>
+<span class="sd">    cell-force scaling for a caller that holds only part of each system.</span>
+<span class="sd">    ``reduce_partials`` is called with the per-system ``(vf, v_sumsq, f_sumsq)``</span>
+<span class="sd">    sums over the atoms given, in place; the replicated cell degrees of freedom</span>
+<span class="sd">    are counted once, outside the hook.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">dtype</span> <span class="o">=</span> <span class="n">positions</span><span class="o">.</span><span class="n">dtype</span>
     <span class="n">device</span> <span class="o">=</span> <span class="n">positions</span><span class="o">.</span><span class="n">device</span>
@@ -624,7 +684,7 @@ document.write(`
             <span class="ne">DeprecationWarning</span><span class="p">,</span>
             <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
         <span class="p">)</span>
-    <span class="k">if</span> <span class="n">N</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">N</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">reduce_partials</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">buf</span> <span class="ow">in</span> <span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">v_sumsq</span><span class="p">,</span> <span class="n">f_sumsq</span><span class="p">,</span> <span class="n">max_norm</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">buf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">buf</span><span class="o">.</span><span class="n">zero_</span><span class="p">()</span>
@@ -635,7 +695,7 @@ document.write(`
     <span class="k">if</span> <span class="n">ext_forces</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">ext_forces</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">N_ext</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">compute_reductions</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">compute_reductions</span> <span class="ow">or</span> <span class="n">reduce_partials</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">vf</span> <span class="o">=</span> <span class="n">_alloc_or_zero</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">M</span><span class="p">,</span> <span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span>
         <span class="n">v_sumsq</span> <span class="o">=</span> <span class="n">_alloc_or_zero</span><span class="p">(</span><span class="n">v_sumsq</span><span class="p">,</span> <span class="n">M</span><span class="p">,</span> <span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span>
         <span class="n">f_sumsq</span> <span class="o">=</span> <span class="n">_alloc_or_zero</span><span class="p">(</span><span class="n">f_sumsq</span><span class="p">,</span> <span class="n">M</span><span class="p">,</span> <span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span>
@@ -665,9 +725,22 @@ document.write(`
     <span class="p">)</span>
 
     <span class="n">atom_counts</span> <span class="o">=</span> <span class="n">atom_ptr</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">-</span> <span class="n">atom_ptr</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">atom_counts</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">item</span><span class="p">():</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;fire2_step_coord_cell requires at least one atom per system&quot;</span><span class="p">)</span>
-    <span class="n">cell_force_divisor</span> <span class="o">=</span> <span class="n">atom_counts</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">cell_force_scale</span>
+    <span class="k">if</span> <span class="n">reduce_partials</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">global_atom_counts</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># With a hook and the whole-system counts a caller may hold no atom of</span>
+        <span class="c1"># a system, so this host-synchronizing check is skipped.</span>
+        <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">atom_counts</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">item</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">reduce_partials</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">&quot;fire2_step_coord_cell_mix: a caller holding no atom of a &quot;</span>
+                    <span class="s2">&quot;system (or no atoms) must pass global_atom_counts&quot;</span>
+                <span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;fire2_step_coord_cell requires at least one atom per system&quot;</span>
+            <span class="p">)</span>
+    <span class="n">scale_counts</span> <span class="o">=</span> <span class="n">atom_counts</span> <span class="k">if</span> <span class="n">global_atom_counts</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">global_atom_counts</span>
+    <span class="n">cell_force_divisor</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">scale_counts</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">cell_force_scale</span>
+    <span class="p">)</span>
     <span class="n">cell_force_work</span> <span class="o">=</span> <span class="p">(</span><span class="n">cell_force</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span> <span class="o">/</span> <span class="n">cell_force_divisor</span><span class="p">)</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
     <span class="n">wp_cell_force</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">cell_force_work</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">mat_type</span><span class="p">)</span>
 
@@ -697,6 +770,25 @@ document.write(`
     <span class="n">wp_dt</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">dt</span><span class="o">.</span><span class="n">detach</span><span class="p">())</span>
     <span class="n">wp_vf</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">vf</span><span class="p">)</span>
     <span class="n">wp_max_norm</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">max_norm</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">reduce_partials</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Whole-system sums = atoms (combined across callers) + cell DOFs (the</span>
+        <span class="c1"># same on every caller, so counted once).</span>
+        <span class="n">wp_vv</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">v_sumsq</span><span class="p">)</span>
+        <span class="n">wp_ff</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">f_sumsq</span><span class="p">)</span>
+        <span class="n">fire2_reduce</span><span class="p">(</span><span class="n">wp_vel</span><span class="p">,</span> <span class="n">wp_forces</span><span class="p">,</span> <span class="n">wp_dt</span><span class="p">,</span> <span class="n">wp_bidx</span><span class="p">,</span> <span class="n">wp_vf</span><span class="p">,</span> <span class="n">wp_vv</span><span class="p">,</span> <span class="n">wp_ff</span><span class="p">)</span>
+        <span class="n">cell_parts</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span> <span class="k">for</span> <span class="n">buf</span> <span class="ow">in</span> <span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">v_sumsq</span><span class="p">,</span> <span class="n">f_sumsq</span><span class="p">))</span>
+        <span class="n">_cell_row_reductions</span><span class="p">(</span>
+            <span class="n">wp_ext_vel</span><span class="p">,</span>
+            <span class="n">wp_ext_forces</span><span class="p">,</span>
+            <span class="n">wp_dt</span><span class="p">,</span>
+            <span class="n">wp_ext_atom_ptr</span><span class="p">,</span>
+            <span class="n">cell_parts</span><span class="p">,</span>
+            <span class="n">vec_type</span><span class="o">=</span><span class="n">vec_type</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">reduce_partials</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">v_sumsq</span><span class="p">,</span> <span class="n">f_sumsq</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">total</span><span class="p">,</span> <span class="n">cell_part</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">((</span><span class="n">vf</span><span class="p">,</span> <span class="n">v_sumsq</span><span class="p">,</span> <span class="n">f_sumsq</span><span class="p">),</span> <span class="n">cell_parts</span><span class="p">):</span>
+            <span class="n">total</span><span class="o">.</span><span class="n">add_</span><span class="p">(</span><span class="n">cell_part</span><span class="p">)</span>
+        <span class="n">compute_reductions</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">fire2_update</span><span class="p">(</span>
         <span class="n">wp_ext_vel</span><span class="p">,</span>
         <span class="n">wp_ext_forces</span><span class="p">,</span>
@@ -822,6 +914,110 @@ document.write(`
     <span class="p">)</span>
 
 
+<span class="nd">@scoped_torch_warp_stream</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_fire2_step_coord_shared</span><span class="p">(</span>
+    <span class="n">positions</span><span class="p">,</span>
+    <span class="n">velocities</span><span class="p">,</span>
+    <span class="n">forces</span><span class="p">,</span>
+    <span class="n">batch_idx</span><span class="p">,</span>
+    <span class="n">alpha</span><span class="p">,</span>
+    <span class="n">dt</span><span class="p">,</span>
+    <span class="n">nsteps_inc</span><span class="p">,</span>
+    <span class="n">vf</span><span class="p">,</span>
+    <span class="n">v_sumsq</span><span class="p">,</span>
+    <span class="n">f_sumsq</span><span class="p">,</span>
+    <span class="n">max_norm</span><span class="p">,</span>
+    <span class="n">params</span><span class="p">,</span>
+    <span class="n">maxstep</span><span class="p">,</span>
+    <span class="n">reduce_partials</span><span class="p">,</span>
+    <span class="n">reduce_max_norm</span><span class="p">,</span>
+    <span class="n">compute_reductions</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Coordinate-only FIRE2 step for a caller that holds part of each system.</span>
+
+<span class="sd">    Runs the documented phases (reduce, mix, apply) with a caller hook between</span>
+<span class="sd">    them: ``reduce_partials`` combines the per-system sums and</span>
+<span class="sd">    ``reduce_max_norm`` combines the step norm. Every hook is called even when</span>
+<span class="sd">    this caller holds no atoms, so collective hooks stay matched across callers.</span>
+<span class="sd">    Systems with no local atoms get their ``alpha``, ``dt`` and ``nsteps_inc``</span>
+<span class="sd">    from the reduced sums, so every caller ends with the same controls.</span>
+
+<span class="sd">    ``reduce_partials`` takes the place of ``compute_reductions``. With only</span>
+<span class="sd">    ``reduce_max_norm``, ``compute_reductions=False`` keeps the caller&#39;s sums,</span>
+<span class="sd">    which are then whole-system sums.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">vec_type</span> <span class="o">=</span> <span class="n">_TORCH_TO_WP_VEC</span><span class="p">[</span><span class="n">positions</span><span class="o">.</span><span class="n">dtype</span><span class="p">]</span>
+    <span class="n">has_atoms</span> <span class="o">=</span> <span class="n">positions</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">has_atoms</span><span class="p">:</span>
+        <span class="n">wp_vel</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">velocities</span><span class="o">.</span><span class="n">detach</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">vec_type</span><span class="p">)</span>
+        <span class="n">wp_forces</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">forces</span><span class="o">.</span><span class="n">detach</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">vec_type</span><span class="p">)</span>
+        <span class="n">wp_bidx</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">batch_idx</span><span class="o">.</span><span class="n">detach</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
+        <span class="n">wp_dt</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">dt</span><span class="o">.</span><span class="n">detach</span><span class="p">())</span>
+        <span class="n">wp_vf</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">vf</span><span class="p">)</span>
+        <span class="n">wp_vv</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">v_sumsq</span><span class="p">)</span>
+        <span class="n">wp_ff</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">f_sumsq</span><span class="p">)</span>
+        <span class="n">wp_max_norm</span> <span class="o">=</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">max_norm</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">reduce_partials</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">has_atoms</span><span class="p">:</span>
+            <span class="n">fire2_reduce</span><span class="p">(</span><span class="n">wp_vel</span><span class="p">,</span> <span class="n">wp_forces</span><span class="p">,</span> <span class="n">wp_dt</span><span class="p">,</span> <span class="n">wp_bidx</span><span class="p">,</span> <span class="n">wp_vf</span><span class="p">,</span> <span class="n">wp_vv</span><span class="p">,</span> <span class="n">wp_ff</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">vf</span><span class="o">.</span><span class="n">zero_</span><span class="p">()</span>
+            <span class="n">v_sumsq</span><span class="o">.</span><span class="n">zero_</span><span class="p">()</span>
+            <span class="n">f_sumsq</span><span class="o">.</span><span class="n">zero_</span><span class="p">()</span>
+        <span class="n">reduce_partials</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">v_sumsq</span><span class="p">,</span> <span class="n">f_sumsq</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">has_atoms</span><span class="p">:</span>
+        <span class="n">fire2_update</span><span class="p">(</span>
+            <span class="n">wp_vel</span><span class="p">,</span>
+            <span class="n">wp_forces</span><span class="p">,</span>
+            <span class="n">wp_bidx</span><span class="p">,</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">alpha</span><span class="o">.</span><span class="n">detach</span><span class="p">()),</span>
+            <span class="n">wp_dt</span><span class="p">,</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">nsteps_inc</span><span class="o">.</span><span class="n">detach</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
+            <span class="n">wp_vf</span><span class="p">,</span>
+            <span class="n">wp_vv</span><span class="p">,</span>
+            <span class="n">wp_ff</span><span class="p">,</span>
+            <span class="n">wp_max_norm</span><span class="p">,</span>
+            <span class="n">compute_max_norm</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">compute_reductions</span><span class="o">=</span><span class="n">compute_reductions</span> <span class="ow">and</span> <span class="n">reduce_partials</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">params</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">max_norm</span><span class="o">.</span><span class="n">zero_</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">reduce_max_norm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">reduce_max_norm</span><span class="p">(</span><span class="n">max_norm</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">has_atoms</span><span class="p">:</span>
+        <span class="n">fire2_apply_step</span><span class="p">(</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">positions</span><span class="o">.</span><span class="n">detach</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">vec_type</span><span class="p">),</span>
+            <span class="n">wp_vel</span><span class="p">,</span>
+            <span class="n">wp_dt</span><span class="p">,</span>
+            <span class="n">wp_bidx</span><span class="p">,</span>
+            <span class="n">wp_max_norm</span><span class="p">,</span>
+            <span class="n">wp_vf</span><span class="p">,</span>
+            <span class="n">maxstep</span><span class="o">=</span><span class="n">maxstep</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">reduce_partials</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">compute_reductions</span><span class="p">:</span>
+        <span class="c1"># The mixing and clamp kernels write the controls only through a local</span>
+        <span class="c1"># atom; update the systems this caller holds no atom of. This needs</span>
+        <span class="c1"># whole-system sums: the hook&#39;s, or the caller&#39;s own when they are kept.</span>
+        <span class="n">atom_counts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
+            <span class="n">alpha</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">alpha</span><span class="o">.</span><span class="n">device</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">has_atoms</span><span class="p">:</span>
+            <span class="n">atoms_per_system_from_batch_idx</span><span class="p">(</span>
+                <span class="n">wp_bidx</span><span class="p">,</span> <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">atom_counts</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="n">fire2_update_absent_systems</span><span class="p">(</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">atom_counts</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">vf</span><span class="p">),</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">max_norm</span><span class="p">),</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">alpha</span><span class="o">.</span><span class="n">detach</span><span class="p">()),</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">dt</span><span class="o">.</span><span class="n">detach</span><span class="p">()),</span>
+            <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">nsteps_inc</span><span class="o">.</span><span class="n">detach</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">wp</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
+            <span class="n">maxstep</span><span class="o">=</span><span class="n">maxstep</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">params</span><span class="p">,</span>
+        <span class="p">)</span>
+
+
 <div class="viewcode-block" id="fire2_step_coord">
 <a class="viewcode-back" href="../../../modules/dynamics/methods.html#nvalchemiops.torch.fire2.fire2_step_coord">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">fire2_step_coord</span><span class="p">(</span>
@@ -846,6 +1042,9 @@ document.write(`
     <span class="n">tmin</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.005</span><span class="p">,</span>
     <span class="n">maxstep</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">,</span>
     <span class="n">compute_reductions</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">reduce_partials</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">reduce_max_norm</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;FIRE2 coordinate-only optimization step.</span>
 
@@ -924,6 +1123,17 @@ document.write(`
 <span class="sd">        use the caller-supplied values in those buffers instead of recomputing</span>
 <span class="sd">        them (they must be provided and are not zeroed); the ``maxstep`` clamp</span>
 <span class="sd">        still uses this call&#39;s internally-computed ``max_norm``.</span>
+<span class="sd">    reduce_partials : callable, optional</span>
+<span class="sd">        Called with the per-system ``(vf, v_sumsq, f_sumsq)`` partial sums, in</span>
+<span class="sd">        place, after they are computed over the atoms given and before they</span>
+<span class="sd">        drive the mixing. A caller that holds only part of each system sums the</span>
+<span class="sd">        partials across its peers here, so every holder mixes against the same</span>
+<span class="sd">        whole-system values. Takes the place of ``compute_reductions``.</span>
+<span class="sd">    reduce_max_norm : callable, optional</span>
+<span class="sd">        Called with the per-system ``max_norm`` (``(M,)``), in place, after it</span>
+<span class="sd">        is measured and before it clamps the step. A caller holding part of a</span>
+<span class="sd">        system takes the maximum across its peers here so every holder clamps</span>
+<span class="sd">        by the same factor.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
@@ -958,7 +1168,7 @@ document.write(`
     <span class="n">device</span> <span class="o">=</span> <span class="n">positions</span><span class="o">.</span><span class="n">device</span>
     <span class="n">M</span> <span class="o">=</span> <span class="n">alpha</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 
-    <span class="k">if</span> <span class="n">compute_reductions</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">compute_reductions</span> <span class="ow">or</span> <span class="n">reduce_partials</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">vf</span> <span class="o">=</span> <span class="n">_alloc_if_none</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="n">M</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
         <span class="n">v_sumsq</span> <span class="o">=</span> <span class="n">_alloc_if_none</span><span class="p">(</span><span class="n">v_sumsq</span><span class="p">,</span> <span class="n">M</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
         <span class="n">f_sumsq</span> <span class="o">=</span> <span class="n">_alloc_if_none</span><span class="p">(</span><span class="n">f_sumsq</span><span class="p">,</span> <span class="n">M</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
@@ -967,6 +1177,35 @@ document.write(`
             <span class="s2">&quot;vf, v_sumsq, f_sumsq must be provided when compute_reductions=False&quot;</span>
         <span class="p">)</span>
     <span class="n">max_norm</span> <span class="o">=</span> <span class="n">_alloc_if_none</span><span class="p">(</span><span class="n">max_norm</span><span class="p">,</span> <span class="n">M</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">reduce_partials</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">reduce_max_norm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">_fire2_step_coord_shared</span><span class="p">(</span>
+            <span class="n">positions</span><span class="p">,</span>
+            <span class="n">velocities</span><span class="p">,</span>
+            <span class="n">forces</span><span class="p">,</span>
+            <span class="n">batch_idx</span><span class="p">,</span>
+            <span class="n">alpha</span><span class="p">,</span>
+            <span class="n">dt</span><span class="p">,</span>
+            <span class="n">nsteps_inc</span><span class="p">,</span>
+            <span class="n">vf</span><span class="p">,</span>
+            <span class="n">v_sumsq</span><span class="p">,</span>
+            <span class="n">f_sumsq</span><span class="p">,</span>
+            <span class="n">max_norm</span><span class="p">,</span>
+            <span class="nb">dict</span><span class="p">(</span>
+                <span class="n">delaystep</span><span class="o">=</span><span class="n">delaystep</span><span class="p">,</span>
+                <span class="n">dtgrow</span><span class="o">=</span><span class="n">dtgrow</span><span class="p">,</span>
+                <span class="n">dtshrink</span><span class="o">=</span><span class="n">dtshrink</span><span class="p">,</span>
+                <span class="n">alphashrink</span><span class="o">=</span><span class="n">alphashrink</span><span class="p">,</span>
+                <span class="n">alpha0</span><span class="o">=</span><span class="n">alpha0</span><span class="p">,</span>
+                <span class="n">tmax</span><span class="o">=</span><span class="n">tmax</span><span class="p">,</span>
+                <span class="n">tmin</span><span class="o">=</span><span class="n">tmin</span><span class="p">,</span>
+            <span class="p">),</span>
+            <span class="n">maxstep</span><span class="p">,</span>
+            <span class="n">reduce_partials</span><span class="p">,</span>
+            <span class="n">reduce_max_norm</span><span class="p">,</span>
+            <span class="n">compute_reductions</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span>
 
     <span class="n">_fire2_step_coord_op</span><span class="p">(</span>
         <span class="n">positions</span><span class="p">,</span>
@@ -1464,6 +1703,9 @@ document.write(`
     <span class="n">tmin</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.005</span><span class="p">,</span>
     <span class="n">cell_force_scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
     <span class="n">compute_reductions</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">reduce_partials</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">global_atom_counts</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Phase 1 of the coupled variable-cell FIRE2 step: reduce + mix only.</span>
 
@@ -1486,6 +1728,18 @@ document.write(`
 <span class="sd">    position/cell step — pair it with :func:`fire2_step_coord_cell_couple` and</span>
 <span class="sd">    :func:`fire2_step_coord_cell_apply` so the displacement clamp can use a</span>
 <span class="sd">    ``max_norm`` post-processed between the couple and apply phases.</span>
+
+<span class="sd">    ``reduce_partials`` and ``global_atom_counts`` serve a caller that holds only</span>
+<span class="sd">    part of each system: the hook sums the per-system ``(vf, v_sumsq, f_sumsq)``</span>
+<span class="sd">    over the atoms given across callers (the replicated cell DOFs are counted</span>
+<span class="sd">    once), and the counts are the whole-system atom counts used to scale the cell</span>
+<span class="sd">    force. The hook is called exactly once on every caller, including a caller</span>
+<span class="sd">    that holds no atoms or lacks some system; such a caller must pass</span>
+<span class="sd">    ``global_atom_counts`` (otherwise ``ValueError``) and still updates every</span>
+<span class="sd">    system&#39;s ``alpha``, ``dt`` and ``nsteps_inc`` through the cell degrees of</span>
+<span class="sd">    freedom. A caller with no atoms at all then passes ``whole_system_sums=True``</span>
+<span class="sd">    to :func:`fire2_step_coord_cell_apply`, so that it applies the cell step.</span>
+<span class="sd">    Without ``reduce_partials`` every system must have an atom.</span>
 
 <span class="sd">    See :func:`fire2_step_coord_cell` for parameter descriptions.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
@@ -1519,6 +1773,8 @@ document.write(`
         <span class="n">cell_force_scale</span><span class="o">=</span><span class="n">cell_force_scale</span><span class="p">,</span>
         <span class="n">compute_reductions</span><span class="o">=</span><span class="n">compute_reductions</span><span class="p">,</span>
         <span class="n">ext_positions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">reduce_partials</span><span class="o">=</span><span class="n">reduce_partials</span><span class="p">,</span>
+        <span class="n">global_atom_counts</span><span class="o">=</span><span class="n">global_atom_counts</span><span class="p">,</span>
     <span class="p">)</span>
 
 
@@ -1625,6 +1881,7 @@ document.write(`
     <span class="n">atom_ptr</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">ext_atom_ptr</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">ext_batch_idx</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">whole_system_sums</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Phase 3 of the coupled variable-cell FIRE2 step: clamp + apply.</span>
 
@@ -1643,6 +1900,13 @@ document.write(`
 <span class="sd">    :math:`-\tfrac{1}{2}\Delta t\,\mathbf{v}` uphill (:math:`vf[s] \le 0`). Writes</span>
 <span class="sd">    ``positions``, ``cell``, ``cell_velocities`` (uphill zeroing), and the clamped</span>
 <span class="sd">    ``dt`` in-place.</span>
+
+<span class="sd">    With no atoms (``N == 0``) this returns without doing anything, because the</span>
+<span class="sd">    mix phase zeroes ``vf`` there and the cell would be wrongly treated as</span>
+<span class="sd">    uphill. A caller whose ``vf`` holds whole-system sums (the mix ran with</span>
+<span class="sd">    ``reduce_partials``) sets ``whole_system_sums=True`` so that a caller</span>
+<span class="sd">    holding no atoms still applies the cell step and the ``dt`` clamp, and every</span>
+<span class="sd">    caller of a partitioned system keeps the same cell.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1674,10 +1938,14 @@ document.write(`
 <span class="sd">        Extended atom pointers (2 cell DOFs per system). Computed if ``None``.</span>
 <span class="sd">    ext_batch_idx : torch.Tensor, shape (N+2M,), dtype int32, optional</span>
 <span class="sd">        System index for each element of the extended layout. Computed if ``None``.</span>
+<span class="sd">    whole_system_sums : bool, default False</span>
+<span class="sd">        Set when ``vf`` holds whole-system sums, i.e. the mix phase ran with</span>
+<span class="sd">        ``reduce_partials``. Only matters for ``N == 0``: if ``False`` the call</span>
+<span class="sd">        returns early, if ``True`` the cell step is applied.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">device</span> <span class="o">=</span> <span class="n">positions</span><span class="o">.</span><span class="n">device</span>
     <span class="n">M</span> <span class="o">=</span> <span class="n">dt</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">positions</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">positions</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">whole_system_sums</span><span class="p">:</span>
         <span class="k">return</span>
     <span class="n">vec_type</span> <span class="o">=</span> <span class="n">_TORCH_TO_WP_VEC</span><span class="p">[</span><span class="n">positions</span><span class="o">.</span><span class="n">dtype</span><span class="p">]</span>
     <span class="n">mat_type</span> <span class="o">=</span> <span class="n">_TORCH_TO_WP_MAT</span><span class="p">[</span><span class="n">cell</span><span class="o">.</span><span class="n">dtype</span><span class="p">]</span>
@@ -1839,7 +2107,7 @@ document.write(`
         <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">atom_partial</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
     <span class="p">)</span>
 
-    <span class="c1"># total: pack the extended (atom + cell) DOFs and reduce over them.</span>
+    <span class="c1"># cell term: pack the extended (atom + cell) DOFs and reduce the cell rows.</span>
     <span class="k">if</span> <span class="n">ext_velocities</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">ext_velocities</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">N_ext</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">ext_forces</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1891,20 +2159,14 @@ document.write(`
             <span class="n">batch_idx</span><span class="o">=</span><span class="n">wp_bidx</span><span class="p">,</span>
         <span class="p">)</span>
 
-    <span class="n">total</span> <span class="o">=</span> <span class="n">_triple</span><span class="p">()</span>
-    <span class="n">fire2_reduce</span><span class="p">(</span>
+    <span class="n">_cell_row_reductions</span><span class="p">(</span>
         <span class="n">wp_ext_vel</span><span class="p">,</span>
         <span class="n">wp_ext_forces</span><span class="p">,</span>
         <span class="n">wp_dt</span><span class="p">,</span>
-        <span class="n">wp_ext_batch_idx</span><span class="p">,</span>
-        <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">total</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
-        <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">total</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
-        <span class="n">wp</span><span class="o">.</span><span class="n">from_torch</span><span class="p">(</span><span class="n">total</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+        <span class="n">wp_ext_atom_ptr</span><span class="p">,</span>
+        <span class="n">cell_term</span><span class="p">,</span>
+        <span class="n">vec_type</span><span class="o">=</span><span class="n">vec_type</span><span class="p">,</span>
     <span class="p">)</span>
-
-    <span class="c1"># cell term = total (atom + cell) - atom partial.</span>
-    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
-        <span class="n">cell_term</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">copy_</span><span class="p">(</span><span class="n">total</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">atom_partial</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
 
     <span class="k">return</span> <span class="n">atom_partial</span><span class="p">,</span> <span class="n">cell_term</span>
 

@@ -375,15 +375,15 @@ take a near-zero force step during a large momentum phase.
       sys0: E=-0.14638 eV  fmax=0.01497 eV/Å
       sys1: E=-0.08108 eV  fmax=0.01288 eV/Å
     [step  101]
-      sys0: E=-0.15910 eV  fmax=0.00197 eV/Å
-      sys1: E=-0.10331 eV  fmax=0.01540 eV/Å
+      sys0: E=-0.15911 eV  fmax=0.00189 eV/Å
+      sys1: E=-0.10322 eV  fmax=0.01539 eV/Å
     [step  151]
-      sys0: E=-0.15916 eV  fmax=0.00148 eV/Å
-      sys1: E=-0.15550 eV  fmax=0.01285 eV/Å
+      sys0: E=-0.15916 eV  fmax=0.00145 eV/Å
+      sys1: E=-0.15539 eV  fmax=0.01295 eV/Å
 
     Completed 159 FIRE2 steps (dual convergence).
-      sys0: final E = -0.159177 eV
-      sys1: final E = -0.158224 eV
+      sys0: final E = -0.159176 eV
+      sys1: final E = -0.158240 eV
 
 
 
@@ -391,7 +391,7 @@ take a near-zero force step during a large momentum phase.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.102 seconds)
+   **Total running time of the script:** (0 minutes 0.162 seconds)
 
 
 .. _sphx_glr_download_examples_advanced_03_custom_convergence.py:

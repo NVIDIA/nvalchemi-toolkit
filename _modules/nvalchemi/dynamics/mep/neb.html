@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.dynamics.mep.neb &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.mep.neb &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/dynamics/mep/neb';</script>
-    <script defer="defer" src="../../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -472,6 +473,9 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.hooks</span><span class="w"> </span><span class="kn">import</span> <span class="n">Hook</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Batch</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics.sampler</span><span class="w"> </span><span class="kn">import</span> <span class="n">SizeAwareSampler</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.dynamics.sinks</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSink</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">nvalchemi.models.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModelMixin</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;ClimbingImageConfig&quot;</span><span class="p">,</span> <span class="s2">&quot;NEB&quot;</span><span class="p">]</span>
@@ -644,7 +648,7 @@ document.write(`
         <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">description</span><span class="o">=</span><span class="p">(</span>
             <span class="s2">&quot;Mapping from path indices to atom indices held fixed in every image &quot;</span>
-            <span class="s2">&quot;of that path.&quot;</span>
+            <span class="s2">&quot;of that path. For streaming, supply batch.neb_fixed_node_mask instead.&quot;</span>
         <span class="p">),</span>
     <span class="p">)</span>
     <span class="n">diagnostics_log_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
@@ -657,6 +661,15 @@ document.write(`
     <span class="n">diagnostics_frequency</span><span class="p">:</span> <span class="n">PositiveInt</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
         <span class="n">default</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
         <span class="n">description</span><span class="o">=</span><span class="s2">&quot;Step frequency for computing and logging per-path diagnostics.&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">refill_frequency</span><span class="p">:</span> <span class="n">PositiveInt</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="n">default</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+        <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">&quot;Steps between whole-path refill checks when run streams a sampler. &quot;</span>
+            <span class="s2">&quot;Larger values batch refills and avoid a per-step host sync, while &quot;</span>
+            <span class="s2">&quot;converged paths stay in the batch until the next check.&quot;</span>
+        <span class="p">),</span>
     <span class="p">)</span>
     <span class="nb">compile</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
         <span class="n">default</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
@@ -941,13 +954,13 @@ document.write(`
                 <span class="n">fixed_atom_indices</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">fixed_atom_indices</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">endpoint_mode</span> <span class="o">==</span> <span class="s2">&quot;fixed&quot;</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_atom_indices</span><span class="p">:</span>
-            <span class="n">hooks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                <span class="n">FreezeAtomsHook</span><span class="p">(</span>
-                    <span class="n">mask_key</span><span class="o">=</span><span class="s2">&quot;neb_fixed_node_mask&quot;</span><span class="p">,</span>
-                    <span class="n">zero_velocities</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;velocities&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">optimizer</span><span class="o">.</span><span class="n">__provides_keys__</span><span class="p">),</span>
-                <span class="p">)</span>
+        <span class="c1"># A batch may supply this mask even when endpoints are relaxed.</span>
+        <span class="n">hooks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="n">FreezeAtomsHook</span><span class="p">(</span>
+                <span class="n">mask_key</span><span class="o">=</span><span class="s2">&quot;neb_fixed_node_mask&quot;</span><span class="p">,</span>
+                <span class="n">zero_velocities</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;velocities&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">optimizer</span><span class="o">.</span><span class="n">__provides_keys__</span><span class="p">),</span>
             <span class="p">)</span>
+        <span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">diagnostics_log_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">diagnostics_hook</span> <span class="o">=</span> <span class="n">PathDiagnosticsHook</span><span class="p">(</span>
                 <span class="n">energy_stats_hook</span><span class="o">=</span><span class="n">energy_stats</span><span class="p">,</span>
@@ -989,8 +1002,25 @@ document.write(`
 
 <div class="viewcode-block" id="NEB.build_engine">
 <a class="viewcode-back" href="../../../../modules/dynamics/_generated/nvalchemi.dynamics.mep.NEB.html#nvalchemi.dynamics.mep.NEB.build_engine">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">build_engine</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FusedStage</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">build_engine</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">sampler</span><span class="p">:</span> <span class="n">SizeAwareSampler</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">sinks</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">DataSink</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FusedStage</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Construct a fresh fused optimizer.</span>
+
+<span class="sd">        Pipeline arrivals recompute NEB forces before their first update,</span>
+<span class="sd">        since upstream forces may use different springs or climbing images.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        sampler : SizeAwareSampler or None, optional</span>
+<span class="sd">            Prepared-path sampler with ``by_group=True``. ``None`` builds an</span>
+<span class="sd">            engine for a supplied batch. With a sampler, the engine refills</span>
+<span class="sd">            whole paths every ``refill_frequency`` steps.</span>
+<span class="sd">        sinks : sequence of DataSink or None, optional</span>
+<span class="sd">            Completed-path sinks, tried in order. Default is no sinks.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1001,6 +1031,7 @@ document.write(`
             <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">optimizer_kwargs</span><span class="p">,</span>
             <span class="s2">&quot;model&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span>
             <span class="s2">&quot;by_group&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s2">&quot;reprime_on_entry&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
         <span class="p">}</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">climbing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">climbing</span><span class="o">.</span><span class="n">mode</span> <span class="o">==</span> <span class="s2">&quot;after_regular&quot;</span><span class="p">:</span>
             <span class="n">climbing_status</span> <span class="o">=</span> <span class="mi">1</span>
@@ -1030,7 +1061,6 @@ document.write(`
                             <span class="n">fmax</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">fmax</span><span class="p">,</span>
                             <span class="n">regular_stage</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                         <span class="p">),</span>
-                        <span class="n">reprime_on_entry</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                     <span class="p">),</span>
                 <span class="p">),</span>
             <span class="p">]</span>
@@ -1064,6 +1094,9 @@ document.write(`
             <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_build_path_hooks</span><span class="p">(</span><span class="n">climbing_status</span><span class="o">=</span><span class="n">climbing_status</span><span class="p">),</span>
             <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">build_hooks</span><span class="p">(),</span>
         <span class="p">]</span>
+        <span class="k">if</span> <span class="n">sampler</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># Normalize optional constraints before grouped packing can drop them.</span>
+            <span class="n">sampler</span><span class="o">.</span><span class="n">field_defaults</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;neb_fixed_node_mask&quot;</span><span class="p">,</span> <span class="p">(</span><span class="s2">&quot;node&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">FusedStage</span><span class="p">(</span>
             <span class="n">sub_stages</span><span class="o">=</span><span class="n">stages</span><span class="p">,</span>
             <span class="n">n_steps</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">n_steps</span><span class="p">,</span>
@@ -1072,7 +1105,88 @@ document.write(`
             <span class="n">compile_step</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">compile</span><span class="p">,</span>
             <span class="n">compile_kwargs</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">compile_kwargs</span><span class="p">),</span>
             <span class="n">device_type</span><span class="o">=</span><span class="n">stages</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">device_type</span><span class="p">,</span>
+            <span class="n">sampler</span><span class="o">=</span><span class="n">sampler</span><span class="p">,</span>
+            <span class="n">refill_frequency</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">refill_frequency</span><span class="p">,</span>
+            <span class="n">sinks</span><span class="o">=</span><span class="n">sinks</span><span class="p">,</span>
         <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="NEB.run">
+<a class="viewcode-back" href="../../../../modules/dynamics/_generated/nvalchemi.dynamics.mep.NEB.html#nvalchemi.dynamics.mep.NEB.run">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">batch</span><span class="p">:</span> <span class="n">Batch</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">n_steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">sampler</span><span class="p">:</span> <span class="n">SizeAwareSampler</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">sinks</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">DataSink</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Batch</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Optimize a supplied batch of paths, or stream paths from a sampler.</span>
+
+<span class="sd">        With ``batch``, this behaves like :meth:`DynamicsStrategy.run`. With</span>
+<span class="sd">        no fixed atoms, a non-cached static engine omits the freeze hook.</span>
+<span class="sd">        Cached engines retain it to support changes to the fixed-atom mask.</span>
+<span class="sd">        With ``sampler``, each call builds a fresh engine regardless of</span>
+<span class="sd">        ``cache_engine``, refills whole paths every ``refill_frequency`` steps,</span>
+<span class="sd">        and writes completed paths to ``sinks``. The step limit stays global and</span>
+<span class="sd">        does not become a per-path budget.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        batch : Batch or None, optional</span>
+<span class="sd">            Paths to optimize in place. Mutually exclusive with ``sampler``.</span>
+<span class="sd">        n_steps : int or None, optional</span>
+<span class="sd">            Per-run step-limit override. ``None`` uses :attr:`n_steps`.</span>
+<span class="sd">        sampler : SizeAwareSampler or None, optional</span>
+<span class="sd">            Prepared-path sampler with ``by_group=True``. Each dataset item</span>
+<span class="sd">            contains one complete path. Mutually exclusive with ``batch``.</span>
+<span class="sd">        sinks : sequence of DataSink or None, optional</span>
+<span class="sd">            Completed-path sinks, tried in order. Required with ``sampler``.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Batch or None</span>
+<span class="sd">            The optimized batch for a supplied batch. When streaming, the</span>
+<span class="sd">            remaining active batch if the step limit stops the run, or None</span>
+<span class="sd">            once the sampler is exhausted and all paths have graduated.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If neither or both of ``batch`` and ``sampler`` are given, or if</span>
+<span class="sd">            ``sinks`` is empty when streaming or given without a sampler.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">batch</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="n">sampler</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;NEB.run requires exactly one of batch or sampler&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">sampler</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">sinks</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;sinks require a sampler&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache_engine</span><span class="p">:</span>
+                <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">n_steps</span><span class="o">=</span><span class="n">n_steps</span><span class="p">)</span>
+            <span class="n">engine</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_engine</span><span class="p">()</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">endpoint_mode</span> <span class="o">==</span> <span class="s2">&quot;relaxed&quot;</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_atom_indices</span>
+                <span class="ow">and</span> <span class="p">(</span>
+                    <span class="s2">&quot;neb_fixed_node_mask&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">batch</span>
+                    <span class="ow">or</span> <span class="ow">not</span> <span class="nb">bool</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">neb_fixed_node_mask</span><span class="o">.</span><span class="n">any</span><span class="p">())</span>
+                <span class="p">)</span>
+            <span class="p">):</span>
+                <span class="c1"># Keep the shared list referenced by the optimizer sub-stages.</span>
+                <span class="n">freeze_hook</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+                    <span class="n">hook</span>
+                    <span class="k">for</span> <span class="n">hook</span> <span class="ow">in</span> <span class="n">engine</span><span class="o">.</span><span class="n">hooks</span>
+                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hook</span><span class="p">,</span> <span class="n">FreezeAtomsHook</span><span class="p">)</span>
+                    <span class="ow">and</span> <span class="n">hook</span><span class="o">.</span><span class="n">mask_key</span> <span class="o">==</span> <span class="s2">&quot;neb_fixed_node_mask&quot;</span>
+                <span class="p">)</span>
+                <span class="n">engine</span><span class="o">.</span><span class="n">hooks</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">freeze_hook</span><span class="p">)</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">n_steps</span><span class="o">=</span><span class="n">n_steps</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">result</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;NEB unexpectedly completed without a result batch&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">result</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">sinks</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Streaming NEB requires at least one result sink&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_engine</span><span class="p">(</span><span class="n">sampler</span><span class="o">=</span><span class="n">sampler</span><span class="p">,</span> <span class="n">sinks</span><span class="o">=</span><span class="n">sinks</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">n_steps</span><span class="o">=</span><span class="n">n_steps</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="NEB.to_spec_dict">

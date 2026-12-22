@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.dynamics.FusedStage &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.FusedStage &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/_generated/nvalchemi.dynamics.FusedStage';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.DistributedPipeline" href="nvalchemi.dynamics.DistributedPipeline.html" />
@@ -893,11 +894,13 @@ of the number of sub-stages. <strong>``run(batch)``</strong> is also overridden 
 the <code class="docutils literal notranslate"><span class="pre">n_steps</span></code> attribute (inherited from <code class="docutils literal notranslate"><span class="pre">BaseDynamics</span></code>) and any
 <code class="docutils literal notranslate"><span class="pre">n_steps</span></code> argument passed to <code class="docutils literal notranslate"><span class="pre">run()</span></code> are both the <strong>maximum</strong> number
 of steps; the loop runs until all samples have migrated to the
-<code class="docutils literal notranslate"><span class="pre">exit_status</span></code>, the sampler is exhausted, or <code class="docutils literal notranslate"><span class="pre">n_steps</span></code> is reached. Convergence-driven migration is handled
-by <code class="docutils literal notranslate"><span class="pre">ConvergenceHook</span></code> instances auto-registered between adjacent
-sub-stages: when samples converge in sub-stage <em>i</em>, their <code class="docutils literal notranslate"><span class="pre">batch.status</span></code>
-is updated to sub-stage <em>i+1</em>’s code, causing them to be processed by the
-next dynamics on the following step. The <code class="docutils literal notranslate"><span class="pre">+</span></code> operator composes
+<code class="docutils literal notranslate"><span class="pre">exit_status</span></code>, the sampler is exhausted, or <code class="docutils literal notranslate"><span class="pre">n_steps</span></code> is reached. A
+sample leaves sub-stage <em>i</em> when it meets that sub-stage’s
+<code class="docutils literal notranslate"><span class="pre">convergence_hook</span></code> criterion or has run its <code class="docutils literal notranslate"><span class="pre">n_steps</span></code>, whichever comes
+first; its <code class="docutils literal notranslate"><span class="pre">batch.status</span></code> is then set to sub-stage <em>i+1</em>’s code. For the
+convergence case, <code class="docutils literal notranslate"><span class="pre">FusedStage</span></code> registers a migration hook with the same
+criterion on the sub-stage. A sub-stage without a <code class="docutils literal notranslate"><span class="pre">convergence_hook</span></code> is
+ended by its <code class="docutils literal notranslate"><span class="pre">n_steps</span></code> alone. The <code class="docutils literal notranslate"><span class="pre">+</span></code> operator composes
 sub-stages: <code class="docutils literal notranslate"><span class="pre">dyn_a</span> <span class="pre">+</span> <span class="pre">dyn_b</span></code> creates a <code class="docutils literal notranslate"><span class="pre">FusedStage</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">fused</span> <span class="pre">+</span> <span class="pre">dyn_c</span></code> appends a third sub-stage. The <code class="docutils literal notranslate"><span class="pre">|</span></code> operator (inherited
 from <code class="docutils literal notranslate"><span class="pre">BaseDynamics</span></code> via <code class="docutils literal notranslate"><span class="pre">_CommunicationMixin</span></code>) creates a <code class="docutils literal notranslate"><span class="pre">DistributedPipeline</span></code>
@@ -1113,34 +1116,6 @@ with <code class="docutils literal notranslate"><span class="pre">compile_kwargs
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="nvalchemi.dynamics.FusedStage.refill_check">
-<span class="sig-name descname"><span class="pre">refill_check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">batch</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exit_status</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/base.html#FusedStage.refill_check"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.FusedStage.refill_check" title="Link to this definition">#</a></dt>
-<dd><p>Replace graduated samples and clear stale convergence indices.</p>
-<p>Delegates to the parent <a class="reference internal" href="nvalchemi.dynamics.BaseDynamics.html#nvalchemi.dynamics.BaseDynamics.refill_check" title="nvalchemi.dynamics.BaseDynamics.refill_check"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BaseDynamics.refill_check()</span></code></a> to remove
-graduated graphs and append replacements from the sampler.  When the
-batch composition changes, <code class="docutils literal notranslate"><span class="pre">_last_converged</span></code> is cleared on this
-<code class="docutils literal notranslate"><span class="pre">FusedStage</span></code> and all its sub-stages so that subsequent hooks do not
-receive an invalid <code class="docutils literal notranslate"><span class="pre">converged_mask</span></code>. In an already-primed stage,
-newly added graphs skip integrator updates for one iteration while the
-regular model evaluation computes their initial forces.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>batch</strong> (<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – The current batch with a <code class="docutils literal notranslate"><span class="pre">status</span></code> field.</p></li>
-<li><p><strong>exit_status</strong> (<em>int</em>) – Status code indicating graduation.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>A new batch with graduated graphs replaced by fresh samples,
-or <code class="docutils literal notranslate"><span class="pre">None</span></code> if no active samples remain.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a> | None</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
 <dt class="sig sig-object py" id="nvalchemi.dynamics.FusedStage.register_fused_hook">
 <span class="sig-name descname"><span class="pre">register_fused_hook</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hook</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/base.html#FusedStage.register_fused_hook"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.FusedStage.register_fused_hook" title="Link to this definition">#</a></dt>
 <dd><p>Register a hook on the full fused batch.</p>
@@ -1256,7 +1231,7 @@ that newly graduated (reached <code class="docutils literal notranslate"><span c
 or <code class="docutils literal notranslate"><span class="pre">None</span></code> if no samples graduated.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>tuple[<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a>, <a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a> | None]</p>
+<dd class="field-odd"><p>tuple[<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a>, <a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a> | None]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1335,7 +1310,6 @@ or <code class="docutils literal notranslate"><span class="pre">None</span></cod
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.FusedStage.__provides_keys__"><code class="docutils literal notranslate"><span class="pre">FusedStage.__provides_keys__</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.FusedStage.all_complete"><code class="docutils literal notranslate"><span class="pre">FusedStage.all_complete()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.FusedStage.compile"><code class="docutils literal notranslate"><span class="pre">FusedStage.compile()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.FusedStage.refill_check"><code class="docutils literal notranslate"><span class="pre">FusedStage.refill_check()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.FusedStage.register_fused_hook"><code class="docutils literal notranslate"><span class="pre">FusedStage.register_fused_hook()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.FusedStage.register_hook"><code class="docutils literal notranslate"><span class="pre">FusedStage.register_hook()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.FusedStage.run"><code class="docutils literal notranslate"><span class="pre">FusedStage.run()</span></code></a></li>

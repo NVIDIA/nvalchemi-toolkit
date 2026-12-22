@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.data.Batch &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.data.Batch &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/generated/nvalchemi.data.Batch';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="nvalchemi.data.LevelSchema" href="nvalchemi.data.LevelSchema.html" />
@@ -885,7 +886,7 @@ product levels. <code class="docutils literal notranslate"><span class="pre">bat
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> | </em><em>str</em>)</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em>)</p></li>
 <li><p><strong>storage</strong> (<em>MultiLevelStorage</em><em> | </em><em>None</em>)</p></li>
 <li><p><strong>keys</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>set</em><em>[</em><em>str</em><em>]</em><em>] </em><em>| </em><em>None</em>)</p></li>
 </ul>
@@ -903,7 +904,7 @@ batch around a storage held on another indexed device raises
 <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)">torch.device</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)">torch.device</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -937,7 +938,7 @@ supplying its <em>dtype</em> and <em>payload_shape</em>.</p>
 <li><p><strong>values</strong> (<em>list</em><em>[</em><em>Tensor</em><em>]</em>) – One value per graph.</p></li>
 <li><p><strong>level</strong> (<em>str</em>) – Built-in alias or registered custom level name.</p></li>
 <li><p><strong>overwrite</strong> (<em>bool</em>) – If <code class="docutils literal notranslate"><span class="pre">True</span></code>, overwrite existing keys.</p></li>
-<li><p><strong>dtype</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.15)"><em>torch.dtype</em></a><em>, </em><em>optional</em>) – Expected field dtype. Required when <em>values</em> is empty; otherwise,
+<li><p><strong>dtype</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.16)"><em>torch.dtype</em></a><em>, </em><em>optional</em>) – Expected field dtype. Required when <em>values</em> is empty; otherwise,
 when supplied, it must match every value.</p></li>
 <li><p><strong>payload_shape</strong> (<em>tuple</em><em>[</em><em>int</em><em>, </em><em>...</em><em>]</em><em>, </em><em>optional</em>) – Shape after the dimensions owned by the level: the graph axis for
 uniform levels, one cardinality axis for segmented levels, or two
@@ -1009,8 +1010,11 @@ remains available as <code class="docutils literal notranslate"><span class="pre
 
 <dl class="py method">
 <dt class="sig sig-object py" id="nvalchemi.data.Batch.append">
-<span class="sig-name descname"><span class="pre">append</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">missing_fields</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'drop'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field_defaults</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/nvalchemi/data/batch.html#Batch.append"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.data.Batch.append" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">append</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">missing_fields</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'drop'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field_defaults</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">assume_compact</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/nvalchemi/data/batch.html#Batch.append"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.data.Batch.append" title="Link to this definition">#</a></dt>
 <dd><p>Append another batch (in-place via concatenation).</p>
+<p>Only occupied graph, atom, edge, and custom-level rows are appended.
+By default, unused buffer capacity in either input is discarded;
+<em>other</em> is left unchanged. Use <a class="reference internal" href="#nvalchemi.data.Batch.put" title="nvalchemi.data.Batch.put"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put()</span></code></a> to retain buffer capacity.</p>
 <p>If <em>other</em> is missing a group that this batch has (e.g. system-level
 data), this batch’s tensors in that group are extended with zeros so
 that the first dimension (num graphs) stays aligned.</p>
@@ -1018,12 +1022,18 @@ that the first dimension (num graphs) stays aligned.</p>
 rows for appended graphs that lack a field are filled with zeros or
 supplied system-field defaults. Fields only <em>other</em> carries are dropped
 as with <code class="docutils literal notranslate"><span class="pre">&quot;drop&quot;</span></code>. Zero-filled values are storage placeholders, not
-valid model outputs. Custom levels retain their strict schema
-compatibility requirements.</p>
+valid model outputs. Filled <code class="docutils literal notranslate"><span class="pre">neighbor_list</span></code> rows are not valid
+edges, so rebuild the neighbor list before use. Custom levels retain
+their strict schema compatibility requirements.</p>
 <p>Grouped batches may only be appended to other grouped batches. The
 appended batch’s local <code class="docutils literal notranslate"><span class="pre">group_idx</span></code> values are rebased after the
 receiver’s existing groups. Appending a grouped and an ungrouped batch
-is rejected before either batch is modified.</p>
+is rejected before either batch is modified. The derived group layout
+is rebuilt lazily. Inputs must have dense, zero-based group IDs and
+keep the graphs of each group contiguous. Labels are assumed valid and
+are not checked here, avoiding repeated validation in dynamics
+operations such as assembly and refills. Use <a class="reference internal" href="#nvalchemi.data.Batch.set_group_layout" title="nvalchemi.data.Batch.set_group_layout"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_group_layout()</span></code></a>
+when assigning or changing grouping metadata before appending.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1036,6 +1046,10 @@ use <code class="docutils literal notranslate"><span class="pre">batch.append(ba
 returning a tensor with one row per graph. Requires <code class="docutils literal notranslate"><span class="pre">&quot;fill&quot;</span></code>.
 They fill this batch’s fields that <em>other</em> lacks; other missing
 fields use zeros. Fields this batch lacks are never added.</p></li>
+<li><p><strong>assume_compact</strong> (<em>bool</em><em>, </em><em>optional</em>) – Skip discarding unused buffer capacity in both inputs for speed.
+Default is <code class="docutils literal notranslate"><span class="pre">False</span></code>. Pass <code class="docutils literal notranslate"><span class="pre">True</span></code> only when both inputs are
+already compact; padded inputs will give wrong results, with
+padding rows treated as atoms or edges.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1066,13 +1080,13 @@ fields use zeros. Fields this batch lacks are never added.</p></li>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="nvalchemi.data.Batch.batch_idx">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">batch_idx</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.data.Batch.batch_idx" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">batch_idx</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.data.Batch.batch_idx" title="Link to this definition">#</a></dt>
 <dd><p>Per-node graph assignment tensor (lazily computed).</p>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="nvalchemi.data.Batch.batch_ptr">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">batch_ptr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.data.Batch.batch_ptr" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">batch_ptr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.data.Batch.batch_ptr" title="Link to this definition">#</a></dt>
 <dd><p>Cumulative node count per graph (lazily computed).</p>
 </dd></dl>
 
@@ -1097,6 +1111,60 @@ Default <code class="docutils literal notranslate"><span class="pre">()</span></
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="nvalchemi.data.Batch.concatenate">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">concatenate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">batches</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">missing_fields</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'drop'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field_defaults</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">assume_compact</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/nvalchemi/data/batch.html#Batch.concatenate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.data.Batch.concatenate" title="Link to this definition">#</a></dt>
+<dd><p>Combine batches into an independently owned batch.</p>
+<p>Payload fields are concatenated once.
+Unused buffer capacity is discarded by default.
+Inputs are left unchanged, including when concatenation fails.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>batches</strong> (<em>sequence</em><em> of </em><a class="reference internal" href="#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – Nonempty sequence, all grouped or all ungrouped. Custom schemas
+must satisfy <a class="reference internal" href="#nvalchemi.data.Batch.append" title="nvalchemi.data.Batch.append"><code class="xref py py-meth docutils literal notranslate"><span class="pre">append()</span></code></a> compatibility requirements. Retained
+fields must have matching dtypes and storage levels.</p></li>
+<li><p><strong>missing_fields</strong> (<em>{&quot;drop&quot;</em><em>, </em><em>&quot;fill&quot;}</em><em>, </em><em>optional</em>) – Default <code class="docutils literal notranslate"><span class="pre">&quot;drop&quot;</span></code> keeps only fields present in every batch.
+<code class="docutils literal notranslate"><span class="pre">&quot;fill&quot;</span></code> keeps fields present in any batch and fills missing rows
+with <code class="docutils literal notranslate"><span class="pre">field_defaults</span></code> or zeros. Filled values, including
+<code class="docutils literal notranslate"><span class="pre">neighbor_list</span></code> rows, are placeholders to recompute before use.</p></li>
+<li><p><strong>field_defaults</strong> (<em>mapping</em><em>, </em><em>optional</em>) – System-field factories accepting <code class="docutils literal notranslate"><span class="pre">(num_graphs,</span> <span class="pre">device)</span></code> and
+returning a tensor with matching dtype and trailing shape, with
+one row per graph.
+Requires <code class="docutils literal notranslate"><span class="pre">&quot;fill&quot;</span></code>. Only missing values of fields present in at
+least one input are filled; defaults do not introduce new fields.</p></li>
+<li><p><strong>assume_compact</strong> (<em>bool</em><em>, </em><em>optional</em>) – Skip discarding unused buffer capacity for speed. Default is
+<code class="docutils literal notranslate"><span class="pre">False</span></code>. Pass <code class="docutils literal notranslate"><span class="pre">True</span></code> only when every input is already compact;
+padded inputs will give wrong results, with padding rows treated
+as atoms or edges.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em><em>, </em><em>optional</em>) – Device for the combined batch. Inputs on other devices are copied
+there. If <code class="docutils literal notranslate"><span class="pre">None</span></code> (default), every input must already be on the
+same device, so the result does not depend on input order.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Combined data on the target device, retaining the first batch’s
+data class. Neighbor indices are offset and group labels are
+rebased.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>ValueError</strong> – If no batches are supplied, <code class="docutils literal notranslate"><span class="pre">device</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> and inputs are
+    on different devices, grouping differs, level cardinalities
+    disagree with graph counts, or field levels, dtypes, schemas, or
+    trailing shapes are incompatible. Also if defaults are supplied
+    without <code class="docutils literal notranslate"><span class="pre">&quot;fill&quot;</span></code>, target non-system fields, or return a tensor
+    with the wrong shape or dtype.</p></li>
+<li><p><strong>TypeError</strong> – If an input is not a Batch or a default does not return a tensor.</p></li>
+<li><p><strong>OverflowError</strong> – If a combined segmented pointer exceeds the signed int32 range.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
@@ -1153,7 +1221,9 @@ must use a buffer-kernel-supported dtype: <code class="docutils literal notransl
 <code class="docutils literal notranslate"><span class="pre">float64</span></code>, <code class="docutils literal notranslate"><span class="pre">int32</span></code>, or <code class="docutils literal notranslate"><span class="pre">int64</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>copied_mask</strong> (<em>Tensor</em><em>, </em><em>optional</em>) – (num_graphs,) bool; if None, uses stored value from last <a class="reference internal" href="#nvalchemi.data.Batch.put" title="nvalchemi.data.Batch.put"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put()</span></code></a>.</p>
+<dd class="field-odd"><p><strong>copied_mask</strong> (<em>Tensor</em><em>, </em><em>optional</em>) – (num_graphs,) bool; if None, uses stored value from last <a class="reference internal" href="#nvalchemi.data.Batch.put" title="nvalchemi.data.Batch.put"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put()</span></code></a>.
+For grouped batches, must select complete groups, as guaranteed
+by the mask produced by <a class="reference internal" href="#nvalchemi.data.Batch.put" title="nvalchemi.data.Batch.put"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put()</span></code></a>.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>For method chaining.</p>
@@ -1201,7 +1271,7 @@ no storage is a no-op.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="nvalchemi.data.Batch.edge_ptr">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">edge_ptr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.data.Batch.edge_ptr" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">edge_ptr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.data.Batch.edge_ptr" title="Link to this definition">#</a></dt>
 <dd><p>Per-atom CSR pointer into the edge list (N+1,), int32.</p>
 <p>Returns a tensor where <code class="docutils literal notranslate"><span class="pre">edge_ptr[i]</span> <span class="pre">:</span> <span class="pre">edge_ptr[i+1]</span></code> is the slice of
 edge rows in <code class="docutils literal notranslate"><span class="pre">neighbor_list</span></code> that belong to atom <code class="docutils literal notranslate"><span class="pre">i</span></code> (i.e. where atom
@@ -1228,7 +1298,7 @@ into the buffer; each put appends after the graphs already stored.</p>
 <li><p><strong>template</strong> (<a class="reference internal" href="nvalchemi.data.AtomicData.html#nvalchemi.data.AtomicData" title="nvalchemi.data.AtomicData"><em>AtomicData</em></a><em> or </em><a class="reference internal" href="#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>, </em><em>optional</em>) – Template for attribute keys and per-key shapes/dtypes. If <code class="docutils literal notranslate"><span class="pre">None</span></code>,
 a minimal <a class="reference internal" href="nvalchemi.data.AtomicData.html#nvalchemi.data.AtomicData" title="nvalchemi.data.AtomicData"><code class="xref py py-class docutils literal notranslate"><span class="pre">AtomicData</span></code></a> with <code class="docutils literal notranslate"><span class="pre">positions</span></code>, <code class="docutils literal notranslate"><span class="pre">atomic_numbers</span></code>,
 and <code class="docutils literal notranslate"><span class="pre">energy</span></code> is used.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> or </em><em>str</em><em>, </em><em>optional</em>) – Device for allocated tensors.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> or </em><em>str</em><em>, </em><em>optional</em>) – Device for allocated tensors.</p></li>
 <li><p><strong>attr_map</strong> (<a class="reference internal" href="nvalchemi.data.LevelSchema.html#nvalchemi.data.LevelSchema" title="nvalchemi.data.LevelSchema"><em>LevelSchema</em></a><em>, </em><em>optional</em>) – Attribute registry; used when template is provided.</p></li>
 <li><p><strong>level_capacities</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>int</em><em>]</em><em>, </em><em>optional</em>) – Explicit capacities for payload-bearing custom segmented and
 product levels. Custom uniform levels use <code class="docutils literal notranslate"><span class="pre">num_systems</span></code>;
@@ -1260,7 +1330,7 @@ fieldless segmented levels need no entry.</p></li>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>batch</strong> (<a class="reference internal" href="#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – Template batch for attribute keys and dtypes.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> | </em><em>str</em><em>, </em><em>optional</em>) – Device for the new batch.  Defaults to <code class="docutils literal notranslate"><span class="pre">batch.device</span></code>.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em><em>, </em><em>optional</em>) – Device for the new batch.  Defaults to <code class="docutils literal notranslate"><span class="pre">batch.device</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1307,7 +1377,7 @@ remains available as <code class="docutils literal notranslate"><span class="pre
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>data_list</strong> (<em>list</em><em>[</em><a class="reference internal" href="nvalchemi.data.AtomicData.html#nvalchemi.data.AtomicData" title="nvalchemi.data.AtomicData"><em>AtomicData</em></a><em>]</em>) – Individual graphs to batch.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> | </em><em>str</em><em>, </em><em>optional</em>) – Target device.  Inferred from <em>data_list</em> if <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em><em>, </em><em>optional</em>) – Target device.  Inferred from <em>data_list</em> if <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 <li><p><strong>skip_validation</strong> (<em>bool</em>) – If <code class="docutils literal notranslate"><span class="pre">True</span></code>, skip shape validation for speed.</p></li>
 <li><p><strong>attr_map</strong> (<a class="reference internal" href="nvalchemi.data.LevelSchema.html#nvalchemi.data.LevelSchema" title="nvalchemi.data.LevelSchema"><em>LevelSchema</em></a><em>, </em><em>optional</em>) – Attribute registry. If omitted, reuse schema metadata carried by
 an input object or fall back to <code class="docutils literal notranslate"><span class="pre">LevelSchema()</span></code>.</p></li>
@@ -1339,7 +1409,7 @@ validated Zarr store).</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>data_list</strong> (<em>list</em><em>[</em><em>dict</em><em>[</em><em>str</em><em>, </em><em>Tensor</em><em>]</em><em>]</em>) – Per-sample tensor dictionaries.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> | </em><em>str</em><em>, </em><em>optional</em>) – Target device.  Inferred from first dict if <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em><em>, </em><em>optional</em>) – Target device.  Inferred from first dict if <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 <li><p><strong>attr_map</strong> (<a class="reference internal" href="nvalchemi.data.LevelSchema.html#nvalchemi.data.LevelSchema" title="nvalchemi.data.LevelSchema"><em>LevelSchema</em></a><em>, </em><em>optional</em>) – Attribute registry. Defaults to <code class="docutils literal notranslate"><span class="pre">LevelSchema()</span></code>.</p></li>
 <li><p><strong>exclude_keys</strong> (<em>list</em><em>[</em><em>str</em><em>]</em><em>, </em><em>optional</em>) – Keys to exclude from batching.</p></li>
 <li><p><strong>field_levels</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>str</em><em>]</em><em>, </em><em>optional</em>) – Explicit per-field level map. Values may be built-in aliases such
@@ -1400,7 +1470,11 @@ available as <code class="docutils literal notranslate"><span class="pre">batch[
 <span class="sig-name descname"><span class="pre">index_select</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">idx</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">drop</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/nvalchemi/data/batch.html#Batch.index_select"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.data.Batch.index_select" title="Link to this definition">#</a></dt>
 <dd><p>Select a subset of graphs by index.</p>
 <p>Operates directly on concatenated tensors via segment selection –
-no per-graph <a class="reference internal" href="nvalchemi.data.AtomicData.html#nvalchemi.data.AtomicData" title="nvalchemi.data.AtomicData"><code class="xref py py-class docutils literal notranslate"><span class="pre">AtomicData</span></code></a> reconstruction.</p>
+no per-graph <a class="reference internal" href="nvalchemi.data.AtomicData.html#nvalchemi.data.AtomicData" title="nvalchemi.data.AtomicData"><code class="xref py py-class docutils literal notranslate"><span class="pre">AtomicData</span></code></a> reconstruction. Grouped batches require
+complete groups without repeated graphs. Groups may be reordered but
+must remain contiguous. Their labels are normalized in the result.
+Repeated graphs are not allowed in grouped selections because they
+make <code class="docutils literal notranslate"><span class="pre">group_idx</span></code> ambiguous.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1414,6 +1488,12 @@ cardinality. Default <code class="docutils literal notranslate"><span class="pre
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="#nvalchemi.data.Batch" title="nvalchemi.data.Batch">Batch</a></p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ValueError</strong> – If a grouped selection splits, repeats, or interleaves groups.</p></li>
+<li><p><strong>IndexError</strong> – If a grouped graph index is out of range, or the selection is empty.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
@@ -1429,7 +1509,7 @@ data arrives and reconstructs a <a class="reference internal" href="#nvalchemi.d
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>src</strong> (<em>int</em>) – Source rank.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> | </em><em>str</em>) – Device to receive tensors onto.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em>) – Device to receive tensors onto.</p></li>
 <li><p><strong>template</strong> (<a class="reference internal" href="#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>, </em><em>optional</em>) – Template batch providing attribute keys, dtypes, group structure,
 and custom level definitions. Required when receiving custom
 levels and for the first structured receive. Its materialized
@@ -1504,7 +1584,7 @@ product can be resolved from its two segmented parent pointers.</p>
 <code class="docutils literal notranslate"><span class="pre">torch.int32</span></code> dtype.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
@@ -1554,7 +1634,7 @@ groups, plus metadata fields (<code class="docutils literal notranslate"><span c
 
 <dl class="py property">
 <dt class="sig sig-object py" id="nvalchemi.data.Batch.num_edges_per_graph">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">num_edges_per_graph</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.data.Batch.num_edges_per_graph" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">num_edges_per_graph</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.data.Batch.num_edges_per_graph" title="Link to this definition">#</a></dt>
 <dd><p>Per-graph edge counts as a tensor.</p>
 </dd></dl>
 
@@ -1578,7 +1658,7 @@ groups, plus metadata fields (<code class="docutils literal notranslate"><span c
 
 <dl class="py property">
 <dt class="sig sig-object py" id="nvalchemi.data.Batch.num_nodes_per_graph">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">num_nodes_per_graph</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.data.Batch.num_nodes_per_graph" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">num_nodes_per_graph</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><span class="pre">Tensor</span></a></span><a class="headerlink" href="#nvalchemi.data.Batch.num_nodes_per_graph" title="Link to this definition">#</a></dt>
 <dd><p>Per-graph node counts as a tensor.</p>
 </dd></dl>
 
@@ -1638,14 +1718,18 @@ that fit in all levels. Built-in and custom uniform payloads may use
 custom segmented and product payloads must use <code class="docutils literal notranslate"><span class="pre">torch.float32</span></code>. If
 <em>copied_mask</em> is provided, it is updated with the combined copy mask for
 <a class="reference internal" href="#nvalchemi.data.Batch.defrag" title="nvalchemi.data.Batch.defrag"><code class="xref py py-meth docutils literal notranslate"><span class="pre">defrag()</span></code></a>.</p>
+<p>Grouped inputs must select complete groups. Copying stops at the first
+group that does not fit, and copied group labels are rebased locally.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>src_batch</strong> (<a class="reference internal" href="#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – Source batch. Custom schemas and materialized custom groups must
 match the destination buffer.</p></li>
-<li><p><strong>mask</strong> (<em>Tensor</em>) – (num_graphs,) bool, True = consider copying this graph.</p></li>
+<li><p><strong>mask</strong> (<em>Tensor</em>) – (num_graphs,) bool, True = consider copying this graph. For grouped
+batches, select either all or none of the graphs in each group.</p></li>
 <li><p><strong>copied_mask</strong> (<em>Tensor</em><em>, </em><em>optional</em>) – (num_graphs,) bool; if provided, modified in place with the actual
-copy mask (fit in all levels). If None, stored on <em>src_batch</em>.</p></li>
+copy mask (fit in all levels). If None, a result tensor is created
+and stored as <code class="docutils literal notranslate"><span class="pre">src_batch._copied_mask</span></code>.</p></li>
 <li><p><strong>dest_mask</strong> (<em>Tensor</em><em>, </em><em>optional</em>) – <p>Deprecated and ignored; occupancy is derived from <a class="reference internal" href="#nvalchemi.data.Batch.num_graphs" title="nvalchemi.data.Batch.num_graphs"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_graphs</span></code></a>.</p>
 <div class="deprecated">
 <p><span class="versionmodified deprecated">Deprecated since version 0.3.0: </span>Omit <code class="docutils literal notranslate"><span class="pre">dest_mask</span></code>; it will be removed in the release after
@@ -1655,10 +1739,10 @@ copy mask (fit in all levels). If None, stored on <em>src_batch</em>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – If either batch has <code class="docutils literal notranslate"><span class="pre">group_idx</span></code> metadata (because graph-level
-    insertion cannot preserve whole groups), or if <em>src_batch</em> is on
+<dd class="field-even"><p><strong>ValueError</strong> – If grouping metadata is incompatible, if <em>src_batch</em> is on
     another device than this batch, or if a mask’s
-    length does not match <code class="docutils literal notranslate"><span class="pre">src_batch.num_graphs</span></code>.</p>
+    length does not match <code class="docutils literal notranslate"><span class="pre">src_batch.num_graphs</span></code>, or if <em>mask</em>
+    selects only part of a group.</p>
 </dd>
 <dt class="field-odd">Warns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>DeprecationWarning</strong> – If <em>dest_mask</em> is passed. The argument is ignored.</p>
@@ -1671,6 +1755,8 @@ copy mask (fit in all levels). If None, stored on <em>src_batch</em>.</p></li>
 <p>Graphs are appended after the first <a class="reference internal" href="#nvalchemi.data.Batch.num_graphs" title="nvalchemi.data.Batch.num_graphs"><code class="xref py py-attr docutils literal notranslate"><span class="pre">num_graphs</span></code></a> slots at every
 level, so per-graph and per-atom data stay aligned. Each copied graph’s
 <code class="docutils literal notranslate"><span class="pre">neighbor_list</span></code> is re-offset to where its atoms land in this batch.</p>
+<p>Grouped transfers use host scalar reads and data-dependent source
+compaction and are intended to run outside <code class="docutils literal notranslate"><span class="pre">torch.compile</span></code> regions.</p>
 <p>The copy runs as a Warp kernel over both batches’ raw pointers, so a
 source on another device is rejected rather than moved: moving it would
 hide a per-step host-device transfer inside what callers use as an
@@ -1686,7 +1772,7 @@ in-place buffer write.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>src</strong> (<em>int</em>) – Source rank.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> | </em><em>str</em>) – Device to receive tensors onto.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em>) – Device to receive tensors onto.</p></li>
 <li><p><strong>template</strong> (<a class="reference internal" href="#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a><em>, </em><em>optional</em>) – Template batch providing attribute keys, dtypes, group structure,
 and custom level definitions. Required when receiving custom
 levels and must match the sender’s materialized layout. This
@@ -1731,7 +1817,7 @@ template; the wire format performs no custom layout negotiation.</p>
 local group indices. Graphs belonging to one group must be contiguous.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>group_idx</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Integer group label for every graph, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p>
+<dd class="field-odd"><p><strong>group_idx</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Integer group label for every graph, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p>None</p>
@@ -1792,9 +1878,9 @@ its device the batch’s device.</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a><em> | </em><em>str</em>) – Target device. A bare <code class="docutils literal notranslate"><span class="pre">&quot;cuda&quot;</span></code> is recorded as the CUDA device
+<li><p><strong>device</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a><em> | </em><em>str</em>) – Target device. A bare <code class="docutils literal notranslate"><span class="pre">&quot;cuda&quot;</span></code> is recorded as the CUDA device
 current at the time of the move, which is where the tensors land.</p></li>
-<li><p><strong>dtype</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.15)"><em>torch.dtype</em></a><em>, </em><em>optional</em>) – Ignored (present for API compatibility).</p></li>
+<li><p><strong>dtype</strong> (<a class="reference external" href="https://pytorch.org/docs/stable/tensor_attributes.html#torch.dtype" title="(in PyTorch v2.16)"><em>torch.dtype</em></a><em>, </em><em>optional</em>) – Ignored (present for API compatibility).</p></li>
 <li><p><strong>non_blocking</strong> (<em>bool</em>) – Whether tensor copies may be asynchronous when supported.</p></li>
 </ul>
 </dd>
@@ -1834,7 +1920,8 @@ shapes across all storage groups.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>copied_mask</strong> (<em>Tensor</em><em>, </em><em>optional</em>) – <code class="docutils literal notranslate"><span class="pre">(num_graphs,)</span></code> boolean tensor where <code class="docutils literal notranslate"><span class="pre">True</span></code> marks graphs
 to remove.  If <em>None</em>, uses the <code class="docutils literal notranslate"><span class="pre">_copied_mask</span></code> stored by
-the most recent <a class="reference internal" href="#nvalchemi.data.Batch.put" title="nvalchemi.data.Batch.put"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put()</span></code></a>.</p>
+the most recent <a class="reference internal" href="#nvalchemi.data.Batch.put" title="nvalchemi.data.Batch.put"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put()</span></code></a>. For grouped batches, select complete
+groups. Partial-group masks raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>A new <a class="reference internal" href="#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><code class="xref py py-class docutils literal notranslate"><span class="pre">Batch</span></code></a> containing only the kept graphs with
@@ -1846,7 +1933,7 @@ was removed.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>ValueError</strong> – If no <em>copied_mask</em> is provided and no prior <a class="reference internal" href="#nvalchemi.data.Batch.put" title="nvalchemi.data.Batch.put"><code class="xref py py-meth docutils literal notranslate"><span class="pre">put()</span></code></a>
-    has stored one.</p>
+    has stored one, or if <em>copied_mask</em> selects only part of a group.</p>
 </dd>
 </dl>
 <div class="admonition seealso">
@@ -1989,6 +2076,7 @@ and <code class="xref py py-class docutils literal notranslate"><span class="pre
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.data.Batch.batch_ptr"><code class="docutils literal notranslate"><span class="pre">Batch.batch_ptr</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.data.Batch.batch_size"><code class="docutils literal notranslate"><span class="pre">Batch.batch_size</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.data.Batch.clone"><code class="docutils literal notranslate"><span class="pre">Batch.clone()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.data.Batch.concatenate"><code class="docutils literal notranslate"><span class="pre">Batch.concatenate()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.data.Batch.contiguous"><code class="docutils literal notranslate"><span class="pre">Batch.contiguous()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.data.Batch.cpu"><code class="docutils literal notranslate"><span class="pre">Batch.cpu()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.data.Batch.cuda"><code class="docutils literal notranslate"><span class="pre">Batch.cuda()</span></code></a></li>

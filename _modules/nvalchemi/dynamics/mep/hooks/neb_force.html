@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.dynamics.mep.hooks.neb_force &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.mep.hooks.neb_force &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/dynamics/mep/hooks/neb_force';</script>
-    <script defer="defer" src="../../../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -505,6 +506,23 @@ document.write(`
     <span class="n">link_lengths</span><span class="p">:</span> <span class="n">Tensor</span>
     <span class="n">vector_scratch</span><span class="p">:</span> <span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">spring_constants_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">link_sources</span><span class="p">:</span> <span class="n">Tensor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tensor</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return spring constants for links identified by source-image indices.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        link_sources : Tensor</span>
+<span class="sd">            Packed indices of non-terminal source images.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Tensor</span>
+<span class="sd">            Spring constants in the same order as ``link_sources``.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Packed links omit one terminal image for each preceding path.</span>
+        <span class="n">link_indices</span> <span class="o">=</span> <span class="n">link_sources</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">image_path_idx</span><span class="p">[</span><span class="n">link_sources</span><span class="p">]</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">spring_constants</span><span class="p">[</span><span class="n">link_indices</span><span class="p">]</span>
+
 
 <div class="viewcode-block" id="NEBForceHook">
 <a class="viewcode-back" href="../../../../../modules/dynamics/_generated/nvalchemi.dynamics.mep.hooks.NEBForceHook.html#nvalchemi.dynamics.mep.hooks.NEBForceHook">[docs]</a>
@@ -538,6 +556,8 @@ document.write(`
 <span class="sd">        keyed path. Keys are zero-based path indices; omitted paths have no</span>
 <span class="sd">        additional fixed atoms. All three Cartesian components of every selected</span>
 <span class="sd">        atom are fixed. Atoms in fixed endpoint images are added automatically.</span>
+<span class="sd">        For static runs only. Supply ``neb_fixed_node_mask`` on the batch with</span>
+<span class="sd">        a sampler or pipeline.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -550,6 +570,11 @@ document.write(`
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
+<span class="sd">    To fix atoms directly instead of through ``fixed_atom_indices``, supply</span>
+<span class="sd">    ``batch.neb_fixed_node_mask``, a Boolean node field of shape ``(num_nodes,)``</span>
+<span class="sd">    on the batch device. The hook uses this mask in place and adds fixed endpoints.</span>
+<span class="sd">    If absent, it creates the mask.</span>
+
 <span class="sd">    Component-level constraints, such as fixing only one Cartesian axis, are</span>
 <span class="sd">    not supported.</span>
 
@@ -713,45 +738,87 @@ document.write(`
 
     <span class="nd">@torch</span><span class="o">.</span><span class="n">compiler</span><span class="o">.</span><span class="n">disable</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_prepare_batch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">DynamicsContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Validate and initialize private state for a new batch structure.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Prepare NEB state for initial admission and subsequent batch changes.</span>
 
-<span class="sd">        This helper is reached only through the ``ON_ADMISSION`` branch of</span>
-<span class="sd">        :meth:`__call__` and is typically called once for a batch.</span>
+<span class="sd">        Called through the ``ON_ADMISSION`` branch of :meth:`__call__`, including</span>
+<span class="sd">        after refill. Use ``ctx.previous_graph_indices`` to identify arrivals and</span>
+<span class="sd">        initialize their runtime fields while preserving retained images&#39; force</span>
+<span class="sd">        modes, fixed-atom masks, physical forces, and link lengths. Admission-time</span>
+<span class="sd">        spring constants are also preserved for retained links.</span>
+
+<span class="sd">        Existing batch fields are reused. Private geometry and workspace buffers</span>
+<span class="sd">        are rebuilt for the current batch layout.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        ctx : DynamicsContext</span>
-<span class="sd">            Context containing the newly admitted grouped path batch.</span>
+<span class="sd">            Context containing the grouped path batch, which may include both</span>
+<span class="sd">            retained and arriving images after refill.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
 <span class="sd">            If the batch has no valid group layout, or if the paths, fixed atom</span>
-<span class="sd">            indices, cells, or PBC flags are incompatible with NEB evaluation.</span>
+<span class="sd">            indices/mask, cells, or PBC flags are incompatible with NEB evaluation.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">batch</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">batch</span>
         <span class="n">validate_paths</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
         <span class="n">layout</span> <span class="o">=</span> <span class="n">batch</span><span class="o">.</span><span class="n">group_layout</span>
         <span class="n">dtype</span> <span class="o">=</span> <span class="n">batch</span><span class="o">.</span><span class="n">positions</span><span class="o">.</span><span class="n">dtype</span>
         <span class="n">device</span> <span class="o">=</span> <span class="n">batch</span><span class="o">.</span><span class="n">device</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fixed_atom_indices</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">ctx</span><span class="o">.</span><span class="n">workflow</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="p">(</span>
+                <span class="nb">getattr</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">workflow</span><span class="p">,</span> <span class="s2">&quot;sampler&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">workflow</span><span class="p">,</span> <span class="s2">&quot;has_neighbor&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;Streaming NEB requires batch.neb_fixed_node_mask &quot;</span>
+                <span class="s2">&quot;instead of fixed_atom_indices&quot;</span>
+            <span class="p">)</span>
+        <span class="n">mapping</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">previous_graph_indices</span>
+        <span class="n">arriving</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">mapping</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="n">mapping</span> <span class="o">&lt;</span> <span class="mi">0</span>
+        <span class="p">)</span>
+        <span class="n">arriving_nodes</span> <span class="o">=</span> <span class="n">arriving</span><span class="p">[</span><span class="n">batch</span><span class="o">.</span><span class="n">batch_idx</span><span class="p">]</span>
 
         <span class="c1"># Each path&#39;s first and last images use endpoint force handling.</span>
         <span class="n">last_rank</span><span class="p">:</span> <span class="n">Tensor</span> <span class="o">=</span> <span class="n">layout</span><span class="o">.</span><span class="n">num_graphs_per_group</span><span class="p">[</span><span class="n">layout</span><span class="o">.</span><span class="n">group_idx</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span>
         <span class="n">is_terminal</span> <span class="o">=</span> <span class="n">layout</span><span class="o">.</span><span class="n">graph_rank</span> <span class="o">==</span> <span class="n">last_rank</span>
         <span class="n">is_endpoint</span> <span class="o">=</span> <span class="p">(</span><span class="n">layout</span><span class="o">.</span><span class="n">graph_rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="n">is_terminal</span>
-        <span class="n">force_mode</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span>
-            <span class="n">layout</span><span class="o">.</span><span class="n">group_idx</span><span class="p">,</span>
-            <span class="n">REGULAR_NEB</span><span class="p">,</span>
-            <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span>
+        <span class="c1"># BaseDynamics.refill_check zero-fills missing fields before append.</span>
+        <span class="c1"># Supplied arrival modes may therefore be stale, so reset arrivals while</span>
+        <span class="c1"># preserving retained modes.</span>
+        <span class="n">force_mode</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">batch</span><span class="o">.</span><span class="n">force_mode</span>
+            <span class="k">if</span> <span class="s2">&quot;force_mode&quot;</span> <span class="ow">in</span> <span class="n">batch</span>
+            <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">layout</span><span class="o">.</span><span class="n">group_idx</span><span class="p">,</span> <span class="n">REGULAR_NEB</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
         <span class="p">)</span>
-        <span class="n">force_mode</span><span class="p">[</span><span class="n">is_endpoint</span><span class="p">]</span> <span class="o">=</span> <span class="n">ENDPOINT</span>
+        <span class="n">force_mode</span><span class="p">[</span><span class="n">arriving</span><span class="p">]</span> <span class="o">=</span> <span class="n">REGULAR_NEB</span>
+        <span class="k">if</span> <span class="s2">&quot;force_mode&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
+            <span class="n">force_mode</span><span class="p">[</span><span class="n">is_endpoint</span><span class="p">]</span> <span class="o">=</span> <span class="n">ENDPOINT</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">force_mode</span><span class="p">[</span><span class="n">is_endpoint</span> <span class="o">&amp;</span> <span class="n">arriving</span><span class="p">]</span> <span class="o">=</span> <span class="n">ENDPOINT</span>
 
         <span class="c1"># Identify fixed atoms including those in fixed endpoints.</span>
-        <span class="n">fixed_atoms</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
-            <span class="n">batch</span><span class="o">.</span><span class="n">num_nodes</span><span class="p">,</span>
-            <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">,</span>
-            <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;neb_fixed_node_mask&quot;</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
+            <span class="n">fixed_atoms</span> <span class="o">=</span> <span class="n">batch</span><span class="o">.</span><span class="n">neb_fixed_node_mask</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">fixed_atoms</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">num_nodes</span><span class="p">,)</span>
+                <span class="ow">or</span> <span class="n">fixed_atoms</span><span class="o">.</span><span class="n">dtype</span> <span class="o">!=</span> <span class="n">torch</span><span class="o">.</span><span class="n">bool</span>
+                <span class="ow">or</span> <span class="n">fixed_atoms</span><span class="o">.</span><span class="n">device</span> <span class="o">!=</span> <span class="n">device</span>
+                <span class="ow">or</span> <span class="s2">&quot;neb_fixed_node_mask&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">batch</span><span class="o">.</span><span class="n">level_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;atoms&quot;</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span>
+            <span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">&quot;neb_fixed_node_mask must be a boolean node mask &quot;</span>
+                    <span class="s2">&quot;on the batch device&quot;</span>
+                <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">fixed_atoms</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">num_nodes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_atom_indices</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">num_nodes_per_image</span> <span class="o">=</span> <span class="n">batch</span><span class="o">.</span><span class="n">num_nodes_per_graph</span>
             <span class="k">for</span> <span class="n">path_index</span><span class="p">,</span> <span class="n">atom_indices</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">fixed_atom_indices</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -771,7 +838,9 @@ document.write(`
                             <span class="sa">f</span><span class="s2">&quot;fixed_atom_indices[</span><span class="si">{</span><span class="n">path_index</span><span class="si">}</span><span class="s2">] must contain valid &quot;</span>
                             <span class="sa">f</span><span class="s2">&quot;image-local atom indices; got </span><span class="si">{</span><span class="n">atom_index</span><span class="si">}</span><span class="s2">&quot;</span>
                         <span class="p">)</span>
-                    <span class="n">fixed_atoms</span><span class="p">[</span><span class="n">image_starts</span> <span class="o">+</span> <span class="n">atom_index</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="n">fixed_atoms</span><span class="p">[</span>
+                        <span class="n">image_starts</span><span class="p">[</span><span class="n">arriving</span><span class="p">[</span><span class="n">path_start</span><span class="p">:</span><span class="n">path_end</span><span class="p">]]</span> <span class="o">+</span> <span class="n">atom_index</span>
+                    <span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">endpoint_mode</span> <span class="o">==</span> <span class="s2">&quot;fixed&quot;</span><span class="p">:</span>
             <span class="n">fixed_atoms</span><span class="p">[</span><span class="n">is_endpoint</span><span class="p">[</span><span class="n">batch</span><span class="o">.</span><span class="n">batch_idx</span><span class="o">.</span><span class="n">long</span><span class="p">()]]</span> <span class="o">=</span> <span class="kc">True</span>
 
@@ -809,6 +878,20 @@ document.write(`
         <span class="n">image_path_idx</span> <span class="o">=</span> <span class="n">layout</span><span class="o">.</span><span class="n">group_idx</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
         <span class="n">link_source_image_idx</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="o">~</span><span class="n">is_terminal</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
 
+        <span class="c1"># Save retained paths&#39; spring constants so refill does not overwrite them</span>
+        <span class="c1"># with newly resolved values.</span>
+        <span class="n">retained_links</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">retained_springs</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">mapping</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_workspace</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">spring</span><span class="o">.</span><span class="n">refresh</span> <span class="ow">is</span> <span class="n">DynamicsStage</span><span class="o">.</span><span class="n">ON_ADMISSION</span>
+        <span class="p">):</span>
+            <span class="n">old_sources</span> <span class="o">=</span> <span class="n">mapping</span><span class="p">[</span><span class="n">link_source_image_idx</span><span class="p">]</span>
+            <span class="n">retained_links</span> <span class="o">=</span> <span class="n">old_sources</span> <span class="o">&gt;=</span> <span class="mi">0</span>
+            <span class="n">old_sources</span> <span class="o">=</span> <span class="n">old_sources</span><span class="p">[</span><span class="n">retained_links</span><span class="p">]</span>
+            <span class="n">retained_springs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_workspace</span><span class="o">.</span><span class="n">spring_constants_for</span><span class="p">(</span><span class="n">old_sources</span><span class="p">)</span>
+
         <span class="c1"># Include fields shared with other hooks on `Batch`.</span>
         <span class="k">def</span><span class="w"> </span><span class="nf">set_batch_field</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Tensor</span><span class="p">,</span> <span class="n">level</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
@@ -828,17 +911,23 @@ document.write(`
             <span class="n">batch</span><span class="o">.</span><span class="n">add_key</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">level</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="n">key</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">)</span>
 
         <span class="n">set_batch_field</span><span class="p">(</span><span class="s2">&quot;force_mode&quot;</span><span class="p">,</span> <span class="n">force_mode</span><span class="p">,</span> <span class="s2">&quot;system&quot;</span><span class="p">)</span>
-        <span class="n">set_batch_field</span><span class="p">(</span>
-            <span class="s2">&quot;physical_forces&quot;</span><span class="p">,</span>
-            <span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">positions</span><span class="p">),</span>
-            <span class="s2">&quot;node&quot;</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="n">set_batch_field</span><span class="p">(</span><span class="s2">&quot;neb_fixed_node_mask&quot;</span><span class="p">,</span> <span class="n">fixed_atoms</span><span class="p">,</span> <span class="s2">&quot;node&quot;</span><span class="p">)</span>
-        <span class="n">set_batch_field</span><span class="p">(</span>
-            <span class="s2">&quot;forward_link_length&quot;</span><span class="p">,</span>
-            <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">),</span>
-            <span class="s2">&quot;system&quot;</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;physical_forces&quot;</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
+            <span class="n">batch</span><span class="o">.</span><span class="n">physical_forces</span><span class="p">[</span><span class="n">arriving_nodes</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">set_batch_field</span><span class="p">(</span>
+                <span class="s2">&quot;physical_forces&quot;</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">positions</span><span class="p">),</span> <span class="s2">&quot;node&quot;</span>
+            <span class="p">)</span>
+        <span class="c1"># A supplied mask was updated in place above.</span>
+        <span class="k">if</span> <span class="s2">&quot;neb_fixed_node_mask&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
+            <span class="n">set_batch_field</span><span class="p">(</span><span class="s2">&quot;neb_fixed_node_mask&quot;</span><span class="p">,</span> <span class="n">fixed_atoms</span><span class="p">,</span> <span class="s2">&quot;node&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;forward_link_length&quot;</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
+            <span class="n">batch</span><span class="o">.</span><span class="n">forward_link_length</span><span class="p">[</span><span class="n">arriving</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">set_batch_field</span><span class="p">(</span>
+                <span class="s2">&quot;forward_link_length&quot;</span><span class="p">,</span>
+                <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">num_graphs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">),</span>
+                <span class="s2">&quot;system&quot;</span><span class="p">,</span>
+            <span class="p">)</span>
 
         <span class="c1"># Keep kernel-only masks and buffers private on workspace.</span>
         <span class="n">prepared_mic</span> <span class="o">=</span> <span class="n">prepare_batch_mic</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">path_cell</span><span class="p">,</span> <span class="n">path_pbc</span><span class="p">)</span>
@@ -863,6 +952,8 @@ document.write(`
         <span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_spring_constants</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">DynamicsStage</span><span class="o">.</span><span class="n">ON_ADMISSION</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">retained_links</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">spring_constants</span><span class="p">[</span><span class="n">retained_links</span><span class="p">]</span> <span class="o">=</span> <span class="n">retained_springs</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">DynamicsContext</span><span class="p">,</span> <span class="n">stage</span><span class="p">:</span> <span class="n">DynamicsStage</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Prepare NEB state or construct NEB forces.</span>

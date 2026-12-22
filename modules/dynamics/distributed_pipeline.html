@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>DistributedPipeline — Multi-GPU Workflows &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>DistributedPipeline — Multi-GPU Workflows &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -55,7 +55,8 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/distributed_pipeline';</script>
-    <script defer="defer" src="../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Buffers &amp; Data Flow" href="buffers_and_data_flow.html" />
@@ -974,7 +975,8 @@ torchrun<span class="w"> </span>--nproc_per_node<span class="o">=</span><span cl
 <section id="how-it-works">
 <h2>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">#</a></h2>
 <figure class="align-default" id="id1">
-digraph rank_sync {
+<div class="graphviz"><object data="../../_images/graphviz-651820ccc401bc0ddbc3afa83586718531e5e1b9.svg" type="image/svg+xml" class="graphviz">
+<p class="warning">digraph rank_sync {
     rankdir=TB
     compound=true
     node [fontsize=11 shape=box style=&quot;rounded,filled&quot; fillcolor=&quot;#1a1a1a&quot;]
@@ -1016,7 +1018,8 @@ digraph rank_sync {
     allreduce [label=&quot;all_reduce(done)&quot; shape=plaintext fillcolor=none style=&quot;&quot;]
     r0_done -&gt; allreduce [style=dashed color=&quot;#999999&quot;]
     r1_done -&gt; allreduce [style=dashed color=&quot;#999999&quot;]
-}<figcaption>
+}</p></object></div>
+<figcaption>
 <p><span class="caption-text">Per-step synchronization between two adjacent ranks.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
@@ -1153,6 +1156,13 @@ batch from the sampler and replaces graduated samples automatically:</p>
 </div>
 <p>The second rank receives graduated samples via <code class="docutils literal notranslate"><span class="pre">irecv</span></code> and
 accumulates them in its <code class="docutils literal notranslate"><span class="pre">active_batch</span></code>.</p>
+<p>The sampler’s <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code> limits the first stage’s batch. Each
+downstream stage’s own <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code> limits how many received samples it
+admits. Both count graphs, or complete groups with <code class="docutils literal notranslate"><span class="pre">by_group=True</span></code>.
+Transfers limit the selected graph count to the send-buffer capacity, keeping
+complete groups when grouped. Excess groups wait for a later step. A group that
+exceeds the graph capacity raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. Atom and edge capacities must
+accommodate every selected graph, otherwise the transfer also raises.</p>
 </section>
 <section id="data-sinks-for-the-final-stage">
 <h2>Data sinks for the final stage<a class="headerlink" href="#data-sinks-for-the-final-stage" title="Link to this heading">#</a></h2>
@@ -1166,13 +1176,24 @@ accumulates them in its <code class="docutils literal notranslate"><span class="
     <span class="n">dt</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
     <span class="n">sinks</span><span class="o">=</span><span class="p">[</span>
         <span class="n">HostMemory</span><span class="p">(</span><span class="n">capacity</span><span class="o">=</span><span class="mi">10_000</span><span class="p">),</span>          <span class="c1"># primary: CPU memory</span>
-        <span class="n">ZarrData</span><span class="p">(</span><span class="n">store</span><span class="o">=</span><span class="s2">&quot;results.zarr&quot;</span><span class="p">),</span>        <span class="c1"># overflow: disk</span>
+        <span class="n">ZarrData</span><span class="p">(</span><span class="n">store</span><span class="o">=</span><span class="s2">&quot;results.zarr&quot;</span><span class="p">),</span>        <span class="c1"># fallback: disk</span>
     <span class="p">],</span>
 <span class="p">)</span>
 </pre></div>
 </div>
-<p>Sinks are tried in priority order; the first non-full sink receives
-the data.</p>
+<p>Sinks are tried in priority order, and each write goes to the first sink with
+room for all of it. Results are never read back into computation.</p>
+</section>
+<section id="overflow-of-received-samples">
+<h2>Overflow of received samples<a class="headerlink" href="#overflow-of-received-samples" title="Link to this heading">#</a></h2>
+<p>When samples arrive while a stage’s active batch is full, the excess waits in
+<code class="docutils literal notranslate"><span class="pre">overflow_sinks</span></code> and is drained into the batch as room frees up. Each drain
+removes only the oldest samples that fit. By default, each stage uses its
+own <a class="reference internal" href="_generated/nvalchemi.dynamics.HostMemory.html#nvalchemi.dynamics.HostMemory" title="nvalchemi.dynamics.HostMemory"><code class="xref py py-class docutils literal notranslate"><span class="pre">HostMemory</span></code></a>, whose drain cost follows the samples
+admitted rather than the length of the queue. Other sink implementations may
+read and rewrite the remaining queue. A downstream
+stage finishes once its upstream stage is done and both its active batch and
+its overflow sinks are empty.</p>
 </section>
 <section id="combining-fusedstage-and-distributedpipeline">
 <h2>Combining <code class="docutils literal notranslate"><span class="pre">FusedStage</span></code> and <code class="docutils literal notranslate"><span class="pre">DistributedPipeline</span></code><a class="headerlink" href="#combining-fusedstage-and-distributedpipeline" title="Link to this heading">#</a></h2>
@@ -1386,6 +1407,7 @@ rank 0.</p></li>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inflight-batching-on-the-first-stage">Inflight batching on the first stage</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-sinks-for-the-final-stage">Data sinks for the final stage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#overflow-of-received-samples">Overflow of received samples</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#combining-fusedstage-and-distributedpipeline">Combining <code class="docutils literal notranslate"><span class="pre">FusedStage</span></code> and <code class="docutils literal notranslate"><span class="pre">DistributedPipeline</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#summary-of-syntactic-sugars">Summary of syntactic sugars</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#full-end-to-end-example">Full end-to-end example</a></li>

@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.dynamics.integrators.nvt_langevin &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.integrators.nvt_langevin &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/dynamics/integrators/nvt_langevin';</script>
-    <script defer="defer" src="../../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -465,6 +466,15 @@ document.write(`
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;NVTLangevin&quot;</span><span class="p">]</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_wrap_int32</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the signed low 32 bits of ``value``.</span>
+
+<span class="sd">    The kernel adds the counter to ``random_seed`` in int32, so a step count of</span>
+<span class="sd">    ``2**31`` or more has always wrapped; the counter is stored the same way.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">+</span> <span class="mi">2</span><span class="o">**</span><span class="mi">31</span><span class="p">)</span> <span class="o">%</span> <span class="mi">2</span><span class="o">**</span><span class="mi">32</span> <span class="o">-</span> <span class="mi">2</span><span class="o">**</span><span class="mi">31</span>
+
+
 <div class="viewcode-block" id="NVTLangevin">
 <a class="viewcode-back" href="../../../../modules/dynamics/_generated/nvalchemi.dynamics.NVTLangevin.html#nvalchemi.dynamics.NVTLangevin">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NVTLangevin</span><span class="p">(</span><span class="n">BaseDynamics</span><span class="p">):</span>
@@ -525,6 +535,11 @@ document.write(`
             <span class="n">convergence_hook</span><span class="o">=</span><span class="n">convergence_hook</span><span class="p">,</span>
             <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_group</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> does not support by_group=True; &quot;</span>
+                <span class="s2">&quot;integrator state is indexed by graph.&quot;</span>
+            <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_dt_init</span> <span class="o">=</span> <span class="n">fs_to_internal_time</span><span class="p">(</span><span class="n">dt</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_temperature_init</span> <span class="o">=</span> <span class="n">temperature</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_friction_init</span> <span class="o">=</span> <span class="n">per_fs_to_internal_rate</span><span class="p">(</span><span class="n">friction</span><span class="p">)</span>
@@ -532,12 +547,18 @@ document.write(`
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">random_seed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Base seed of the thermostat noise, which every step offsets by ``step_count``.&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Base seed of the thermostat noise, which every step offsets by the device step counter.&quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_random_seed</span>
 
     <span class="nd">@random_seed</span><span class="o">.</span><span class="n">setter</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">random_seed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Move the noise onto another stream from the next step on.&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Move the noise onto another stream from the next step on.</span>
+
+<span class="sd">        A raw CUDA graph captured earlier keeps the base seed it captured as a</span>
+<span class="sd">        constant of its launch (only the device step counter advances on</span>
+<span class="sd">        replay), so assigning ``random_seed`` changes the noise on that path</span>
+<span class="sd">        only after the graph is captured again.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_random_seed</span> <span class="o">=</span> <span class="n">value</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_init_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">batch</span><span class="p">:</span> <span class="n">Batch</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -554,6 +575,66 @@ document.write(`
             <span class="p">},</span>
             <span class="n">dev</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="c1"># The step counter of the noise stream lives on the device: the op reads it</span>
+        <span class="c1"># (``random_seed + step_offset[0]``) and ``pre_update`` advances it, so a captured</span>
+        <span class="c1"># CUDA graph draws fresh noise on every replay (a Python int seed is baked into it).</span>
+        <span class="c1"># It belongs to the integrator, not to the per-system state: it is created once</span>
+        <span class="c1"># and kept when the state is cleared (the last system drained) and rebuilt.</span>
+        <span class="n">pending</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;_pending_step_offset&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pending_step_offset</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">counter</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;_step_offset&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">counter</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">step_count</span> <span class="k">if</span> <span class="n">pending</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">pending</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_step_offset</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span>
+                <span class="p">[</span><span class="n">_wrap_int32</span><span class="p">(</span><span class="n">start</span><span class="p">)],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">dev</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">pending</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># a checkpoint restored while no state existed (see load_state_dict)</span>
+                <span class="n">counter</span><span class="o">.</span><span class="n">fill_</span><span class="p">(</span><span class="n">_wrap_int32</span><span class="p">(</span><span class="n">pending</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">counter</span><span class="o">.</span><span class="n">device</span> <span class="o">!=</span> <span class="n">dev</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_step_offset</span> <span class="o">=</span> <span class="n">counter</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">dev</span><span class="p">)</span>
+
+<div class="viewcode-block" id="NVTLangevin.state_dict">
+<a class="viewcode-back" href="../../../../modules/dynamics/_generated/nvalchemi.dynamics.NVTLangevin.html#nvalchemi.dynamics.NVTLangevin.state_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">state_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the base state plus the device step counter of the noise stream.</span>
+
+<span class="sd">        Graph replays advance ``_step_offset`` on the device without advancing the</span>
+<span class="sd">        Python ``step_count``, so the counter is saved on its own</span>
+<span class="sd">        (``rng_step_offset``); restoring only ``step_count`` would resume the noise</span>
+<span class="sd">        stream at the wrong offset.  Reading it synchronises with the device.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">state_dict</span><span class="p">()</span>
+        <span class="n">offset</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;_step_offset&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">pending</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;_pending_step_offset&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">pending</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># restored, not yet applied: still the stream position</span>
+            <span class="n">out</span><span class="p">[</span><span class="s2">&quot;rng_step_offset&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">_wrap_int32</span><span class="p">(</span><span class="n">pending</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">offset</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">out</span><span class="p">[</span><span class="s2">&quot;rng_step_offset&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">offset</span><span class="o">.</span><span class="n">item</span><span class="p">())</span>
+        <span class="k">return</span> <span class="n">out</span></div>
+
+
+<div class="viewcode-block" id="NVTLangevin.load_state_dict">
+<a class="viewcode-back" href="../../../../modules/dynamics/_generated/nvalchemi.dynamics.NVTLangevin.html#nvalchemi.dynamics.NVTLangevin.load_state_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_state_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Restore the base state and the device step counter (``rng_step_offset``).</span>
+
+<span class="sd">        Checkpoints without ``rng_step_offset`` (older ones, written when the noise</span>
+<span class="sd">        stream was ``random_seed + step_count``) start the counter at the restored</span>
+<span class="sd">        ``step_count``, so the resumed stream continues where it left off.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;rng_step_offset&quot;</span> <span class="ow">in</span> <span class="n">state</span><span class="p">:</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">&quot;rng_step_offset&quot;</span><span class="p">])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">step_count</span>  <span class="c1"># restored by super().load_state_dict above</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;_step_offset&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pending_step_offset</span> <span class="o">=</span> <span class="n">value</span>  <span class="c1"># applied in _init_state</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pending_step_offset</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_step_offset</span><span class="o">.</span><span class="n">fill_</span><span class="p">(</span><span class="n">_wrap_int32</span><span class="p">(</span><span class="n">value</span><span class="p">))</span></div>
+
 
 <div class="viewcode-block" id="NVTLangevin.apply_per_system_params">
 <a class="viewcode-back" href="../../../../modules/dynamics/_generated/nvalchemi.dynamics.NVTLangevin.html#nvalchemi.dynamics.NVTLangevin.apply_per_system_params">[docs]</a>
@@ -629,9 +710,12 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">_state</span><span class="o">.</span><span class="n">dt</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_state</span><span class="o">.</span><span class="n">temperature</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_state</span><span class="o">.</span><span class="n">friction</span><span class="p">,</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_random_seed</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">step_count</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_random_seed</span><span class="p">,</span>
             <span class="n">batch</span><span class="o">.</span><span class="n">batch_idx</span><span class="o">.</span><span class="n">int</span><span class="p">(),</span>
-        <span class="p">)</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_step_offset</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="c1"># the caller owns the counter; the add is recorded in a captured graph</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_step_offset</span><span class="o">.</span><span class="n">add_</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="NVTLangevin.post_update">

@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>nvalchemi.distributed.spec &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.distributed.spec &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -54,7 +54,8 @@
     <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/nvalchemi/distributed/spec';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -904,7 +905,14 @@ document.write(`
 <span class="sd">        ``system_reductions``: logical OR. ``compile``: kept only when both sides</span>
 <span class="sd">        declare a compatible :class:`CompilePolicy` (see</span>
 <span class="sd">        :func:`_merge_compile_policies`), else ``None`` with a warning.</span>
+<span class="sd">        ``gp_replicate_geometry`` must agree: it selects how the framework runs</span>
+<span class="sd">        the wrapper, so specs that disagree cannot describe one composed model.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">gp_replicate_geometry</span> <span class="o">!=</span> <span class="n">other</span><span class="o">.</span><span class="n">gp_replicate_geometry</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;cannot merge specs that disagree on gp_replicate_geometry &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">gp_replicate_geometry</span><span class="si">}</span><span class="s2"> vs </span><span class="si">{</span><span class="n">other</span><span class="o">.</span><span class="n">gp_replicate_geometry</span><span class="si">}</span><span class="s2">)&quot;</span>
+            <span class="p">)</span>
         <span class="n">merged_policy</span> <span class="o">=</span> <span class="n">_merge_policies</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">distribution</span><span class="o">.</span><span class="n">policy</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">distribution</span><span class="o">.</span><span class="n">policy</span>
         <span class="p">)</span>
@@ -929,6 +937,7 @@ document.write(`
             <span class="n">system_reductions</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">system_reductions</span> <span class="ow">or</span> <span class="n">other</span><span class="o">.</span><span class="n">system_reductions</span><span class="p">,</span>
             <span class="n">node_energy_key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">node_energy_key</span> <span class="ow">or</span> <span class="n">other</span><span class="o">.</span><span class="n">node_energy_key</span><span class="p">,</span>
             <span class="n">node_virial_key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">node_virial_key</span> <span class="ow">or</span> <span class="n">other</span><span class="o">.</span><span class="n">node_virial_key</span><span class="p">,</span>
+            <span class="n">gp_replicate_geometry</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">gp_replicate_geometry</span><span class="p">,</span>
             <span class="nb">compile</span><span class="o">=</span><span class="n">_merge_compile_policies</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">compile</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">compile</span><span class="p">),</span>
         <span class="p">)</span></div>
 
@@ -985,6 +994,7 @@ document.write(`
             <span class="n">system_reductions</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">system_reductions</span><span class="p">,</span>
             <span class="n">node_energy_key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">node_energy_key</span><span class="p">,</span>
             <span class="n">node_virial_key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">node_virial_key</span><span class="p">,</span>
+            <span class="n">gp_replicate_geometry</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">gp_replicate_geometry</span><span class="p">,</span>
             <span class="nb">compile</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">compile</span><span class="p">,</span>
         <span class="p">)</span></div>
 
@@ -1002,6 +1012,7 @@ document.write(`
             <span class="n">system_reductions</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">system_reductions</span><span class="p">,</span>
             <span class="n">node_energy_key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">node_energy_key</span><span class="p">,</span>
             <span class="n">node_virial_key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">node_virial_key</span><span class="p">,</span>
+            <span class="n">gp_replicate_geometry</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">gp_replicate_geometry</span><span class="p">,</span>
             <span class="nb">compile</span><span class="o">=</span><span class="n">policy</span><span class="p">,</span>
         <span class="p">)</span></div>
 

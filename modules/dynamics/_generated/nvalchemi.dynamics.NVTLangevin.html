@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../../../_static/favicon.ico" rel="icon" type="image/x-icon">
-    <title>nvalchemi.dynamics.NVTLangevin &#8212; ALCHEMI Toolkit 0.3.0 documentation</title>
+    <title>nvalchemi.dynamics.NVTLangevin &#8212; ALCHEMI Toolkit 0.4.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8d27b9dea8ad943066ae" />
   <script src="../../../_static/vendor/fontawesome/6.5.1/js/all.min.js?digest=8d27b9dea8ad943066ae"></script>
 
-    <script src="../../../_static/documentation_options.js?v=f129cdf0"></script>
+    <script src="../../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>let toggleHintShow = 'Click to show';</script>
@@ -57,7 +57,8 @@
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'modules/dynamics/_generated/nvalchemi.dynamics.NVTLangevin';</script>
-    <script defer="defer" src="../../../_static/js/install-matrix.js?v=5598d0cc"></script>
+    <script defer="defer" src="../../../_static/js/install-matrix.js?v=a47f4a70"></script>
+    <script defer="defer" src="../../../_static/js/skills-matrix.js?v=0be38f88"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="nvalchemi.dynamics.NVTNoseHoover" href="nvalchemi.dynamics.NVTNoseHoover.html" />
@@ -886,9 +887,9 @@ process that acts as an exact thermostat.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>model</strong> (<a class="reference internal" href="../../generated/nvalchemi.models.base.BaseModelMixin.html#nvalchemi.models.base.BaseModelMixin" title="nvalchemi.models.base.BaseModelMixin"><em>BaseModelMixin</em></a>) – The neural network potential model.</p></li>
-<li><p><strong>dt</strong> (<em>float</em><em> or </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Integration timestep in femtoseconds <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
-<li><p><strong>temperature</strong> (<em>float</em><em> or </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Target temperature in Kelvin <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
-<li><p><strong>friction</strong> (<em>float</em><em> or </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – Langevin friction coefficient <span class="math notranslate nohighlight">\(\gamma\)</span> in <code class="docutils literal notranslate"><span class="pre">1/fs</span></code> <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.
+<li><p><strong>dt</strong> (<em>float</em><em> or </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Integration timestep in femtoseconds <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
+<li><p><strong>temperature</strong> (<em>float</em><em> or </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Target temperature in Kelvin <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.</p></li>
+<li><p><strong>friction</strong> (<em>float</em><em> or </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – Langevin friction coefficient <span class="math notranslate nohighlight">\(\gamma\)</span> in <code class="docutils literal notranslate"><span class="pre">1/fs</span></code> <code class="docutils literal notranslate"><span class="pre">[M]</span></code> or scalar.
 Controls thermostat coupling strength.</p></li>
 <li><p><strong>random_seed</strong> (<em>int</em><em>, </em><em>optional</em>) – Global RNG seed for the stochastic O step.  Default 42.</p></li>
 <li><p><strong>n_steps</strong> (<em>int</em><em>, </em><em>optional</em>) – Total steps for <code class="xref py py-meth docutils literal notranslate"><span class="pre">run()</span></code>.</p></li>
@@ -933,7 +934,7 @@ are the indivisible change.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>params</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em>]</em>) – Must contain <code class="docutils literal notranslate"><span class="pre">&quot;temperature&quot;</span></code> in Kelvin per graph, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p></li>
+<li><p><strong>params</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference external" href="https://pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em>]</em>) – Must contain <code class="docutils literal notranslate"><span class="pre">&quot;temperature&quot;</span></code> in Kelvin per graph, shape <code class="docutils literal notranslate"><span class="pre">[B]</span></code>.</p></li>
 <li><p><strong>batch</strong> (<a class="reference internal" href="../../generated/nvalchemi.data.Batch.html#nvalchemi.data.Batch" title="nvalchemi.data.Batch"><em>Batch</em></a>) – The live batch; <code class="docutils literal notranslate"><span class="pre">velocities</span></code> is modified in place.</p></li>
 </ul>
 </dd>
@@ -945,6 +946,23 @@ are the indivisible change.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="nvalchemi.dynamics.NVTLangevin.load_state_dict">
+<span class="sig-name descname"><span class="pre">load_state_dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/integrators/nvt_langevin.html#NVTLangevin.load_state_dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.NVTLangevin.load_state_dict" title="Link to this definition">#</a></dt>
+<dd><p>Restore the base state and the device step counter (<code class="docutils literal notranslate"><span class="pre">rng_step_offset</span></code>).</p>
+<p>Checkpoints without <code class="docutils literal notranslate"><span class="pre">rng_step_offset</span></code> (older ones, written when the noise
+stream was <code class="docutils literal notranslate"><span class="pre">random_seed</span> <span class="pre">+</span> <span class="pre">step_count</span></code>) start the counter at the restored
+<code class="docutils literal notranslate"><span class="pre">step_count</span></code>, so the resumed stream continues where it left off.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>state</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><em>Any</em><em>]</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
 </dd>
 </dl>
 </dd></dl>
@@ -980,7 +998,22 @@ are the indivisible change.</p>
 <dl class="py property">
 <dt class="sig sig-object py" id="nvalchemi.dynamics.NVTLangevin.random_seed">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">random_seed</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#nvalchemi.dynamics.NVTLangevin.random_seed" title="Link to this definition">#</a></dt>
-<dd><p>Base seed of the thermostat noise, which every step offsets by <code class="docutils literal notranslate"><span class="pre">step_count</span></code>.</p>
+<dd><p>Base seed of the thermostat noise, which every step offsets by the device step counter.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="nvalchemi.dynamics.NVTLangevin.state_dict">
+<span class="sig-name descname"><span class="pre">state_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/nvalchemi/dynamics/integrators/nvt_langevin.html#NVTLangevin.state_dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nvalchemi.dynamics.NVTLangevin.state_dict" title="Link to this definition">#</a></dt>
+<dd><p>Return the base state plus the device step counter of the noise stream.</p>
+<p>Graph replays advance <code class="docutils literal notranslate"><span class="pre">_step_offset</span></code> on the device without advancing the
+Python <code class="docutils literal notranslate"><span class="pre">step_count</span></code>, so the counter is saved on its own
+(<code class="docutils literal notranslate"><span class="pre">rng_step_offset</span></code>); restoring only <code class="docutils literal notranslate"><span class="pre">step_count</span></code> would resume the noise
+stream at the wrong offset.  Reading it synchronises with the device.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict[str, <em>Any</em>]</p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>
@@ -1037,9 +1070,11 @@ are the indivisible change.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.NVTLangevin.__needs_keys__"><code class="docutils literal notranslate"><span class="pre">NVTLangevin.__needs_keys__</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.NVTLangevin.__provides_keys__"><code class="docutils literal notranslate"><span class="pre">NVTLangevin.__provides_keys__</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.NVTLangevin.apply_per_system_params"><code class="docutils literal notranslate"><span class="pre">NVTLangevin.apply_per_system_params()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.NVTLangevin.load_state_dict"><code class="docutils literal notranslate"><span class="pre">NVTLangevin.load_state_dict()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.NVTLangevin.post_update"><code class="docutils literal notranslate"><span class="pre">NVTLangevin.post_update()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.NVTLangevin.pre_update"><code class="docutils literal notranslate"><span class="pre">NVTLangevin.pre_update()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.NVTLangevin.random_seed"><code class="docutils literal notranslate"><span class="pre">NVTLangevin.random_seed</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nvalchemi.dynamics.NVTLangevin.state_dict"><code class="docutils literal notranslate"><span class="pre">NVTLangevin.state_dict()</span></code></a></li>
 </ul>
 </li>
 </ul>

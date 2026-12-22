@@ -542,7 +542,7 @@ that CUDA streams and thread pool executors are live throughout the run.
 
  .. code-block:: none
 
-    /home/kelvin/Repos/nvalchemi-toolkit.worktrees/release-0.3.0-docs/.venv/lib/python3.13/site-packages/ase/atoms.py:427: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
+    ase/atoms.py:427: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
     As an alternative, you can create a new view using np.reshape (with copy=False if needed).
       a.shape = (-1,) + shape
 
